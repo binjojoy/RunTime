@@ -5,9 +5,9 @@
     android:layout_height="match_parent"
     android:background="@color/rt_surface"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="16dp"
-    android:paddingBottom="16dp">
+    android:paddingHorizontal="@dimen/rt_space_lg"
+    android:paddingTop="@dimen/rt_space_lg"
+    android:paddingBottom="@dimen/rt_space_lg">
 
     <TextView
         android:layout_width="wrap_content"
@@ -20,18 +20,116 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/rt_space_xs"
         android:fontFamily="@font/dm_sans_regular"
         android:text="@string/history_subtitle"
         android:textColor="@color/rt_on_surface_variant"
         android:textSize="14sp" />
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/historySummaryCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="@dimen/rt_space_lg"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/rt_surface_container_low"
+        app:cardCornerRadius="@dimen/rt_radius_card"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/rt_outline_variant"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:padding="@dimen/rt_space_lg">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvSummaryTripCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:text="@string/history_summary_trips"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvSummaryMoving"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:text="@string/history_summary_moving"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvSummaryAvgSpeed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:text="@string/history_summary_avg_speed"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/emptyStateCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_lg"
+        android:visibility="gone"
         app:cardBackgroundColor="@color/rt_surface_container"
-        app:cardCornerRadius="22dp"
+        app:cardCornerRadius="@dimen/rt_radius_card"
         app:cardElevation="0dp"
         app:strokeColor="@color/rt_outline_variant"
         app:strokeWidth="1dp">
@@ -53,7 +151,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="@dimen/rt_space_sm"
                 android:fontFamily="@font/dm_sans_regular"
                 android:lineSpacingMultiplier="1.25"
                 android:text="@string/history_empty_body"
@@ -61,5 +159,15 @@
                 android:textSize="14sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvTrips"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/rt_space_md"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/rt_space_lg"
+        android:visibility="gone" />
 
 </LinearLayout>

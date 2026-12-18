@@ -13,6 +13,32 @@
     <string name="history_subtitle">Recorded journeys</string>
     <string name="history_empty_title">No trips recorded yet</string>
     <string name="history_empty_body">Completed journeys, stop dwells, and local timing stats will appear here.</string>
+    <string name="history_summary_trips">Trips</string>
+    <string name="history_summary_moving">Moving time</string>
+    <string name="history_summary_avg_speed">Average speed</string>
+    <string name="history_speed_value_format">%1$.1f km/h</string>
+    <string name="history_speed_pair_format">Avg %1$.1f km/h · Max %2$.1f km/h</string>
+    <string name="history_bus_format">Bus %1$s</string>
+    <string name="history_service_format">%1$s · %2$s</string>
+    <string name="history_unknown_route">Saved corridor</string>
+    <string name="history_trip_duration_format">%1$s total</string>
+    <string name="history_trip_manual">Manual entry</string>
+    <string name="history_detail_title">Trip details</string>
+    <string name="history_detail_close">Close</string>
+    <string name="history_detail_time_range_format">%1$s – %2$s</string>
+    <string name="history_detail_moving">Moving time</string>
+    <string name="history_detail_dwell">Boarding dwell</string>
+    <string name="history_detail_traffic">Traffic block</string>
+    <string name="history_detail_duration">Trip duration</string>
+    <string name="history_detail_avg_speed">Average speed</string>
+    <string name="history_detail_max_speed">Max speed</string>
+    <string name="history_detail_stop_logs">Stop time logs</string>
+    <string name="history_detail_empty_logs">No stop logs were recorded for this trip.</string>
+    <string name="history_detail_missing_trip">This trip is no longer available.</string>
+    <string name="history_log_reach_leave_format">Reach %1$s · Leave %2$s</string>
+    <string name="history_log_leave_pending">Leave pending</string>
+    <string name="history_log_segment_format">Move %1$s · Traffic %2$s</string>
+    <string name="history_log_dwell_format">Dwell %1$s</string>
 
     <string name="settings_subtitle">Local preferences and thresholds</string>
     <string name="settings_theme_label">Appearance</string>
@@ -61,12 +87,21 @@
     <string name="add_corridor_error_no_route">No driving corridor found between these places.</string>
     <string name="add_corridor_error_invalid">Enter a valid origin and destination.</string>
     <string name="add_corridor_error_save">Could not save corridor. Please try again.</string>
+    <string name="add_corridor_error_empty_stops">Add at least one stop before saving.</string>
+    <string name="add_corridor_error_constraint">A stop or route conflicts with existing local data. Review the corridor and retry.</string>
 
     <string name="manual_stop_dialog_title">Add manual stop</string>
+    <string name="manual_stop_edit_title">Edit manual stop</string>
     <string name="manual_stop_name_hint">Stop name</string>
     <string name="manual_stop_type_label">Stop type</string>
     <string name="manual_stop_code_hint">Stop code (stands/hubs only)</string>
+    <string name="manual_stop_position_label">Insert after</string>
+    <string name="manual_stop_position_end">At end</string>
+    <string name="manual_stop_position_format">After %1$d. %2$s</string>
+    <string name="manual_stop_name_required">Enter a stop name.</string>
     <string name="manual_stop_add">Add</string>
+    <string name="manual_stop_save">Save</string>
+    <string name="manual_stop_edit">Edit</string>
     <string name="manual_stop_cancel">Cancel</string>
 
     <string name="add_bus_dialog_title">Add bus to corridor</string>

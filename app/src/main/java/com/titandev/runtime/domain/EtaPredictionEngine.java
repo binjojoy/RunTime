@@ -134,6 +134,7 @@ public final class EtaPredictionEngine {
         ServiceClassProfile profile = ServiceClassProfile.of(serviceClass);
         boolean queryIsWeekend = isWeekend(dayOfWeek);
         long delayMillis = Math.max(0L, accumulatedLiveDelaySec) * 1000L;
+        int normalizedDepartureMinute = ((departureMinuteOfDay % 1440) + 1440) % 1440;
 
         List<StopEtaPrediction> predictions = new ArrayList<>(stops.size());
         long cumulativeDwellSec = 0L;
@@ -155,6 +156,9 @@ public final class EtaPredictionEngine {
             List<Long> matchingDwellSec = new ArrayList<>();
             if (historicalSamples != null) {
                 for (HistoricalStopSample sample : historicalSamples) {
+                    if (sample == null) {
+                        continue;
+                    }
                     if (!stop.stopId.equals(sample.stopId)) {
                         continue;
                     }
@@ -164,7 +168,11 @@ public final class EtaPredictionEngine {
                     if (isWeekend(sample.dayOfWeek) != queryIsWeekend) {
                         continue;
                     }
-                    if (minuteDistance(sample.departureMinuteOfDay, departureMinuteOfDay) <= HISTORICAL_WINDOW_MINUTES) {
+                    if (sample.elapsedFromOriginSec < 0L || sample.dwellSec < 0L) {
+                        continue;
+                    }
+                    int sampleDeparture = ((sample.departureMinuteOfDay % 1440) + 1440) % 1440;
+                    if (minuteDistance(sampleDeparture, normalizedDepartureMinute) <= HISTORICAL_WINDOW_MINUTES) {
                         matchingElapsedSec.add(sample.elapsedFromOriginSec);
                         matchingDwellSec.add(sample.dwellSec);
                     }

@@ -25,6 +25,10 @@ import java.util.Locale;
  */
 public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorStopPreviewAdapter.StopViewHolder> {
 
+    public interface OnManualStopEditListener {
+        void onEditManualStop(int position);
+    }
+
     public static final class EditableStop {
         @NonNull
         public final CorridorStop stop;
@@ -38,6 +42,13 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
     }
 
     private final List<EditableStop> items = new ArrayList<>();
+    @Nullable
+    private OnManualStopEditListener editListener;
+
+    public void setOnManualStopEditListener(@Nullable OnManualStopEditListener listener) {
+        this.editListener = listener;
+        notifyDataSetChanged();
+    }
 
     public void submitStops(@NonNull List<CorridorStop> stops) {
         items.clear();
@@ -48,8 +59,21 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
     }
 
     public void addManualStop(@NonNull CorridorStop stop) {
-        items.add(new EditableStop(stop));
-        notifyItemInserted(items.size() - 1);
+        insertManualStop(items.size(), stop);
+    }
+
+    public void insertManualStop(int position, @NonNull CorridorStop stop) {
+        int safePosition = Math.max(0, Math.min(position, items.size()));
+        items.add(safePosition, new EditableStop(stop));
+        notifyItemInserted(safePosition);
+    }
+
+    public void updateManualStop(int position, @NonNull CorridorStop stop) {
+        if (position < 0 || position >= items.size()) {
+            return;
+        }
+        items.set(position, new EditableStop(stop));
+        notifyItemChanged(position);
     }
 
     @NonNull
@@ -67,7 +91,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
 
     @Override
     public void onBindViewHolder(@NonNull StopViewHolder holder, int position) {
-        holder.bind(items.get(position), position);
+        holder.bind(items.get(position), position, editListener);
     }
 
     @Override
@@ -84,7 +108,8 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             this.binding = binding;
         }
 
-        void bind(@NonNull EditableStop item, int position) {
+        void bind(@NonNull EditableStop item, int position,
+                  @Nullable OnManualStopEditListener editListener) {
             if (activeWatcher != null) {
                 binding.etStopCode.removeTextChangedListener(activeWatcher);
                 activeWatcher = null;
@@ -96,6 +121,20 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             String typeLabel = formatStopType(stop.stopType);
             binding.tvStopMeta.setText(String.format(
                     Locale.US, "%s • %.1f km", typeLabel, stop.distanceFromOriginKm));
+
+            boolean isManual = "manual".equals(stop.source);
+            if (isManual && editListener != null) {
+                binding.btnEditStop.setVisibility(View.VISIBLE);
+                binding.btnEditStop.setOnClickListener(v -> {
+                    int adapterPosition = getBindingAdapterPosition();
+                    if (adapterPosition != RecyclerView.NO_POSITION) {
+                        editListener.onEditManualStop(adapterPosition);
+                    }
+                });
+            } else {
+                binding.btnEditStop.setVisibility(View.GONE);
+                binding.btnEditStop.setOnClickListener(null);
+            }
 
             boolean canHaveCode = stop.stopType == StopType.STAND || stop.stopType == StopType.MAJOR_HUB;
             if (canHaveCode) {

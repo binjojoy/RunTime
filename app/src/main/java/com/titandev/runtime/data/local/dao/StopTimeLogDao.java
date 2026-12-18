@@ -8,6 +8,7 @@ import androidx.room.Query;
 import androidx.room.Update;
 
 import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
+import com.titandev.runtime.data.local.model.StopTimeLogRow;
 
 import java.util.List;
 
@@ -28,6 +29,13 @@ public interface StopTimeLogDao {
 
     @Query("SELECT * FROM stop_time_logs WHERE tripId = :tripId ORDER BY actualReachMillis ASC, predictedReachMillis ASC")
     List<StopTimeLogEntity> getLogsForTripSync(long tripId);
+
+    @Query("SELECT l.*, s.stopName AS stopName, s.stopCode AS stopCode, s.stopType AS stopType "
+            + "FROM stop_time_logs l "
+            + "LEFT JOIN stops s ON s.stopId = l.stopId "
+            + "WHERE l.tripId = :tripId "
+            + "ORDER BY l.actualReachMillis ASC, l.predictedReachMillis ASC")
+    List<StopTimeLogRow> getLogRowsForTripSync(long tripId);
 
     @Query("SELECT * FROM stop_time_logs WHERE stopId = :stopId")
     List<StopTimeLogEntity> getLogsForStopSync(String stopId);

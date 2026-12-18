@@ -1,6 +1,7 @@
 package com.titandev.runtime.ui.timeline;
 
 import android.app.Application;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,6 +16,8 @@ import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
+import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.domain.EtaPredictionEngine;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.Operator;
@@ -24,7 +27,9 @@ import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.tracking.LiveTrackingService;
 import com.titandev.runtime.tracking.TrackingSessionStore;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -35,6 +40,9 @@ import java.util.List;
  * and exposes {@link #updateLiveSnapshot} for Phase 2D's {@code LiveTrackingService}.
  */
 public class TimelineViewModel extends AndroidViewModel {
+
+    private static final String TAG = "TimelineViewModel";
+    private static final int HISTORY_TRIP_LIMIT = 40;
 
     public enum NodeStatus {
         PASSED,
@@ -114,6 +122,8 @@ public class TimelineViewModel extends AndroidViewModel {
     private RouteEntity loadedRoute;
     private final List<StopEntity> orderedStops = new ArrayList<>();
     private final List<RouteStopEntity> orderedRouteStops = new ArrayList<>();
+    private final List<EtaPredictionEngine.HistoricalStopSample> historicalSamples = new ArrayList<>();
+    private int routeLoadGeneration = 0;
 
     private ServiceClass serviceClass = ServiceClass.ORD;
     private Operator operator = Operator.KSRTC;
@@ -154,6 +164,7 @@ public class TimelineViewModel extends AndroidViewModel {
             return;
         }
         final String targetRouteId = routeId;
+        final int generation = ++routeLoadGeneration;
         executors.diskIO().execute(() -> {
             RouteEntity route = db.routeDao().getRouteByIdSync(targetRouteId);
             List<RouteStopEntity> routeStops = db.routeDao().getRouteStopsSync(targetRouteId);
@@ -166,7 +177,12 @@ public class TimelineViewModel extends AndroidViewModel {
                     }
                 }
             }
+            List<EtaPredictionEngine.HistoricalStopSample> samplesForRoute =
+                    loadHistoricalSamples(targetRouteId);
             executors.mainThread().execute(() -> {
+                if (generation != routeLoadGeneration) {
+                    return;
+                }
                 synchronized (TimelineViewModel.this) {
                     loadedRoute = route;
                     orderedRouteStops.clear();
@@ -175,6 +191,8 @@ public class TimelineViewModel extends AndroidViewModel {
                     }
                     orderedStops.clear();
                     orderedStops.addAll(stops);
+                    historicalSamples.clear();
+                    historicalSamples.addAll(samplesForRoute);
                     tripStartMillis = System.currentTimeMillis();
 
                     // If a live tracking session is already running for this corridor,
@@ -193,6 +211,56 @@ public class TimelineViewModel extends AndroidViewModel {
                 publishState();
             });
         });
+    }
+
+    @NonNull
+    private List<EtaPredictionEngine.HistoricalStopSample> loadHistoricalSamples(@NonNull String routeId) {
+        List<EtaPredictionEngine.HistoricalStopSample> samples = new ArrayList<>();
+        try {
+            List<TripEntity> trips = db.tripDao()
+                    .getCompletedTripsByRouteSync(routeId, HISTORY_TRIP_LIMIT);
+            if (trips == null) {
+                return samples;
+            }
+            for (TripEntity trip : trips) {
+                if (trip == null || trip.serviceClass == null || trip.startTimeMillis <= 0L) {
+                    continue;
+                }
+                LocalDateTime departure = Instant.ofEpochMilli(trip.startTimeMillis)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDateTime();
+                int dayOfWeek = (trip.dayOfWeek >= 1 && trip.dayOfWeek <= 7)
+                        ? trip.dayOfWeek
+                        : departure.getDayOfWeek().getValue();
+                int departureMinute = departure.getHour() * 60 + departure.getMinute();
+
+                List<StopTimeLogEntity> logs = db.stopTimeLogDao().getLogsForTripSync(trip.tripId);
+                if (logs == null) {
+                    continue;
+                }
+                for (StopTimeLogEntity log : logs) {
+                    if (log == null || log.stopId == null || log.actualReachMillis <= 0L) {
+                        continue;
+                    }
+                    long elapsedSec = Math.max(
+                            0L, (log.actualReachMillis - trip.startTimeMillis) / 1000L);
+                    long dwellSec = log.actualLeaveMillis > log.actualReachMillis
+                            ? (log.actualLeaveMillis - log.actualReachMillis) / 1000L
+                            : 0L;
+                    samples.add(new EtaPredictionEngine.HistoricalStopSample(
+                            log.stopId,
+                            elapsedSec,
+                            dwellSec,
+                            trip.serviceClass,
+                            dayOfWeek,
+                            departureMinute));
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to load completed trip history for ETA", e);
+            return new ArrayList<>();
+        }
+        return samples;
     }
 
     public void cycleServiceClass() {
@@ -438,7 +506,7 @@ public class TimelineViewModel extends AndroidViewModel {
                 dayOfWeek,
                 minuteOfDay,
                 inputs,
-                Collections.emptyList(),
+                historicalSamples,
                 accumulatedDelaySec
         );
 
