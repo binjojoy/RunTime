@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/rt_space_md"
+    android:paddingVertical="@dimen/rt_space_sm">
+
+    <TextView
+        android:id="@+id/tvPlaceShort"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/dm_sans_medium"
+        android:textColor="@color/rt_on_surface"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tvPlaceDisplay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/dm_sans_regular"
+        android:maxLines="2"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="12sp" />
+
+</LinearLayout>

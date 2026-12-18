@@ -29,4 +29,52 @@
     <string name="onboarding_title">Welcome to RunTime</string>
     <string name="onboarding_body">RunTime stores all routes, stops, and journey logs locally on this device. There is no cloud sync, no account, and no preloaded dummy data.</string>
     <string name="onboarding_cta">Get started</string>
+
+    <!-- Phase 2B: Home & Corridor Creation -->
+    <string name="home_search_from_hint">From stop or code</string>
+    <string name="home_search_to_hint">To stop or code</string>
+    <string name="home_search_button">Search</string>
+    <string name="home_clear_filter">Clear</string>
+    <string name="home_add_corridor">Add corridor</string>
+    <string name="home_no_matching_routes">No saved routes match this search.</string>
+    <string name="home_route_meta_format">%1$.1f km • %2$d min baseline</string>
+
+    <string name="add_corridor_title">Add corridor</string>
+    <string name="add_corridor_origin_hint">Origin stand or town</string>
+    <string name="add_corridor_dest_hint">Destination stand or town</string>
+    <string name="add_corridor_search_origin">Search</string>
+    <string name="add_corridor_search_dest">Search</string>
+    <string name="add_corridor_fetch_button">Fetch corridor</string>
+    <string name="add_corridor_retry">Retry</string>
+    <string name="add_corridor_stops_header">Ordered stops preview</string>
+    <string name="add_corridor_stop_code_hint">Code (e.g. AWY)</string>
+    <string name="add_corridor_add_manual_stop">Add manual stop</string>
+    <string name="add_corridor_add_bus">Add bus (optional)</string>
+    <string name="add_corridor_save_button">Save corridor</string>
+    <string name="add_corridor_saving">Saving…</string>
+    <string name="add_corridor_searching">Searching places…</string>
+    <string name="add_corridor_fetching">Fetching corridor…</string>
+    <string name="add_corridor_no_places">No matching places found. Try a more specific name.</string>
+    <string name="add_corridor_error_offline">You appear to be offline. Check your connection and retry.</string>
+    <string name="add_corridor_error_rate_limited">Map service is busy. Wait a moment and retry.</string>
+    <string name="add_corridor_error_server">Map service returned an error. Please retry.</string>
+    <string name="add_corridor_error_no_route">No driving corridor found between these places.</string>
+    <string name="add_corridor_error_invalid">Enter a valid origin and destination.</string>
+
+    <string name="manual_stop_dialog_title">Add manual stop</string>
+    <string name="manual_stop_name_hint">Stop name</string>
+    <string name="manual_stop_type_label">Stop type</string>
+    <string name="manual_stop_code_hint">Stop code (stands/hubs only)</string>
+    <string name="manual_stop_add">Add</string>
+    <string name="manual_stop_cancel">Cancel</string>
+
+    <string name="add_bus_dialog_title">Add bus to corridor</string>
+    <string name="add_bus_name_hint">Bus name or service</string>
+    <string name="add_bus_reg_hint">Fleet or registration number (optional)</string>
+    <string name="add_bus_operator_label">Operator</string>
+    <string name="add_bus_service_class_label">Service class</string>
+    <string name="add_bus_attached_format">Bus attached: %1$s (%2$s • %3$s)</string>
+
+    <string name="timeline_title">Corridor timeline</string>
+    <string name="timeline_stub_body">Route ID: %1$s</string>
 </resources>

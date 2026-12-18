@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/addCorridorRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/rt_surface"
+        app:navigationIcon="@drawable/abc_ic_ab_back_material"
+        app:title="@string/add_corridor_title"
+        app:titleTextColor="@color/rt_on_surface" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingBottom="@dimen/rt_space_xl">
+
+            <!-- Origin Search Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/rt_space_sm"
+                    android:layout_weight="1"
+                    android:hint="@string/add_corridor_origin_hint"
+                    app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                    app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                    app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                    app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etOriginQuery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSearchOrigin"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/add_corridor_search_origin"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvOriginResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:background="@color/rt_surface_container_low"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+
+            <!-- Destination Search Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_md"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/rt_space_sm"
+                    android:layout_weight="1"
+                    android:hint="@string/add_corridor_dest_hint"
+                    app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                    app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                    app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                    app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etDestQuery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSearchDest"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/add_corridor_search_dest"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvDestResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:background="@color/rt_surface_container_low"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+
+            <!-- Fetch Corridor CTA -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFetchCorridor"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/rt_button_height"
+                android:layout_marginTop="@dimen/rt_space_md"
+                android:enabled="false"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/add_corridor_fetch_button"
+                android:textAllCaps="false"
+                app:cornerRadius="@dimen/rt_radius_control" />
+
+            <!-- Loading Indicator -->
+            <LinearLayout
+                android:id="@+id/loadingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_md"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:indeterminate="true" />
+
+                <TextView
+                    android:id="@+id/tvLoadingStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Inline Error / Retry Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/errorBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_md"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/rt_alert_surface"
+                app:cardCornerRadius="@dimen/rt_radius_control"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/rt_error"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/rt_space_md">
+
+                    <TextView
+                        android:id="@+id/tvErrorMessage"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:textColor="@color/rt_on_alert_surface"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRetry"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/add_corridor_retry"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rt_error" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Ordered Stops Preview Section -->
+            <LinearLayout
+                android:id="@+id/previewSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/add_corridor_stops_header"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="16sp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvStopsPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:nestedScrollingEnabled="false" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddManualStop"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/rt_button_height"
+                        android:layout_marginEnd="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/add_corridor_add_manual_stop"
+                        android:textAllCaps="false"
+                        app:cornerRadius="@dimen/rt_radius_control" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAddBus"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/rt_button_height"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/add_corridor_add_bus"
+                        android:textAllCaps="false"
+                        app:cornerRadius="@dimen/rt_radius_control" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvAttachedBus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:textColor="@color/rt_primary"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSaveCorridor"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/add_corridor_save_button"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+            </LinearLayout>
+
+            <!-- OSM Attribution -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:fontFamily="@font/dm_sans_regular"
+                android:gravity="center"
+                android:text="@string/osm_attribution"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

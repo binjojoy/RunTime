@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/timelineRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/rt_surface"
+        app:navigationIcon="@drawable/abc_ic_ab_back_material"
+        app:title="@string/timeline_title"
+        app:titleTextColor="@color/rt_on_surface" />
+
+    <TextView
+        android:id="@+id/tvRouteId"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/ibm_plex_sans_regular"
+        android:padding="@dimen/rt_space_lg"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="14sp" />
+
+</LinearLayout>

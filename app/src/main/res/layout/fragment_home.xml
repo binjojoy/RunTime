@@ -1,65 +1,196 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/rt_surface"
-    android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="16dp"
-    android:paddingBottom="16dp">
+    android:background="@color/rt_surface">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="@font/dm_sans_medium"
-        android:text="@string/nav_home"
-        android:textColor="@color/rt_on_surface"
-        android:textSize="26sp" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:fontFamily="@font/dm_sans_regular"
-        android:text="@string/home_subtitle"
-        android:textColor="@color/rt_on_surface_variant"
-        android:textSize="14sp" />
-
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        app:cardBackgroundColor="@color/rt_surface_container"
-        app:cardCornerRadius="22dp"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/rt_outline_variant"
-        app:strokeWidth="1dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="@dimen/rt_space_lg">
 
-        <LinearLayout
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/nav_home"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="26sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/dm_sans_regular"
+            android:text="@string/home_subtitle"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="14sp" />
+
+        <!-- Compact From -> To Route Search Card -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp">
+            android:layout_marginTop="@dimen/rt_space_lg"
+            app:cardBackgroundColor="@color/rt_surface_container_low"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_medium"
-                android:text="@string/home_empty_title"
-                android:textColor="@color/rt_on_surface"
-                android:textSize="18sp" />
-
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:fontFamily="@font/dm_sans_regular"
-                android:lineSpacingMultiplier="1.25"
-                android:text="@string/home_empty_body"
-                android:textColor="@color/rt_on_surface_variant"
-                android:textSize="14sp" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                android:orientation="vertical"
+                android:padding="@dimen/rt_space_md">
 
-</LinearLayout>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:hint="@string/home_search_from_hint"
+                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etFrom"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:imeOptions="actionNext"
+                            android:inputType="text"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="@string/home_search_to_hint"
+                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etTo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnClearFilter"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/rt_button_height"
+                        android:layout_marginEnd="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/home_clear_filter"
+                        android:textAllCaps="false"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSearch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/rt_button_height"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/home_search_button"
+                        android:textAllCaps="false"
+                        app:cornerRadius="@dimen/rt_radius_control" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Empty State Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/emptyStateCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/tvEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/home_empty_title"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:id="@+id/tvEmptyBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:lineSpacingMultiplier="1.25"
+                    android:text="@string/home_empty_body"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Saved Routes List -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvRoutes"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="88dp"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabAddCorridor"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="20dp"
+        android:fontFamily="@font/dm_sans_medium"
+        android:text="@string/home_add_corridor"
+        android:textAllCaps="false"
+        app:backgroundColor="@color/rt_primary"
+        app:iconTint="@color/rt_on_primary"
+        android:textColor="@color/rt_on_primary" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -1,0 +1,139 @@
+package com.titandev.runtime.ui.corridor;
+
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.titandev.runtime.data.map.CorridorStop;
+import com.titandev.runtime.databinding.ItemCorridorStopPreviewBinding;
+import com.titandev.runtime.domain.StopType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Preview adapter for ordered {@link CorridorStop} items.
+ * Allows editing {@code stopCode} ONLY for {@link StopType#STAND} and {@link StopType#MAJOR_HUB}.
+ * {@link StopType#PASSING_STOP} strictly keeps {@code stopCode = null} and hides the code input.
+ */
+public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorStopPreviewAdapter.StopViewHolder> {
+
+    public static final class EditableStop {
+        @NonNull
+        public final CorridorStop stop;
+        @Nullable
+        public String editedStopCode;
+
+        public EditableStop(@NonNull CorridorStop stop) {
+            this.stop = stop;
+            this.editedStopCode = (stop.stopType == StopType.PASSING_STOP) ? null : stop.stopCode;
+        }
+    }
+
+    private final List<EditableStop> items = new ArrayList<>();
+
+    public void submitStops(@NonNull List<CorridorStop> stops) {
+        items.clear();
+        for (CorridorStop stop : stops) {
+            items.add(new EditableStop(stop));
+        }
+        notifyDataSetChanged();
+    }
+
+    public void addManualStop(@NonNull CorridorStop stop) {
+        items.add(new EditableStop(stop));
+        notifyItemInserted(items.size() - 1);
+    }
+
+    @NonNull
+    public List<EditableStop> getItems() {
+        return items;
+    }
+
+    @NonNull
+    @Override
+    public StopViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        ItemCorridorStopPreviewBinding binding = ItemCorridorStopPreviewBinding.inflate(
+                LayoutInflater.from(parent.getContext()), parent, false);
+        return new StopViewHolder(binding);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull StopViewHolder holder, int position) {
+        holder.bind(items.get(position), position);
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    static final class StopViewHolder extends RecyclerView.ViewHolder {
+        private final ItemCorridorStopPreviewBinding binding;
+        private TextWatcher activeWatcher;
+
+        StopViewHolder(ItemCorridorStopPreviewBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
+        }
+
+        void bind(@NonNull EditableStop item, int position) {
+            if (activeWatcher != null) {
+                binding.etStopCode.removeTextChangedListener(activeWatcher);
+                activeWatcher = null;
+            }
+
+            CorridorStop stop = item.stop;
+            binding.tvStopName.setText((position + 1) + ". " + stop.stopName);
+
+            String typeLabel = formatStopType(stop.stopType);
+            binding.tvStopMeta.setText(String.format(
+                    Locale.US, "%s • %.1f km", typeLabel, stop.distanceFromOriginKm));
+
+            boolean canHaveCode = stop.stopType == StopType.STAND || stop.stopType == StopType.MAJOR_HUB;
+            if (canHaveCode) {
+                binding.tilStopCode.setVisibility(View.VISIBLE);
+                binding.etStopCode.setEnabled(true);
+                binding.etStopCode.setText(item.editedStopCode != null ? item.editedStopCode : "");
+                activeWatcher = new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                        String trimmed = s != null ? s.toString().trim() : "";
+                        item.editedStopCode = trimmed.isEmpty() ? null : trimmed;
+                    }
+                };
+                binding.etStopCode.addTextChangedListener(activeWatcher);
+            } else {
+                item.editedStopCode = null;
+                binding.etStopCode.setText("");
+                binding.etStopCode.setEnabled(false);
+                binding.tilStopCode.setVisibility(View.GONE);
+            }
+        }
+
+        private String formatStopType(@NonNull StopType type) {
+            switch (type) {
+                case STAND:
+                    return "Stand";
+                case MAJOR_HUB:
+                    return "Major hub";
+                case PASSING_STOP:
+                default:
+                    return "Passing stop";
+            }
+        }
+    }
+}
