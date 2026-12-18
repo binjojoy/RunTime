@@ -7,7 +7,9 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
+import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.entity.RouteEntity;
@@ -19,6 +21,8 @@ import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
 import com.titandev.runtime.domain.TripState;
+import com.titandev.runtime.tracking.LiveTrackingService;
+import com.titandev.runtime.tracking.TrackingSessionStore;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -102,6 +106,8 @@ public class TimelineViewModel extends AndroidViewModel {
     }
 
     private final AppDatabase db;
+    private final AppExecutors executors;
+    private final Observer<TrackingSessionStore.LiveSnapshot> snapshotObserver;
     private final MutableLiveData<TimelineUiState> uiState = new MutableLiveData<>();
 
     @Nullable
@@ -126,7 +132,16 @@ public class TimelineViewModel extends AndroidViewModel {
 
     public TimelineViewModel(@NonNull Application application) {
         super(application);
-        this.db = AppDatabase.getInstance(application);
+        if (application instanceof RunTimeApplication) {
+            RunTimeApplication app = (RunTimeApplication) application;
+            this.db = app.getDatabase();
+            this.executors = app.getExecutors();
+        } else {
+            this.db = AppDatabase.getInstance(application);
+            this.executors = new AppExecutors();
+        }
+        this.snapshotObserver = this::onLiveSnapshot;
+        TrackingSessionStore.getLiveSnapshot().observeForever(snapshotObserver);
     }
 
     public LiveData<TimelineUiState> getUiState() {
@@ -138,9 +153,10 @@ public class TimelineViewModel extends AndroidViewModel {
             publishState();
             return;
         }
-        new AppExecutors().diskIO().execute(() -> {
-            RouteEntity route = db.routeDao().getRouteByIdSync(routeId);
-            List<RouteStopEntity> routeStops = db.routeDao().getRouteStopsSync(routeId);
+        final String targetRouteId = routeId;
+        executors.diskIO().execute(() -> {
+            RouteEntity route = db.routeDao().getRouteByIdSync(targetRouteId);
+            List<RouteStopEntity> routeStops = db.routeDao().getRouteStopsSync(targetRouteId);
             List<StopEntity> stops = new ArrayList<>();
             if (routeStops != null) {
                 for (RouteStopEntity rs : routeStops) {
@@ -150,59 +166,193 @@ public class TimelineViewModel extends AndroidViewModel {
                     }
                 }
             }
-            synchronized (this) {
-                loadedRoute = route;
-                orderedRouteStops.clear();
-                if (routeStops != null) {
-                    orderedRouteStops.addAll(routeStops);
+            executors.mainThread().execute(() -> {
+                synchronized (TimelineViewModel.this) {
+                    loadedRoute = route;
+                    orderedRouteStops.clear();
+                    if (routeStops != null) {
+                        orderedRouteStops.addAll(routeStops);
+                    }
+                    orderedStops.clear();
+                    orderedStops.addAll(stops);
+                    tripStartMillis = System.currentTimeMillis();
+
+                    // If a live tracking session is already running for this corridor,
+                    // re-attach to its latest snapshot after Activity recreation.
+                    if (!isTracking) {
+                        TrackingSessionStore.LiveSnapshot current =
+                                TrackingSessionStore.getCurrentSnapshot();
+                        if (current != null
+                                && current.isTracking
+                                && route != null
+                                && route.routeId.equals(current.routeId)) {
+                            applySnapshotLocked(current);
+                        }
+                    }
                 }
-                orderedStops.clear();
-                orderedStops.addAll(stops);
-                tripStartMillis = System.currentTimeMillis();
-            }
-            publishState();
+                publishState();
+            });
         });
     }
 
     public void cycleServiceClass() {
-        ServiceClass[] values = ServiceClass.values();
-        serviceClass = values[(serviceClass.ordinal() + 1) % values.length];
+        synchronized (this) {
+            if (isTracking) {
+                return;
+            }
+            ServiceClass[] values = ServiceClass.values();
+            serviceClass = values[(serviceClass.ordinal() + 1) % values.length];
+        }
         publishState();
     }
 
     public void cycleOperator() {
-        Operator[] values = Operator.values();
-        operator = values[(operator.ordinal() + 1) % values.length];
+        synchronized (this) {
+            if (isTracking) {
+                return;
+            }
+            Operator[] values = Operator.values();
+            operator = values[(operator.ordinal() + 1) % values.length];
+        }
         publishState();
     }
 
-    public void startLiveTrip() {
-        isTracking = true;
-        isPaused = false;
-        liveState = TripState.MOVING;
-        tripStartMillis = System.currentTimeMillis();
-        currentStopIndex = 0;
-        accumulatedDelaySec = 0L;
-        movingSec = 0L;
-        dwellSec = 0L;
-        trafficSec = 0L;
+    public boolean canStartLiveTrip() {
+        synchronized (this) {
+            return loadedRoute != null && !orderedStops.isEmpty() && !orderedRouteStops.isEmpty();
+        }
+    }
+
+    @Nullable
+    public String getRouteId() {
+        synchronized (this) {
+            return loadedRoute != null ? loadedRoute.routeId : null;
+        }
+    }
+
+    public ServiceClass getServiceClass() {
+        synchronized (this) {
+            return serviceClass;
+        }
+    }
+
+    public Operator getOperator() {
+        synchronized (this) {
+            return operator;
+        }
+    }
+
+    @Nullable
+    public Long getBusId() {
+        return null;
+    }
+
+    /**
+     * Resets local live trip state optimistically before TimelineActivity launches
+     * {@link LiveTrackingService} with ContextCompat.startForegroundService.
+     */
+    public boolean startLiveTrip() {
+        synchronized (this) {
+            if (loadedRoute == null || orderedStops.isEmpty() || orderedRouteStops.isEmpty()) {
+                return false;
+            }
+            isTracking = true;
+            isPaused = false;
+            liveState = TripState.MOVING;
+            tripStartMillis = System.currentTimeMillis();
+            currentStopIndex = 0;
+            accumulatedDelaySec = 0L;
+            movingSec = 0L;
+            dwellSec = 0L;
+            trafficSec = 0L;
+            speedKmh = 0.0;
+        }
         publishState();
+        return true;
     }
 
     public void pauseOrResumeTrip() {
-        if (!isTracking) {
-            return;
+        boolean targetPaused;
+        synchronized (this) {
+            if (!isTracking) {
+                return;
+            }
+            targetPaused = !isPaused;
+            isPaused = targetPaused;
         }
-        isPaused = !isPaused;
         publishState();
+        try {
+            Application app = getApplication();
+            app.startService(LiveTrackingService.buildPauseResumeIntent(app, targetPaused));
+        } catch (RuntimeException ignored) {
+            // Service unavailable; keep local UI state consistent.
+        }
     }
 
     public void stopLiveTrip() {
-        isTracking = false;
-        isPaused = false;
-        speedKmh = 0.0;
-        liveState = TripState.ARRIVED;
+        String routeId;
+        synchronized (this) {
+            if (!isTracking) {
+                return;
+            }
+            routeId = loadedRoute != null ? loadedRoute.routeId : null;
+        }
+        if (routeId != null) {
+            try {
+                Application app = getApplication();
+                app.startService(LiveTrackingService.buildStopIntent(app, routeId));
+                // LiveTrackingService finalizes totals and publishes the final snapshot.
+                return;
+            } catch (RuntimeException ignored) {
+                // Fall through to local stop if the service cannot be reached.
+            }
+        }
+        synchronized (this) {
+            isTracking = false;
+            isPaused = false;
+            speedKmh = 0.0;
+            liveState = TripState.ARRIVED;
+        }
         publishState();
+    }
+
+    private void onLiveSnapshot(@Nullable TrackingSessionStore.LiveSnapshot snapshot) {
+        if (snapshot == null) {
+            return;
+        }
+        boolean changed = false;
+        synchronized (this) {
+            if (loadedRoute == null || !loadedRoute.routeId.equals(snapshot.routeId)) {
+                return;
+            }
+            boolean acceptFinal = snapshot.finalized && isTracking;
+            if (!snapshot.isTracking && !acceptFinal) {
+                return;
+            }
+            applySnapshotLocked(snapshot);
+            changed = true;
+        }
+        if (changed) {
+            publishState();
+        }
+    }
+
+    private void applySnapshotLocked(@NonNull TrackingSessionStore.LiveSnapshot snapshot) {
+        isTracking = snapshot.isTracking;
+        isPaused = snapshot.isPaused;
+        liveState = snapshot.tripState;
+        speedKmh = Math.max(0.0, snapshot.speedKmh);
+        currentStopIndex = Math.max(0, snapshot.currentStopIndex);
+        accumulatedDelaySec = Math.max(0L, snapshot.accumulatedDelaySec);
+        movingSec = Math.max(0L, snapshot.movingSec);
+        dwellSec = Math.max(0L, snapshot.dwellSec);
+        trafficSec = Math.max(0L, snapshot.trafficSec);
+    }
+
+    @Override
+    protected void onCleared() {
+        TrackingSessionStore.getLiveSnapshot().removeObserver(snapshotObserver);
+        super.onCleared();
     }
 
     /**

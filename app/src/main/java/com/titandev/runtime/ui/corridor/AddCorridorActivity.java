@@ -1,6 +1,7 @@
 package com.titandev.runtime.ui.corridor;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
@@ -45,6 +46,8 @@ import java.util.UUID;
  * stopCode editing (STAND/MAJOR_HUB only), manual stop / BusEntity attachment, and Room save.
  */
 public class AddCorridorActivity extends AppCompatActivity {
+
+    private static final String TAG = "AddCorridorActivity";
 
     private ActivityAddCorridorBinding binding;
     private AppExecutors executors;
@@ -250,66 +253,84 @@ public class AddCorridorActivity extends AppCompatActivity {
         final BusEntity busToSave = pendingBus;
 
         executors.diskIO().execute(() -> {
-            String routeId = UUID.randomUUID().toString();
-            String routeName = corridor.origin.shortName + " - " + corridor.destination.shortName;
+            try {
+                String routeId = UUID.randomUUID().toString();
+                String routeName = corridor.origin.shortName + " - " + corridor.destination.shortName;
 
-            List<StopEntity> stopEntities = new ArrayList<>(itemsSnapshot.size());
-            List<RouteStopEntity> routeStopEntities = new ArrayList<>(itemsSnapshot.size());
+                List<StopEntity> stopEntities = new ArrayList<>(itemsSnapshot.size());
+                List<RouteStopEntity> routeStopEntities = new ArrayList<>(itemsSnapshot.size());
 
-            for (int i = 0; i < itemsSnapshot.size(); i++) {
-                CorridorStopPreviewAdapter.EditableStop item = itemsSnapshot.get(i);
-                CorridorStop cs = item.stop;
-                String finalCode = (cs.stopType == StopType.PASSING_STOP) ? null : item.editedStopCode;
+                for (int i = 0; i < itemsSnapshot.size(); i++) {
+                    CorridorStopPreviewAdapter.EditableStop item = itemsSnapshot.get(i);
+                    CorridorStop cs = item.stop;
+                    if (cs.stopId == null || cs.stopId.trim().isEmpty()) {
+                        throw new IllegalStateException("Stop id is missing at index " + i);
+                    }
+                    String finalCode = (cs.stopType == StopType.PASSING_STOP) ? null : item.editedStopCode;
 
-                stopEntities.add(new StopEntity(
-                        cs.stopId,
-                        cs.stopName,
-                        finalCode,
-                        cs.stopType,
-                        cs.isFareStage,
-                        cs.latitude,
-                        cs.longitude,
-                        defaultDwellForType(cs.stopType),
-                        null,
-                        cs.source
-                ));
+                    stopEntities.add(new StopEntity(
+                            cs.stopId,
+                            cs.stopName,
+                            finalCode,
+                            cs.stopType,
+                            cs.isFareStage,
+                            cs.latitude,
+                            cs.longitude,
+                            defaultDwellForType(cs.stopType),
+                            null,
+                            cs.source
+                    ));
 
-                routeStopEntities.add(new RouteStopEntity(
-                        routeId,
-                        cs.stopId,
-                        i,
-                        cs.distanceFromOriginKm,
-                        cs.mapBaselineOffsetSec,
-                        cs.stopType != StopType.PASSING_STOP
-                ));
-            }
-
-            String originStopId = stopEntities.get(0).stopId;
-            String destStopId = stopEntities.get(stopEntities.size() - 1).stopId;
-
-            RouteEntity routeEntity = new RouteEntity(
-                    routeId,
-                    routeName,
-                    originStopId,
-                    destStopId,
-                    corridor.totalDistanceKm,
-                    corridor.carBaselineDurationSec,
-                    corridor.polylineEncoded,
-                    corridor.attribution,
-                    System.currentTimeMillis()
-            );
-
-            database.runInTransaction(() -> {
-                database.stopDao().upsertAll(stopEntities);
-                database.routeDao().upsertRoute(routeEntity);
-                database.routeDao().upsertRouteStops(routeStopEntities);
-                if (busToSave != null) {
-                    busToSave.primaryRouteId = routeId;
-                    database.busDao().insert(busToSave);
+                    routeStopEntities.add(new RouteStopEntity(
+                            routeId,
+                            cs.stopId,
+                            i,
+                            cs.distanceFromOriginKm,
+                            cs.mapBaselineOffsetSec,
+                            cs.stopType != StopType.PASSING_STOP
+                    ));
                 }
-            });
 
-            executors.mainThread().execute(() -> finish());
+                String originStopId = stopEntities.get(0).stopId;
+                String destStopId = stopEntities.get(stopEntities.size() - 1).stopId;
+
+                RouteEntity routeEntity = new RouteEntity(
+                        routeId,
+                        routeName,
+                        originStopId,
+                        destStopId,
+                        corridor.totalDistanceKm,
+                        corridor.carBaselineDurationSec,
+                        corridor.polylineEncoded,
+                        corridor.attribution,
+                        System.currentTimeMillis()
+                );
+
+                database.runInTransaction(() -> {
+                    // Parent rows (stops) first, then route, then join rows and bus.
+                    // @Upsert avoids REPLACE's delete+insert, which would trip RESTRICT FKs.
+                    database.stopDao().upsertAll(stopEntities);
+                    database.routeDao().upsertRoute(routeEntity);
+                    database.routeDao().upsertRouteStops(routeStopEntities);
+                    if (busToSave != null) {
+                        busToSave.primaryRouteId = routeId;
+                        database.busDao().insert(busToSave);
+                    }
+                });
+
+                executors.mainThread().execute(() -> finish());
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to save corridor", e);
+                executors.mainThread().execute(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    isSaving = false;
+                    binding.btnSaveCorridor.setEnabled(true);
+                    binding.btnSaveCorridor.setText(R.string.add_corridor_save_button);
+                    showErrorMessage(getString(R.string.add_corridor_error_save));
+                });
+            }
         });
     }
 

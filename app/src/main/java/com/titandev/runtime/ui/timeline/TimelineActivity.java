@@ -1,19 +1,25 @@
 package com.titandev.runtime.ui.timeline;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.ActivityTimelineBinding;
+import com.titandev.runtime.permission.PermissionHelper;
+import com.titandev.runtime.tracking.LiveTrackingService;
 
 import java.util.Locale;
 
@@ -28,6 +34,7 @@ public class TimelineActivity extends AppCompatActivity {
     private ActivityTimelineBinding binding;
     private TimelineViewModel viewModel;
     private TimelineStopAdapter adapter;
+    private PermissionHelper permissionHelper;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -47,6 +54,18 @@ public class TimelineActivity extends AppCompatActivity {
         viewModel = new ViewModelProvider(this).get(TimelineViewModel.class);
         viewModel.getUiState().observe(this, this::renderState);
 
+        permissionHelper = new PermissionHelper(this, new PermissionHelper.Callback() {
+            @Override
+            public void onPermissionsReady() {
+                beginLiveTrip();
+            }
+
+            @Override
+            public void onForegroundLocationDenied(boolean permanentlyDenied) {
+                showLocationDeniedDialog(permanentlyDenied);
+            }
+        });
+
         binding.chipServiceClass.setOnClickListener(v -> viewModel.cycleServiceClass());
         binding.chipOperator.setOnClickListener(v -> viewModel.cycleOperator());
 
@@ -55,7 +74,7 @@ public class TimelineActivity extends AppCompatActivity {
             if (state != null && state.isTracking) {
                 viewModel.stopLiveTrip();
             } else {
-                viewModel.startLiveTrip();
+                permissionHelper.requestTrackingPermissions();
             }
         });
 
@@ -85,6 +104,58 @@ public class TimelineActivity extends AppCompatActivity {
             );
             return insets;
         });
+    }
+
+    private void beginLiveTrip() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        TimelineViewModel.TimelineUiState state = viewModel.getUiState().getValue();
+        if (state != null && state.isTracking) {
+            return;
+        }
+        if (!viewModel.canStartLiveTrip()) {
+            Snackbar.make(binding.getRoot(), R.string.timeline_no_route_ready, Snackbar.LENGTH_SHORT).show();
+            return;
+        }
+        if (!permissionHelper.hasForegroundLocationPermission()) {
+            return;
+        }
+        if (!viewModel.startLiveTrip()) {
+            return;
+        }
+        String routeId = viewModel.getRouteId();
+        if (routeId == null) {
+            return;
+        }
+        Intent startIntent = LiveTrackingService.buildStartIntent(
+                this,
+                routeId,
+                viewModel.getServiceClass(),
+                viewModel.getOperator(),
+                viewModel.getBusId());
+        ContextCompat.startForegroundService(this, startIntent);
+        permissionHelper.showBatteryHintIfNeeded();
+    }
+
+    private void showLocationDeniedDialog(boolean permanentlyDenied) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permission_location_denied_title)
+                .setMessage(permanentlyDenied
+                        ? R.string.permission_location_permanently_denied_body
+                        : R.string.permission_location_denied_body)
+                .setNegativeButton(R.string.permission_not_now, null);
+        if (permanentlyDenied) {
+            builder.setPositiveButton(R.string.permission_open_settings,
+                    (dialog, which) -> permissionHelper.openAppSettings());
+        } else {
+            builder.setPositiveButton(R.string.permission_try_again,
+                    (dialog, which) -> permissionHelper.requestTrackingPermissions());
+        }
+        builder.show();
     }
 
     private void renderState(TimelineViewModel.TimelineUiState state) {

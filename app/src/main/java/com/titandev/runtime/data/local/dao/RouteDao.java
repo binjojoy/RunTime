@@ -3,9 +3,8 @@ package com.titandev.runtime.data.local.dao;
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Delete;
-import androidx.room.Insert;
-import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
+import androidx.room.Upsert;
 
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
@@ -15,10 +14,10 @@ import java.util.List;
 @Dao
 public interface RouteDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     void upsertRoute(RouteEntity route);
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     void upsertRouteStops(List<RouteStopEntity> routeStops);
 
     @Delete

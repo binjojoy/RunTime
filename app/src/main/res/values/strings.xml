@@ -60,6 +60,7 @@
     <string name="add_corridor_error_server">Map service returned an error. Please retry.</string>
     <string name="add_corridor_error_no_route">No driving corridor found between these places.</string>
     <string name="add_corridor_error_invalid">Enter a valid origin and destination.</string>
+    <string name="add_corridor_error_save">Could not save corridor. Please try again.</string>
 
     <string name="manual_stop_dialog_title">Add manual stop</string>
     <string name="manual_stop_name_hint">Stop name</string>
@@ -89,4 +90,37 @@
     <string name="timeline_halt_boarding">Boarding dwell</string>
     <string name="timeline_halt_traffic">Traffic block</string>
     <string name="timeline_empty_route">No stops loaded for this corridor</string>
+    <string name="timeline_no_route_ready">Load a corridor with at least one stop before starting a live trip.</string>
+
+    <!-- Phase 2D: live tracking permissions & battery hint -->
+    <string name="permission_location_denied_title">Location permission needed</string>
+    <string name="permission_location_denied_body">RunTime needs foreground location access to detect your position along the corridor when you start a live trip.</string>
+    <string name="permission_location_permanently_denied_body">Location access is off for RunTime. Open App info and allow precise location so live trips can be recorded.</string>
+    <string name="permission_open_settings">Open app info</string>
+    <string name="permission_try_again">Try again</string>
+    <string name="permission_not_now">Not now</string>
+    <string name="permission_continue">Continue</string>
+    <string name="permission_background_title">Allow location all the time</string>
+    <string name="permission_background_rationale">So RunTime can keep recording your trip while the screen is off or you switch apps, choose Allow all the time on the next screen. You can change this later in App info.</string>
+    <string name="battery_hint_title">Keep background tracking alive</string>
+    <string name="battery_hint_body">Some phones, including Xiaomi/MIUI and other Android skins, stop background apps to save battery. Open App info and enable Autostart, then set battery usage to No restrictions so live trips keep recording reliably.</string>
+    <string name="battery_hint_open_settings">Open app info</string>
+
+    <!-- Phase 2D: live tracking notification -->
+    <string name="notification_channel_tracking_name">Live trip tracking</string>
+    <string name="notification_channel_tracking_desc">Low-noise ongoing status while a trip is being recorded</string>
+    <string name="notification_tracking_title">Live trip recording</string>
+    <string name="notification_tracking_state_moving">Moving</string>
+    <string name="notification_tracking_state_boarding">Boarding dwell</string>
+    <string name="notification_tracking_state_traffic">Traffic block</string>
+    <string name="notification_tracking_state_creeping">Creeping congestion</string>
+    <string name="notification_tracking_state_arrived">Arrived</string>
+    <string name="notification_tracking_paused">Paused</string>
+    <string name="notification_tracking_paused_content">Recording paused · tap Resume to continue</string>
+    <string name="notification_tracking_content_fmt">%1$s · %2$.1f km/h</string>
+    <string name="notification_tracking_detail_fmt">%1$s\n%2$s</string>
+    <string name="notification_tracking_timers_fmt">Move %1$s · Dwell %2$s · Traffic %3$s</string>
+    <string name="notification_tracking_action_pause">Pause</string>
+    <string name="notification_tracking_action_resume">Resume</string>
+    <string name="notification_tracking_action_stop">Stop</string>
 </resources>

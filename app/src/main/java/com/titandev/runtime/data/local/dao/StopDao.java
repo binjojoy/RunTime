@@ -2,10 +2,9 @@ package com.titandev.runtime.data.local.dao;
 
 import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
-import androidx.room.Insert;
-import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 import androidx.room.Update;
+import androidx.room.Upsert;
 
 import com.titandev.runtime.data.local.entity.StopEntity;
 
@@ -14,10 +13,10 @@ import java.util.List;
 @Dao
 public interface StopDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     void upsert(StopEntity stop);
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     void upsertAll(List<StopEntity> stops);
 
     @Update

@@ -41,6 +41,10 @@
         <activity
             android:name=".ui.timeline.TimelineActivity"
             android:exported="false" />
+        <service
+            android:name=".tracking.LiveTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 
 </manifest>
