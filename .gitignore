@@ -16,3 +16,5 @@ local.properties
 
 # Local UI design reference (not part of the app source)
 /design_ref/
+
+*.bak
