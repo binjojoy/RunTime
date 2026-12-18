@@ -1,0 +1,695 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "95d612ed7a7b97a3bd380548b9ef321b",
+    "entities": [
+      {
+        "tableName": "stops",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`stopId` TEXT NOT NULL, `stopName` TEXT NOT NULL, `stopCode` TEXT, `stopType` TEXT NOT NULL, `isFareStage` INTEGER NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `defaultDwellSec` INTEGER NOT NULL, `knownCellIds` TEXT, `source` TEXT NOT NULL, PRIMARY KEY(`stopId`))",
+        "fields": [
+          {
+            "fieldPath": "stopId",
+            "columnName": "stopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopName",
+            "columnName": "stopName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopCode",
+            "columnName": "stopCode",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "stopType",
+            "columnName": "stopType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isFareStage",
+            "columnName": "isFareStage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "latitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "longitude",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "defaultDwellSec",
+            "columnName": "defaultDwellSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "knownCellIds",
+            "columnName": "knownCellIds",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "stopId"
+          ]
+        }
+      },
+      {
+        "tableName": "routes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`routeId` TEXT NOT NULL, `routeName` TEXT NOT NULL, `originStopId` TEXT NOT NULL, `destinationStopId` TEXT NOT NULL, `totalDistanceKm` REAL NOT NULL, `mapBaselineDurationSec` INTEGER NOT NULL, `routePolylineEncoded` TEXT, `mapProviderSource` TEXT NOT NULL, `lastSyncedMillis` INTEGER NOT NULL, PRIMARY KEY(`routeId`), FOREIGN KEY(`originStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`destinationStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routeName",
+            "columnName": "routeName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originStopId",
+            "columnName": "originStopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationStopId",
+            "columnName": "destinationStopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalDistanceKm",
+            "columnName": "totalDistanceKm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mapBaselineDurationSec",
+            "columnName": "mapBaselineDurationSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routePolylineEncoded",
+            "columnName": "routePolylineEncoded",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mapProviderSource",
+            "columnName": "mapProviderSource",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncedMillis",
+            "columnName": "lastSyncedMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "routeId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_routes_originStopId",
+            "unique": false,
+            "columnNames": [
+              "originStopId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_routes_originStopId` ON `${TABLE_NAME}` (`originStopId`)"
+          },
+          {
+            "name": "index_routes_destinationStopId",
+            "unique": false,
+            "columnNames": [
+              "destinationStopId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_routes_destinationStopId` ON `${TABLE_NAME}` (`destinationStopId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "stops",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "originStopId"
+            ],
+            "referencedColumns": [
+              "stopId"
+            ]
+          },
+          {
+            "table": "stops",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "destinationStopId"
+            ],
+            "referencedColumns": [
+              "stopId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "route_stops",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`routeId` TEXT NOT NULL, `stopId` TEXT NOT NULL, `sequenceOrder` INTEGER NOT NULL, `distanceFromOriginKm` REAL NOT NULL, `mapBaselineOffsetSec` INTEGER NOT NULL, `isMainStop` INTEGER NOT NULL, PRIMARY KEY(`routeId`, `stopId`), FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`stopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopId",
+            "columnName": "stopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequenceOrder",
+            "columnName": "sequenceOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "distanceFromOriginKm",
+            "columnName": "distanceFromOriginKm",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mapBaselineOffsetSec",
+            "columnName": "mapBaselineOffsetSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isMainStop",
+            "columnName": "isMainStop",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "routeId",
+            "stopId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_route_stops_routeId",
+            "unique": false,
+            "columnNames": [
+              "routeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_route_stops_routeId` ON `${TABLE_NAME}` (`routeId`)"
+          },
+          {
+            "name": "index_route_stops_stopId",
+            "unique": false,
+            "columnNames": [
+              "stopId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_route_stops_stopId` ON `${TABLE_NAME}` (`stopId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "routes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "routeId"
+            ],
+            "referencedColumns": [
+              "routeId"
+            ]
+          },
+          {
+            "table": "stops",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "stopId"
+            ],
+            "referencedColumns": [
+              "stopId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "buses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`busId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `displayName` TEXT NOT NULL, `fleetOrRegNumber` TEXT, `operator` TEXT NOT NULL, `serviceClass` TEXT NOT NULL, `primaryRouteId` TEXT, `usualDepartureMinuteOfDay` INTEGER, `notes` TEXT, FOREIGN KEY(`primaryRouteId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "busId",
+            "columnName": "busId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fleetOrRegNumber",
+            "columnName": "fleetOrRegNumber",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "operator",
+            "columnName": "operator",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceClass",
+            "columnName": "serviceClass",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "primaryRouteId",
+            "columnName": "primaryRouteId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "usualDepartureMinuteOfDay",
+            "columnName": "usualDepartureMinuteOfDay",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "busId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_buses_primaryRouteId",
+            "unique": false,
+            "columnNames": [
+              "primaryRouteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_buses_primaryRouteId` ON `${TABLE_NAME}` (`primaryRouteId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "routes",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "primaryRouteId"
+            ],
+            "referencedColumns": [
+              "routeId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "trips",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`tripId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `routeId` TEXT NOT NULL, `busId` INTEGER, `operator` TEXT NOT NULL, `serviceClass` TEXT NOT NULL, `startStopId` TEXT NOT NULL, `endStopId` TEXT NOT NULL, `startTimeMillis` INTEGER NOT NULL, `endTimeMillis` INTEGER NOT NULL, `dayOfWeek` INTEGER NOT NULL, `totalMovingSec` INTEGER NOT NULL, `totalStopDwellSec` INTEGER NOT NULL, `totalTrafficDelaySec` INTEGER NOT NULL, `avgSpeedKmh` REAL NOT NULL, `topSpeedKmh` REAL NOT NULL, `mapBaselineDurationSec` INTEGER NOT NULL, `isManualEntry` INTEGER NOT NULL, `isSyntheticDebugData` INTEGER NOT NULL, FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`busId`) REFERENCES `buses`(`busId`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`startStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`endStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "tripId",
+            "columnName": "tripId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "busId",
+            "columnName": "busId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "operator",
+            "columnName": "operator",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serviceClass",
+            "columnName": "serviceClass",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startStopId",
+            "columnName": "startStopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endStopId",
+            "columnName": "endStopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startTimeMillis",
+            "columnName": "startTimeMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endTimeMillis",
+            "columnName": "endTimeMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dayOfWeek",
+            "columnName": "dayOfWeek",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalMovingSec",
+            "columnName": "totalMovingSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalStopDwellSec",
+            "columnName": "totalStopDwellSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "totalTrafficDelaySec",
+            "columnName": "totalTrafficDelaySec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avgSpeedKmh",
+            "columnName": "avgSpeedKmh",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "topSpeedKmh",
+            "columnName": "topSpeedKmh",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mapBaselineDurationSec",
+            "columnName": "mapBaselineDurationSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isManualEntry",
+            "columnName": "isManualEntry",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSyntheticDebugData",
+            "columnName": "isSyntheticDebugData",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "tripId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_trips_routeId",
+            "unique": false,
+            "columnNames": [
+              "routeId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trips_routeId` ON `${TABLE_NAME}` (`routeId`)"
+          },
+          {
+            "name": "index_trips_busId",
+            "unique": false,
+            "columnNames": [
+              "busId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trips_busId` ON `${TABLE_NAME}` (`busId`)"
+          },
+          {
+            "name": "index_trips_startStopId",
+            "unique": false,
+            "columnNames": [
+              "startStopId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trips_startStopId` ON `${TABLE_NAME}` (`startStopId`)"
+          },
+          {
+            "name": "index_trips_endStopId",
+            "unique": false,
+            "columnNames": [
+              "endStopId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trips_endStopId` ON `${TABLE_NAME}` (`endStopId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "routes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "routeId"
+            ],
+            "referencedColumns": [
+              "routeId"
+            ]
+          },
+          {
+            "table": "buses",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "busId"
+            ],
+            "referencedColumns": [
+              "busId"
+            ]
+          },
+          {
+            "table": "stops",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "startStopId"
+            ],
+            "referencedColumns": [
+              "stopId"
+            ]
+          },
+          {
+            "table": "stops",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "endStopId"
+            ],
+            "referencedColumns": [
+              "stopId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "stop_time_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`logId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `tripId` INTEGER NOT NULL, `stopId` TEXT NOT NULL, `predictedReachMillis` INTEGER NOT NULL, `predictedLeaveMillis` INTEGER NOT NULL, `actualReachMillis` INTEGER NOT NULL, `actualLeaveMillis` INTEGER NOT NULL, `segmentMovingSec` INTEGER NOT NULL, `segmentTrafficDelaySec` INTEGER NOT NULL, `haltReason` TEXT NOT NULL, `observedCellId` TEXT, `isManuallyEdited` INTEGER NOT NULL, FOREIGN KEY(`tripId`) REFERENCES `trips`(`tripId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`stopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "logId",
+            "columnName": "logId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tripId",
+            "columnName": "tripId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopId",
+            "columnName": "stopId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "predictedReachMillis",
+            "columnName": "predictedReachMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "predictedLeaveMillis",
+            "columnName": "predictedLeaveMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actualReachMillis",
+            "columnName": "actualReachMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actualLeaveMillis",
+            "columnName": "actualLeaveMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segmentMovingSec",
+            "columnName": "segmentMovingSec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segmentTrafficDelaySec",
+            "columnName": "segmentTrafficDelaySec",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "haltReason",
+            "columnName": "haltReason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "observedCellId",
+            "columnName": "observedCellId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isManuallyEdited",
+            "columnName": "isManuallyEdited",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "logId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_stop_time_logs_tripId",
+            "unique": false,
+            "columnNames": [
+              "tripId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_stop_time_logs_tripId` ON `${TABLE_NAME}` (`tripId`)"
+          },
+          {
+            "name": "index_stop_time_logs_stopId",
+            "unique": false,
+            "columnNames": [
+              "stopId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_stop_time_logs_stopId` ON `${TABLE_NAME}` (`stopId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "trips",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "tripId"
+            ],
+            "referencedColumns": [
+              "tripId"
+            ]
+          },
+          {
+            "table": "stops",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "stopId"
+            ],
+            "referencedColumns": [
+              "stopId"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '95d612ed7a7b97a3bd380548b9ef321b')"
+    ]
+  }
+}

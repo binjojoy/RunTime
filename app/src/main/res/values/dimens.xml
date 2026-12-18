@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Strict 4dp spacing grid -->
+    <dimen name="rt_space_xs">4dp</dimen>
+    <dimen name="rt_space_sm">8dp</dimen>
+    <dimen name="rt_space_md">12dp</dimen>
+    <dimen name="rt_space_lg">16dp</dimen>
+    <dimen name="rt_space_xl">24dp</dimen>
+    <dimen name="rt_space_2xl">32dp</dimen>
+    <dimen name="rt_space_3xl">48dp</dimen>
+
+    <!-- Material You 3 Expressive corner radii -->
+    <dimen name="rt_radius_tag">10dp</dimen>
+    <dimen name="rt_radius_control_sm">14dp</dimen>
+    <dimen name="rt_radius_control">16dp</dimen>
+    <dimen name="rt_radius_card">22dp</dimen>
+    <dimen name="rt_radius_dialog">24dp</dimen>
+    <dimen name="rt_radius_card_featured">26dp</dimen>
+    <dimen name="rt_radius_sheet_top">28dp</dimen>
+    <dimen name="rt_radius_full">9999dp</dimen>
+
+    <!-- Touch targets & component heights -->
+    <dimen name="rt_touch_target_min">48dp</dimen>
+    <dimen name="rt_button_height">48dp</dimen>
+    <dimen name="rt_screen_gutter">16dp</dimen>
+</resources>

@@ -1,3 +1,32 @@
 <resources>
     <string name="app_name">RunTime</string>
+    <string name="osm_attribution">© OpenStreetMap contributors</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="home_subtitle">Routes and live tracking</string>
+    <string name="home_empty_title">No routes saved yet</string>
+    <string name="home_empty_body">RunTime starts empty with zero preloaded routes. Add a route or start a local trip when ready.</string>
+
+    <string name="history_subtitle">Recorded journeys</string>
+    <string name="history_empty_title">No trips recorded yet</string>
+    <string name="history_empty_body">Completed journeys, stop dwells, and local timing stats will appear here.</string>
+
+    <string name="settings_subtitle">Local preferences and thresholds</string>
+    <string name="settings_theme_label">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_stop_radius_label">Stop detection radius (m)</string>
+    <string name="settings_stationary_warning_label">Stationary warning (s)</string>
+    <string name="settings_overpass_url_label">Custom Overpass URL</string>
+    <string name="settings_save_thresholds">Save thresholds</string>
+    <string name="settings_thresholds_saved">Thresholds saved locally</string>
+    <string name="settings_version_format">Version %1$s</string>
+
+    <string name="onboarding_title">Welcome to RunTime</string>
+    <string name="onboarding_body">RunTime stores all routes, stops, and journey logs locally on this device. There is no cloud sync, no account, and no preloaded dummy data.</string>
+    <string name="onboarding_cta">Get started</string>
 </resources>

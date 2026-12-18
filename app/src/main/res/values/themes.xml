@@ -1,9 +1,40 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
     <style name="Base.Theme.RunTime" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/rt_primary</item>
+        <item name="colorOnPrimary">@color/rt_on_primary</item>
+        <item name="colorPrimaryContainer">@color/rt_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/rt_on_primary_container</item>
+
+        <item name="colorSecondaryContainer">@color/rt_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/rt_on_secondary_container</item>
+
+        <item name="android:colorBackground">@color/rt_surface</item>
+        <item name="colorSurface">@color/rt_surface</item>
+        <item name="colorOnSurface">@color/rt_on_surface</item>
+        <item name="colorSurfaceContainerLow">@color/rt_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/rt_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/rt_surface_container_high</item>
+        <item name="colorOnSurfaceVariant">@color/rt_on_surface_variant</item>
+
+        <item name="colorError">@color/rt_error</item>
+        <item name="colorOnError">@color/rt_on_error</item>
+        <item name="colorOutlineVariant">@color/rt_outline_variant</item>
+
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
+        <item name="fontFamily">@font/dm_sans_regular</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="Theme.RunTime" parent="Base.Theme.RunTime" />
+
+    <style name="Theme.RunTime.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/rt_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.RunTime</item>
+    </style>
 </resources>

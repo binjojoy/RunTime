@@ -1,0 +1,55 @@
+package com.titandev.runtime.data.map;
+
+import androidx.annotation.NonNull;
+
+import com.titandev.runtime.domain.LatLngPoint;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Dynamically fetched corridor route with polyline, distance, car baseline duration, and ordered stops.
+ */
+public final class FetchedCorridor {
+
+    @NonNull
+    public final PlaceCandidate origin;
+
+    @NonNull
+    public final PlaceCandidate destination;
+
+    @NonNull
+    public final String polylineEncoded;
+
+    @NonNull
+    public final List<LatLngPoint> polylinePoints;
+
+    public final double totalDistanceKm;
+
+    public final long carBaselineDurationSec;
+
+    @NonNull
+    public final List<CorridorStop> orderedStops;
+
+    @NonNull
+    public final String attribution;
+
+    public FetchedCorridor(
+            @NonNull PlaceCandidate origin,
+            @NonNull PlaceCandidate destination,
+            @NonNull String polylineEncoded,
+            @NonNull List<LatLngPoint> polylinePoints,
+            double totalDistanceKm,
+            long carBaselineDurationSec,
+            @NonNull List<CorridorStop> orderedStops,
+            @NonNull String attribution) {
+        this.origin = origin;
+        this.destination = destination;
+        this.polylineEncoded = polylineEncoded;
+        this.polylinePoints = Collections.unmodifiableList(polylinePoints);
+        this.totalDistanceKm = totalDistanceKm;
+        this.carBaselineDurationSec = carBaselineDurationSec;
+        this.orderedStops = Collections.unmodifiableList(orderedStops);
+        this.attribution = attribution;
+    }
+}

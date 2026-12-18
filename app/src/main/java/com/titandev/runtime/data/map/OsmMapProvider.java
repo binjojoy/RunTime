@@ -1,0 +1,624 @@
+package com.titandev.runtime.data.map;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.titandev.runtime.data.local.AppPreferences;
+import com.titandev.runtime.domain.GeoMath;
+import com.titandev.runtime.domain.LatLngPoint;
+import com.titandev.runtime.domain.PolylineCodec;
+import com.titandev.runtime.domain.RouteSnapper;
+import com.titandev.runtime.domain.StopType;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.FormBody;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+/**
+ * OpenStreetMap-backed {@link MapProvider} using Nominatim, OSRM, and Overpass API.
+ * Enforces >= 1100ms rate limiting on Nominatim and OSRM, custom User-Agent, and typed error handling.
+ */
+public final class OsmMapProvider implements MapProvider {
+
+    public static final String OSM_ATTRIBUTION = "© OpenStreetMap contributors";
+    public static final String USER_AGENT =
+            "RunTime-Android/0.1.0-alpha (com.titandev.runtime; personal-offline-commute-tracker)";
+
+    private static final String NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
+    private static final String OSRM_BASE = "https://router.project-osrm.org/route/v1/driving";
+    private static final long MIN_REQUEST_INTERVAL_MS = 1100L;
+    private static final double BBOX_PADDING_DEG = 0.015;
+    private static final double DEDUP_RADIUS_METERS = 35.0;
+    private static final double MAX_SNAP_DISTANCE_METERS = 120.0;
+    private static final int MAX_SEARCH_CACHE_ENTRIES = 64;
+
+    private static volatile OkHttpClient sharedClient;
+
+    private final AppPreferences preferences;
+    private final OkHttpClient client;
+    private final Gson gson;
+
+    private final Object nominatimLock = new Object();
+    private long lastNominatimCallMs = 0L;
+
+    private final Object osrmLock = new Object();
+    private long lastOsrmCallMs = 0L;
+
+    private final Map<String, List<PlaceCandidate>> searchCache = Collections.synchronizedMap(
+            new LinkedHashMap<String, List<PlaceCandidate>>(MAX_SEARCH_CACHE_ENTRIES, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<PlaceCandidate>> eldest) {
+                    return size() > MAX_SEARCH_CACHE_ENTRIES;
+                }
+            });
+
+    public OsmMapProvider(@NonNull AppPreferences preferences) {
+        this.preferences = preferences;
+        this.client = getSharedClient();
+        this.gson = new Gson();
+    }
+
+    private static OkHttpClient getSharedClient() {
+        if (sharedClient == null) {
+            synchronized (OsmMapProvider.class) {
+                if (sharedClient == null) {
+                    sharedClient = new OkHttpClient.Builder()
+                            .connectTimeout(15, TimeUnit.SECONDS)
+                            .readTimeout(20, TimeUnit.SECONDS)
+                            .writeTimeout(15, TimeUnit.SECONDS)
+                            .build();
+                }
+            }
+        }
+        return sharedClient;
+    }
+
+    @NonNull
+    @Override
+    public MapResult<List<PlaceCandidate>> searchPlaces(
+            @NonNull String query,
+            @Nullable Double biasLat,
+            @Nullable Double biasLon) {
+        String trimmed = query != null ? query.trim() : "";
+        if (trimmed.isEmpty()) {
+            return MapResult.error(MapResult.Status.INVALID_INPUT, "Search query is empty");
+        }
+
+        String cacheKey = trimmed.toLowerCase(Locale.ROOT) + "|" + biasLat + "|" + biasLon;
+        List<PlaceCandidate> cached = searchCache.get(cacheKey);
+        if (cached != null) {
+            return MapResult.success(new ArrayList<>(cached));
+        }
+
+        try {
+            String encoded = URLEncoder.encode(trimmed, StandardCharsets.UTF_8.name());
+            StringBuilder url = new StringBuilder(NOMINATIM_BASE)
+                    .append("/search?format=jsonv2&addressdetails=1&extratags=1&limit=10&q=")
+                    .append(encoded);
+            if (biasLat != null && biasLon != null) {
+                double delta = 0.5;
+                url.append(String.format(Locale.US,
+                        "&viewbox=%.5f,%.5f,%.5f,%.5f&bounded=0",
+                        biasLon - delta, biasLat + delta, biasLon + delta, biasLat - delta));
+            }
+
+            Request request = new Request.Builder()
+                    .url(url.toString())
+                    .header("User-Agent", USER_AGENT)
+                    .header("Accept", "application/json")
+                    .get()
+                    .build();
+
+            enforceRateLimit(nominatimLock, true);
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    return mapHttpError(response.code(), "Nominatim search failed");
+                }
+                ResponseBody body = response.body();
+                if (body == null) {
+                    return MapResult.error(MapResult.Status.SERVER_ERROR, "Empty Nominatim response");
+                }
+                JsonArray array = JsonParser.parseString(body.string()).getAsJsonArray();
+                List<PlaceCandidate> results = new ArrayList<>();
+                for (JsonElement element : array) {
+                    PlaceCandidate candidate = parseNominatimPlace(element.getAsJsonObject());
+                    if (candidate != null) {
+                        results.add(candidate);
+                    }
+                }
+                searchCache.put(cacheKey, Collections.unmodifiableList(new ArrayList<>(results)));
+                return MapResult.success(results);
+            }
+        } catch (IOException e) {
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
+        } catch (Exception e) {
+            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+        }
+    }
+
+    @NonNull
+    @Override
+    public MapResult<PlaceCandidate> reverseGeocodeStand(double lat, double lon) {
+        try {
+            String url = String.format(
+                    Locale.US,
+                    "%s/reverse?format=jsonv2&addressdetails=1&extratags=1&lat=%.6f&lon=%.6f",
+                    NOMINATIM_BASE,
+                    lat,
+                    lon);
+            Request request = new Request.Builder()
+                    .url(url)
+                    .header("User-Agent", USER_AGENT)
+                    .header("Accept", "application/json")
+                    .get()
+                    .build();
+
+            enforceRateLimit(nominatimLock, true);
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    return mapHttpError(response.code(), "Nominatim reverse failed");
+                }
+                ResponseBody body = response.body();
+                if (body == null) {
+                    return MapResult.error(MapResult.Status.SERVER_ERROR, "Empty reverse response");
+                }
+                JsonObject obj = JsonParser.parseString(body.string()).getAsJsonObject();
+                PlaceCandidate candidate = parseNominatimPlace(obj);
+                if (candidate == null) {
+                    return MapResult.error(MapResult.Status.NO_ROUTE, "No place found for coordinates");
+                }
+                return MapResult.success(candidate);
+            }
+        } catch (IOException e) {
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
+        } catch (Exception e) {
+            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+        }
+    }
+
+    @NonNull
+    @Override
+    public MapResult<FetchedCorridor> fetchCorridorRoute(
+            @NonNull PlaceCandidate origin,
+            @NonNull PlaceCandidate destination) {
+        try {
+            // OSRM requires lon,lat order
+            String osrmUrl = String.format(
+                    Locale.US,
+                    "%s/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=polyline",
+                    OSRM_BASE,
+                    origin.longitude, origin.latitude,
+                    destination.longitude, destination.latitude);
+
+            Request osrmRequest = new Request.Builder()
+                    .url(osrmUrl)
+                    .header("User-Agent", USER_AGENT)
+                    .header("Accept", "application/json")
+                    .get()
+                    .build();
+
+            enforceRateLimit(osrmLock, false);
+            String encodedPolyline;
+            double distanceKm;
+            long durationSec;
+
+            try (Response response = client.newCall(osrmRequest).execute()) {
+                if (!response.isSuccessful()) {
+                    return mapHttpError(response.code(), "OSRM route request failed");
+                }
+                ResponseBody body = response.body();
+                if (body == null) {
+                    return MapResult.error(MapResult.Status.SERVER_ERROR, "Empty OSRM response");
+                }
+                JsonObject root = JsonParser.parseString(body.string()).getAsJsonObject();
+                String code = root.has("code") ? root.get("code").getAsString() : "";
+                if (!"Ok".equalsIgnoreCase(code) || !root.has("routes")) {
+                    return MapResult.error(MapResult.Status.NO_ROUTE, "OSRM returned no route");
+                }
+                JsonArray routes = root.getAsJsonArray("routes");
+                if (routes.size() == 0) {
+                    return MapResult.error(MapResult.Status.NO_ROUTE, "OSRM routes array empty");
+                }
+                JsonObject primaryRoute = routes.get(0).getAsJsonObject();
+                encodedPolyline = primaryRoute.get("geometry").getAsString();
+                double distanceMeters = primaryRoute.get("distance").getAsDouble();
+                distanceKm = distanceMeters / 1000.0;
+                durationSec = Math.round(primaryRoute.get("duration").getAsDouble());
+            }
+
+            List<LatLngPoint> polylinePoints = PolylineCodec.decode(encodedPolyline);
+            if (polylinePoints.size() < 2) {
+                return MapResult.error(MapResult.Status.NO_ROUTE, "Decoded polyline has < 2 points");
+            }
+
+            List<RawOverpassStop> rawStops = queryOverpassAlongPolyline(polylinePoints);
+            List<CorridorStop> orderedStops = buildOrderedStops(
+                    origin, destination, polylinePoints, distanceKm, durationSec, rawStops);
+
+            return MapResult.success(new FetchedCorridor(
+                    origin,
+                    destination,
+                    encodedPolyline,
+                    polylinePoints,
+                    distanceKm,
+                    durationSec,
+                    orderedStops,
+                    OSM_ATTRIBUTION));
+        } catch (IOException e) {
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
+        } catch (Exception e) {
+            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+        }
+    }
+
+    @NonNull
+    @Override
+    public MapResult<List<CorridorStop>> fetchNearbyStops(double lat, double lon, int radiusMeters) {
+        if (radiusMeters <= 0) {
+            return MapResult.error(MapResult.Status.INVALID_INPUT, "Radius must be positive");
+        }
+        try {
+            String query = String.format(
+                    Locale.US,
+                    "[out:json][timeout:15];("
+                            + "node[\"highway\"=\"bus_stop\"](around:%d,%.6f,%.6f);"
+                            + "node[\"public_transport\"=\"platform\"](around:%d,%.6f,%.6f);"
+                            + "node[\"amenity\"=\"bus_station\"](around:%d,%.6f,%.6f);"
+                            + ");out body;",
+                    radiusMeters, lat, lon,
+                    radiusMeters, lat, lon,
+                    radiusMeters, lat, lon);
+
+            List<RawOverpassStop> raw = executeOverpassQuery(query);
+            List<RawOverpassStop> deduped = GeoMath.deduplicateStops(raw, DEDUP_RADIUS_METERS);
+            List<CorridorStop> stops = new ArrayList<>();
+            for (int i = 0; i < deduped.size(); i++) {
+                RawOverpassStop s = deduped.get(i);
+                double distKm = GeoMath.haversineMeters(lat, lon, s.latitude, s.longitude) / 1000.0;
+                stops.add(new CorridorStop(
+                        s.stopId,
+                        s.name,
+                        GeoMath.suggestStopCode(s.name, s.stopType),
+                        s.stopType,
+                        s.stopType != StopType.PASSING_STOP,
+                        s.latitude,
+                        s.longitude,
+                        i,
+                        distKm,
+                        0L,
+                        "OSM"));
+            }
+            return MapResult.success(stops);
+        } catch (IOException e) {
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
+        } catch (Exception e) {
+            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+        }
+    }
+
+    private List<RawOverpassStop> queryOverpassAlongPolyline(List<LatLngPoint> polyline) throws IOException {
+        double minLat = Double.MAX_VALUE;
+        double maxLat = -Double.MAX_VALUE;
+        double minLon = Double.MAX_VALUE;
+        double maxLon = -Double.MAX_VALUE;
+
+        for (LatLngPoint pt : polyline) {
+            if (pt.latitude < minLat) minLat = pt.latitude;
+            if (pt.latitude > maxLat) maxLat = pt.latitude;
+            if (pt.longitude < minLon) minLon = pt.longitude;
+            if (pt.longitude > maxLon) maxLon = pt.longitude;
+        }
+
+        minLat -= BBOX_PADDING_DEG;
+        maxLat += BBOX_PADDING_DEG;
+        minLon -= BBOX_PADDING_DEG;
+        maxLon += BBOX_PADDING_DEG;
+
+        String query = String.format(
+                Locale.US,
+                "[out:json][timeout:20];("
+                        + "node[\"highway\"=\"bus_stop\"](%.5f,%.5f,%.5f,%.5f);"
+                        + "node[\"public_transport\"=\"platform\"](%.5f,%.5f,%.5f,%.5f);"
+                        + "node[\"amenity\"=\"bus_station\"](%.5f,%.5f,%.5f,%.5f);"
+                        + ");out body;",
+                minLat, minLon, maxLat, maxLon,
+                minLat, minLon, maxLat, maxLon,
+                minLat, minLon, maxLat, maxLon);
+
+        return executeOverpassQuery(query);
+    }
+
+    private List<RawOverpassStop> executeOverpassQuery(String overpassQl) throws IOException {
+        String endpoint = preferences.getOverpassMirrorUrl();
+        FormBody formBody = new FormBody.Builder()
+                .add("data", overpassQl)
+                .build();
+
+        Request request = new Request.Builder()
+                .url(endpoint)
+                .header("User-Agent", USER_AGENT)
+                .post(formBody)
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                return Collections.emptyList();
+            }
+            JsonObject root = JsonParser.parseString(response.body().string()).getAsJsonObject();
+            if (!root.has("elements")) {
+                return Collections.emptyList();
+            }
+            JsonArray elements = root.getAsJsonArray("elements");
+            List<RawOverpassStop> list = new ArrayList<>();
+            for (JsonElement elem : elements) {
+                JsonObject obj = elem.getAsJsonObject();
+                if (!obj.has("lat") || !obj.has("lon")) {
+                    continue;
+                }
+                long id = obj.get("id").getAsLong();
+                double lat = obj.get("lat").getAsDouble();
+                double lon = obj.get("lon").getAsDouble();
+                JsonObject tags = obj.has("tags") && obj.get("tags").isJsonObject()
+                        ? obj.getAsJsonObject("tags")
+                        : null;
+
+                String name = extractStopName(tags, id);
+                StopType type = classifyStopType(name, tags);
+                list.add(new RawOverpassStop("osm_node_" + id, name, lat, lon, type));
+            }
+            return list;
+        }
+    }
+
+    private List<CorridorStop> buildOrderedStops(
+            PlaceCandidate origin,
+            PlaceCandidate destination,
+            List<LatLngPoint> polyline,
+            double totalDistanceKm,
+            long totalDurationSec,
+            List<RawOverpassStop> rawStops) {
+        List<RawOverpassStop> deduped = GeoMath.deduplicateStops(rawStops, DEDUP_RADIUS_METERS);
+        List<SnappedCandidate> snapped = new ArrayList<>();
+
+        for (RawOverpassStop stop : deduped) {
+            RouteSnapper.SnapResult snap = RouteSnapper.snap(stop.latitude, stop.longitude, polyline, null);
+            if (snap.distanceOffRouteMeters <= MAX_SNAP_DISTANCE_METERS) {
+                snapped.add(new SnappedCandidate(stop, snap.distanceAlongRouteKm, snap.progressFraction));
+            }
+        }
+
+        snapped.sort(Comparator.comparingDouble(a -> a.distanceAlongKm));
+
+        List<CorridorStop> ordered = new ArrayList<>();
+        boolean hasOrigin = !snapped.isEmpty() && GeoMath.haversineMeters(
+                origin.latitude, origin.longitude,
+                snapped.get(0).stop.latitude, snapped.get(0).stop.longitude) <= 150.0;
+
+        if (!hasOrigin) {
+            ordered.add(new CorridorStop(
+                    origin.placeId,
+                    origin.shortName,
+                    origin.suggestedStopCode,
+                    origin.stopType,
+                    true,
+                    origin.latitude,
+                    origin.longitude,
+                    0,
+                    0.0,
+                    0L,
+                    "OSM"));
+        }
+
+        for (SnappedCandidate candidate : snapped) {
+            int seq = ordered.size();
+            long offsetSec = totalDistanceKm > 0
+                    ? Math.round((candidate.distanceAlongKm / totalDistanceKm) * totalDurationSec)
+                    : Math.round(candidate.progressFraction * totalDurationSec);
+            RawOverpassStop s = candidate.stop;
+            boolean isMain = s.stopType == StopType.STAND || s.stopType == StopType.MAJOR_HUB;
+            ordered.add(new CorridorStop(
+                    s.stopId,
+                    s.name,
+                    GeoMath.suggestStopCode(s.name, s.stopType),
+                    s.stopType,
+                    isMain,
+                    s.latitude,
+                    s.longitude,
+                    seq,
+                    candidate.distanceAlongKm,
+                    offsetSec,
+                    "OSM"));
+        }
+
+        boolean hasDest = !ordered.isEmpty() && GeoMath.haversineMeters(
+                destination.latitude, destination.longitude,
+                ordered.get(ordered.size() - 1).latitude,
+                ordered.get(ordered.size() - 1).longitude) <= 150.0;
+
+        if (!hasDest) {
+            ordered.add(new CorridorStop(
+                    destination.placeId,
+                    destination.shortName,
+                    destination.suggestedStopCode,
+                    destination.stopType,
+                    true,
+                    destination.latitude,
+                    destination.longitude,
+                    ordered.size(),
+                    totalDistanceKm,
+                    totalDurationSec,
+                    "OSM"));
+        }
+        return ordered;
+    }
+
+    private PlaceCandidate parseNominatimPlace(JsonObject obj) {
+        if (!obj.has("lat") || !obj.has("lon")) {
+            return null;
+        }
+        double lat = Double.parseDouble(obj.get("lat").getAsString());
+        double lon = Double.parseDouble(obj.get("lon").getAsString());
+        String placeId = obj.has("osm_id")
+                ? "osm_" + obj.get("osm_id").getAsString()
+                : "osm_" + lat + "_" + lon;
+        String displayName = obj.has("display_name") ? obj.get("display_name").getAsString() : "";
+        String shortName = obj.has("name") && !obj.get("name").getAsString().isEmpty()
+                ? obj.get("name").getAsString()
+                : firstSegment(displayName);
+
+        String typeTag = obj.has("type") ? obj.get("type").getAsString() : "";
+        String category = obj.has("category") ? obj.get("category").getAsString() : "";
+        StopType stopType = classifyNominatimStopType(shortName, displayName, category, typeTag);
+        String code = GeoMath.suggestStopCode(shortName, stopType);
+
+        return new PlaceCandidate(placeId, displayName, shortName, lat, lon, stopType, code);
+    }
+
+    private static String firstSegment(String displayName) {
+        if (displayName == null || displayName.isEmpty()) {
+            return "Stop";
+        }
+        int comma = displayName.indexOf(',');
+        return comma > 0 ? displayName.substring(0, comma).trim() : displayName;
+    }
+
+    private static String extractStopName(@Nullable JsonObject tags, long osmId) {
+        if (tags != null) {
+            if (tags.has("name") && !tags.get("name").getAsString().trim().isEmpty()) {
+                return tags.get("name").getAsString().trim();
+            }
+            if (tags.has("name:en") && !tags.get("name:en").getAsString().trim().isEmpty()) {
+                return tags.get("name:en").getAsString().trim();
+            }
+        }
+        return "Bus Stop #" + osmId;
+    }
+
+    private static StopType classifyStopType(String name, @Nullable JsonObject tags) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (tags != null && tags.has("amenity") && "bus_station".equalsIgnoreCase(tags.get("amenity").getAsString())) {
+            return StopType.STAND;
+        }
+        if (lower.contains("bus stand") || lower.contains("ksrtc")
+                || lower.contains("private stand") || lower.contains("depot")
+                || lower.contains("bus station")) {
+            return StopType.STAND;
+        }
+        if (lower.contains("junction") || lower.endsWith(" jn") || lower.contains("town")) {
+            return StopType.MAJOR_HUB;
+        }
+        return StopType.PASSING_STOP;
+    }
+
+    private static StopType classifyNominatimStopType(String shortName, String displayName, String category, String typeTag) {
+        String combined = (shortName + " " + displayName).toLowerCase(Locale.ROOT);
+        if ("bus_station".equalsIgnoreCase(typeTag) || combined.contains("bus stand")
+                || combined.contains("ksrtc") || combined.contains("private stand")
+                || combined.contains("depot")) {
+            return StopType.STAND;
+        }
+        if ("town".equalsIgnoreCase(typeTag) || "city".equalsIgnoreCase(typeTag)
+                || "suburb".equalsIgnoreCase(typeTag) || combined.contains("junction")) {
+            return StopType.MAJOR_HUB;
+        }
+        if ("bus_stop".equalsIgnoreCase(typeTag) || "highway".equalsIgnoreCase(category)) {
+            return StopType.PASSING_STOP;
+        }
+        return StopType.MAJOR_HUB;
+    }
+
+    private void enforceRateLimit(Object lock, boolean isNominatim) {
+        synchronized (lock) {
+            long now = System.currentTimeMillis();
+            long last = isNominatim ? lastNominatimCallMs : lastOsrmCallMs;
+            long waitMs = MIN_REQUEST_INTERVAL_MS - (now - last);
+            if (waitMs > 0) {
+                try {
+                    Thread.sleep(waitMs);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            long updated = System.currentTimeMillis();
+            if (isNominatim) {
+                lastNominatimCallMs = updated;
+            } else {
+                lastOsrmCallMs = updated;
+            }
+        }
+    }
+
+    private static <T> MapResult<T> mapHttpError(int httpCode, String message) {
+        if (httpCode == 403 || httpCode == 429) {
+            return MapResult.error(MapResult.Status.RATE_LIMITED, httpCode, message + " (HTTP " + httpCode + ")");
+        }
+        return MapResult.error(MapResult.Status.SERVER_ERROR, httpCode, message + " (HTTP " + httpCode + ")");
+    }
+
+    private static final class RawOverpassStop implements GeoMath.StopCandidate {
+        final String stopId;
+        final String name;
+        final double latitude;
+        final double longitude;
+        final StopType stopType;
+
+        RawOverpassStop(String stopId, String name, double latitude, double longitude, StopType stopType) {
+            this.stopId = stopId;
+            this.name = name;
+            this.latitude = latitude;
+            this.longitude = longitude;
+            this.stopType = stopType;
+        }
+
+        @Override
+        public double getLatitude() {
+            return latitude;
+        }
+
+        @Override
+        public double getLongitude() {
+            return longitude;
+        }
+
+        @Override
+        public StopType getStopType() {
+            return stopType;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+    }
+
+    private static final class SnappedCandidate {
+        final RawOverpassStop stop;
+        final double distanceAlongKm;
+        final double progressFraction;
+
+        SnappedCandidate(RawOverpassStop stop, double distanceAlongKm, double progressFraction) {
+            this.stop = stop;
+            this.distanceAlongKm = distanceAlongKm;
+            this.progressFraction = progressFraction;
+        }
+    }
+}

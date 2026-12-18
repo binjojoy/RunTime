@@ -1,0 +1,68 @@
+package com.titandev.runtime.data.local;
+
+import android.content.Context;
+
+import androidx.room.Database;
+import androidx.room.Room;
+import androidx.room.RoomDatabase;
+import androidx.room.TypeConverters;
+
+import com.titandev.runtime.data.local.dao.BusDao;
+import com.titandev.runtime.data.local.dao.RouteDao;
+import com.titandev.runtime.data.local.dao.StopDao;
+import com.titandev.runtime.data.local.dao.StopTimeLogDao;
+import com.titandev.runtime.data.local.dao.TripDao;
+import com.titandev.runtime.data.local.entity.BusEntity;
+import com.titandev.runtime.data.local.entity.RouteEntity;
+import com.titandev.runtime.data.local.entity.RouteStopEntity;
+import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
+import com.titandev.runtime.data.local.entity.TripEntity;
+
+/**
+ * Local-only Room 2.8.5 database.
+ * Starts completely empty on first launch (0 routes, 0 stops, 0 buses, 0 trips).
+ */
+@Database(
+        entities = {
+                StopEntity.class,
+                RouteEntity.class,
+                RouteStopEntity.class,
+                BusEntity.class,
+                TripEntity.class,
+                StopTimeLogEntity.class
+        },
+        version = 1,
+        exportSchema = true
+)
+@TypeConverters({RoomConverters.class})
+public abstract class AppDatabase extends RoomDatabase {
+
+    private static final String DB_NAME = "runtime_local.db";
+    private static volatile AppDatabase instance;
+
+    public abstract StopDao stopDao();
+
+    public abstract RouteDao routeDao();
+
+    public abstract BusDao busDao();
+
+    public abstract TripDao tripDao();
+
+    public abstract StopTimeLogDao stopTimeLogDao();
+
+    public static AppDatabase getInstance(Context context) {
+        if (instance == null) {
+            synchronized (AppDatabase.class) {
+                if (instance == null) {
+                    instance = Room.databaseBuilder(
+                            context.getApplicationContext(),
+                            AppDatabase.class,
+                            DB_NAME
+                    ).build();
+                }
+            }
+        }
+        return instance;
+    }
+}

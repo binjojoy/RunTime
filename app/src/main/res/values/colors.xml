@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- RunTime Sage Light Palette -->
+    <color name="rt_surface">#F7F6EE</color>
+    <color name="rt_on_surface">#1D1A05</color>
+    <color name="rt_surface_container_low">#F3F1E7</color>
+    <color name="rt_surface_container">#EFECE0</color>
+    <color name="rt_on_surface_container">#1D1A05</color>
+    <color name="rt_surface_container_high">#E6E2D3</color>
+    <color name="rt_on_surface_variant">#524E34</color>
+
+    <color name="rt_primary">#386626</color>
+    <color name="rt_on_primary">#FFFFFF</color>
+    <color name="rt_primary_container">#7FB069</color>
+    <color name="rt_on_primary_container">#1D1A05</color>
+
+    <color name="rt_secondary_container">#FFFBBD</color>
+    <color name="rt_on_secondary_container">#1D1A05</color>
+
+    <color name="rt_warning">#E6AA68</color>
+    <color name="rt_on_warning">#1D1A05</color>
+    <color name="rt_error">#CA3C25</color>
+    <color name="rt_on_error">#FFFFFF</color>
+    <color name="rt_alert_surface">#FBE9E5</color>
+    <color name="rt_on_alert_surface">#1D1A05</color>
+
+    <color name="rt_outline_variant">#E1DEC9</color>
+    <color name="rt_track_muted">#D9D4C3</color>
 </resources>

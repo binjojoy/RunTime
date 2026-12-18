@@ -1,0 +1,41 @@
+package com.titandev.runtime.data.local.dao;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Dao;
+import androidx.room.Delete;
+import androidx.room.Insert;
+import androidx.room.OnConflictStrategy;
+import androidx.room.Query;
+import androidx.room.Update;
+
+import com.titandev.runtime.data.local.entity.BusEntity;
+
+import java.util.List;
+
+@Dao
+public interface BusDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    long insert(BusEntity bus);
+
+    @Update
+    void update(BusEntity bus);
+
+    @Delete
+    void delete(BusEntity bus);
+
+    @Query("SELECT * FROM buses ORDER BY displayName ASC")
+    LiveData<List<BusEntity>> observeAllBuses();
+
+    @Query("SELECT * FROM buses ORDER BY displayName ASC")
+    List<BusEntity> getAllBusesSync();
+
+    @Query("SELECT * FROM buses WHERE primaryRouteId = :routeId ORDER BY usualDepartureMinuteOfDay ASC")
+    LiveData<List<BusEntity>> observeBusesByRoute(String routeId);
+
+    @Query("SELECT * FROM buses WHERE busId = :busId LIMIT 1")
+    BusEntity getByIdSync(long busId);
+
+    @Query("SELECT COUNT(*) FROM buses")
+    int countSync();
+}

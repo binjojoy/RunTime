@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- RunTime Sage Dark Palette (Pitch Black #1D1A05) -->
+    <color name="rt_surface">#1D1A05</color>
+    <color name="rt_on_surface">#F2F0E2</color>
+    <color name="rt_surface_container_low">#24210B</color>
+    <color name="rt_surface_container">#2C2810</color>
+    <color name="rt_on_surface_container">#F2F0E2</color>
+    <color name="rt_surface_container_high">#363218</color>
+    <color name="rt_on_surface_variant">#B5B091</color>
+
+    <color name="rt_primary">#7FB069</color>
+    <color name="rt_on_primary">#1D1A05</color>
+    <color name="rt_primary_container">#386626</color>
+    <color name="rt_on_primary_container">#FFFFFF</color>
+
+    <color name="rt_secondary_container">#3E3B16</color>
+    <color name="rt_on_secondary_container">#FFFBBD</color>
+
+    <color name="rt_warning">#E6AA68</color>
+    <color name="rt_on_warning">#1D1A05</color>
+    <color name="rt_error">#CA3C25</color>
+    <color name="rt_on_error">#FFFFFF</color>
+    <color name="rt_alert_surface">#3B1A12</color>
+    <color name="rt_on_alert_surface">#F2F0E2</color>
+
+    <color name="rt_outline_variant">#363218</color>
+    <color name="rt_track_muted">#363218</color>
+</resources>
