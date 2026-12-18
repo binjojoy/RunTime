@@ -1,28 +1,199 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/timelineRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/rt_surface"
-    android:orientation="vertical">
+    android:background="@color/rt_surface">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:id="@+id/topAppBar"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@color/rt_surface"
-        app:navigationIcon="@drawable/abc_ic_ab_back_material"
-        app:title="@string/timeline_title"
-        app:titleTextColor="@color/rt_on_surface" />
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/rt_space_sm"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/rt_surface"
+            app:navigationIcon="@drawable/abc_ic_ab_back_material"
+            app:title="@string/timeline_title"
+            app:titleTextColor="@color/rt_on_surface" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingHorizontal="@dimen/rt_space_lg"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipServiceClass"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@color/rt_primary_container"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:fontFeatureSettings="tnum"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="@dimen/rt_space_xs"
+                    android:textColor="@color/rt_on_primary_container"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/chipOperator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:background="@color/rt_surface_container_high"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="@dimen/rt_space_xs"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/chipBusSelector"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:background="@color/rt_surface_container"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="@dimen/rt_space_xs"
+                    android:text="@string/timeline_default_bus"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/topDivider"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:background="@color/rt_outline_variant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/topAppBar" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvTimeline"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingTop="@dimen/rt_space_sm"
+        android:paddingBottom="@dimen/rt_space_lg"
+        app:layout_constraintBottom_toTopOf="@id/bottomTelemetryBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/topDivider" />
 
     <TextView
-        android:id="@+id/tvRouteId"
-        android:layout_width="match_parent"
+        android:id="@+id/tvEmptyTimeline"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/ibm_plex_sans_regular"
-        android:padding="@dimen/rt_space_lg"
+        android:fontFamily="@font/dm_sans_regular"
+        android:text="@string/timeline_empty_route"
         android:textColor="@color/rt_on_surface_variant"
-        android:textSize="14sp" />
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottomTelemetryBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/topDivider" />
 
-</LinearLayout>
+    <LinearLayout
+        android:id="@+id/bottomTelemetryBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/rt_surface_container_low"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/rt_space_lg"
+        android:paddingTop="@dimen/rt_space_md"
+        android:paddingBottom="@dimen/rt_space_md"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvLiveState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@color/rt_secondary_container"
+                android:fontFamily="@font/dm_sans_medium"
+                android:paddingHorizontal="@dimen/rt_space_sm"
+                android:paddingVertical="2dp"
+                android:textColor="@color/rt_on_secondary_container"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvSpeedKmh"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_md"
+                android:layout_weight="1"
+                android:fontFamily="@font/ibm_plex_sans_medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="end"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTimers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPauseResume"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/rt_space_sm"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/timeline_pause"
+                android:visibility="gone"
+                app:cornerRadius="@dimen/rt_radius_control" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPrimaryTripAction"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/timeline_start_trip"
+                app:cornerRadius="@dimen/rt_radius_control" />
+        </LinearLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

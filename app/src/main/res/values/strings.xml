@@ -77,4 +77,16 @@
 
     <string name="timeline_title">Corridor timeline</string>
     <string name="timeline_stub_body">Route ID: %1$s</string>
+    <string name="timeline_start_trip">Start live trip</string>
+    <string name="timeline_stop_trip">Stop trip</string>
+    <string name="timeline_pause">Pause</string>
+    <string name="timeline_resume">Resume</string>
+    <string name="timeline_default_bus">Default bus</string>
+    <string name="timeline_reach_leave_fmt">Reach %1$s · Leave %2$s</string>
+    <string name="timeline_pred_fmt">Pred %1$s · Leave %2$s</string>
+    <string name="timeline_speed_fmt">%1$.1f km/h</string>
+    <string name="timeline_timers_fmt">Move %1$s · Dwell %2$s · Traffic %3$s</string>
+    <string name="timeline_halt_boarding">Boarding dwell</string>
+    <string name="timeline_halt_traffic">Traffic block</string>
+    <string name="timeline_empty_route">No stops loaded for this corridor</string>
 </resources>
