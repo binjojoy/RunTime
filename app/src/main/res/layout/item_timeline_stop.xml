@@ -3,48 +3,88 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="@dimen/rt_space_lg">
+    android:paddingHorizontal="@dimen/rt_screen_gutter">
 
-    <View
-        android:id="@+id/viewTrackTop"
-        android:layout_width="2dp"
-        android:layout_height="0dp"
-        android:background="@color/rt_track_muted"
-        app:layout_constraintBottom_toTopOf="@id/viewNodeDot"
-        app:layout_constraintEnd_toEndOf="@id/viewNodeDot"
-        app:layout_constraintStart_toStartOf="@id/viewNodeDot"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <View
-        android:id="@+id/viewNodeDot"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
-        android:layout_marginTop="18dp"
-        android:background="@drawable/bg_timeline_node_upcoming"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <View
-        android:id="@+id/viewTrackBottom"
-        android:layout_width="2dp"
-        android:layout_height="0dp"
-        android:background="@color/rt_track_muted"
+    <!-- Left column: predicted live reach / leave times -->
+    <LinearLayout
+        android:id="@+id/etaColumn"
+        android:layout_width="64dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/rt_space_md"
+        android:paddingBottom="@dimen/rt_space_md"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="@id/viewNodeDot"
-        app:layout_constraintStart_toStartOf="@id/viewNodeDot"
-        app:layout_constraintTop_toBottomOf="@id/viewNodeDot" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
+        <TextView
+            android:id="@+id/tvPredictedTimes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_sans_medium"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvEtaLeave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Center column: continuous track rail and node marker -->
+    <LinearLayout
+        android:id="@+id/trackColumn"
+        android:layout_width="24dp"
+        android:layout_height="0dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toEndOf="@id/etaColumn"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <View
+            android:id="@+id/viewTrackTop"
+            android:layout_width="2dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/rt_track_muted" />
+
+        <View
+            android:id="@+id/viewNodeDot"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:background="@drawable/bg_timeline_node_upcoming" />
+
+        <View
+            android:id="@+id/viewTrackBottom"
+            android:layout_width="2dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/rt_track_muted" />
+    </LinearLayout>
+
+    <!-- Right column: stop name, optional stand code, baseline, halt tag -->
     <LinearLayout
         android:id="@+id/contentColumn"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/rt_space_md"
+        android:layout_marginStart="10dp"
         android:orientation="vertical"
         android:paddingTop="@dimen/rt_space_md"
         android:paddingBottom="@dimen/rt_space_md"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/viewNodeDot"
+        app:layout_constraintStart_toEndOf="@id/trackColumn"
         app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
@@ -69,7 +109,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/rt_space_sm"
-                android:background="@color/rt_surface_container_high"
+                android:background="@drawable/bg_tag_neutral"
                 android:fontFamily="@font/ibm_plex_sans_medium"
                 android:fontFeatureSettings="tnum"
                 android:paddingHorizontal="@dimen/rt_space_sm"
@@ -83,30 +123,20 @@
             android:id="@+id/tvBaselineTimes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/rt_space_xs"
             android:fontFamily="@font/ibm_plex_sans_regular"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/rt_on_surface_variant"
             android:textSize="12sp" />
 
         <TextView
-            android:id="@+id/tvPredictedTimes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:fontFamily="@font/ibm_plex_sans_medium"
-            android:fontFeatureSettings="tnum"
-            android:textColor="@color/rt_primary"
-            android:textSize="12sp" />
-
-        <TextView
             android:id="@+id/tvHaltTag"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xs"
+            android:layout_marginTop="6dp"
             android:fontFamily="@font/dm_sans_medium"
             android:paddingHorizontal="@dimen/rt_space_sm"
-            android:paddingVertical="2dp"
+            android:paddingVertical="3dp"
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>

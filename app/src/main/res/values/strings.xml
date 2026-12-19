@@ -5,14 +5,30 @@
     <string name="nav_home">Home</string>
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_add_route">Add route</string>
 
     <string name="home_subtitle">Routes and live tracking</string>
     <string name="home_empty_title">No routes saved yet</string>
     <string name="home_empty_body">RunTime starts empty with zero preloaded routes. Add a route or start a local trip when ready.</string>
+    <string name="home_find_section">Find a saved corridor</string>
+    <string name="home_saved_section">Saved corridors</string>
+    <string name="home_recent_section">Recent journey</string>
+    <string name="home_recent_all_history">All history</string>
+    <string name="home_recent_on_time">On time</string>
+    <string name="home_recent_delay_format">+%1$d min</string>
+    <string name="home_recent_meta_format">%1$s · Avg %2$.1f km/h</string>
 
+    <string name="history_title">Journey history</string>
     <string name="history_subtitle">Recorded journeys</string>
     <string name="history_empty_title">No trips recorded yet</string>
     <string name="history_empty_body">Completed journeys, stop dwells, and local timing stats will appear here.</string>
+    <string name="history_filter_all_count">All (%1$d)</string>
+    <string name="history_filter_on_time">On time</string>
+    <string name="history_filter_on_time_count">On time (%1$d)</string>
+    <string name="history_filter_delayed">Delayed</string>
+    <string name="history_filter_delayed_count">Delayed (%1$d)</string>
+    <string name="history_filter_empty_title">No trips in this filter</string>
+    <string name="history_filter_empty_body">Switch the filter to see other completed journeys.</string>
     <string name="history_summary_trips">Trips</string>
     <string name="history_summary_moving">Moving time</string>
     <string name="history_summary_avg_speed">Average speed</string>
@@ -35,13 +51,23 @@
     <string name="history_detail_stop_logs">Stop time logs</string>
     <string name="history_detail_empty_logs">No stop logs were recorded for this trip.</string>
     <string name="history_detail_missing_trip">This trip is no longer available.</string>
+    <string name="history_detail_delay_format">+%1$d min traffic halt</string>
+    <string name="history_detail_breakdown_title">Where the %1$s went</string>
+    <string name="history_detail_breakdown_moving">Moving</string>
+    <string name="history_detail_breakdown_dwell">Dwell</string>
+    <string name="history_detail_breakdown_traffic">Traffic</string>
+    <string name="history_breakdown_legend_format">%1$s %2$s</string>
     <string name="history_log_reach_leave_format">Reach %1$s · Leave %2$s</string>
     <string name="history_log_leave_pending">Leave pending</string>
     <string name="history_log_segment_format">Move %1$s · Traffic %2$s</string>
     <string name="history_log_dwell_format">Dwell %1$s</string>
 
     <string name="settings_subtitle">Local preferences and thresholds</string>
+    <string name="settings_section_display">Display &amp; tracking</string>
+    <string name="settings_thresholds_section">Location &amp; tracking</string>
+    <string name="settings_section_about">About</string>
     <string name="settings_theme_label">Appearance</string>
+    <string name="settings_theme_summary_format">RunTime Sage · %1$s</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -51,6 +77,12 @@
     <string name="settings_save_thresholds">Save thresholds</string>
     <string name="settings_thresholds_saved">Thresholds saved locally</string>
     <string name="settings_version_format">Version %1$s</string>
+    <string name="settings_version_title">RunTime version</string>
+    <string name="settings_developer_options">Developer options</string>
+    <string name="settings_developer_options_summary">Show local diagnostics controls</string>
+    <string name="settings_dev_verbose">Verbose logging</string>
+    <string name="settings_dev_verbose_summary">Keep detailed local tracking diagnostics</string>
+    <string name="settings_back">Back</string>
 
     <string name="onboarding_title">Welcome to RunTime</string>
     <string name="onboarding_body">RunTime stores all routes, stops, and journey logs locally on this device. There is no cloud sync, no account, and no preloaded dummy data.</string>
@@ -66,6 +98,8 @@
     <string name="home_route_meta_format">%1$.1f km • %2$d min baseline</string>
 
     <string name="add_corridor_title">Add corridor</string>
+    <string name="add_corridor_subtitle">Search origin and destination places, then fetch ordered stops from OpenStreetMap.</string>
+    <string name="add_corridor_setup_header">Route setup</string>
     <string name="add_corridor_origin_hint">Origin stand or town</string>
     <string name="add_corridor_dest_hint">Destination stand or town</string>
     <string name="add_corridor_search_origin">Search</string>
@@ -73,7 +107,7 @@
     <string name="add_corridor_fetch_button">Fetch corridor</string>
     <string name="add_corridor_retry">Retry</string>
     <string name="add_corridor_stops_header">Ordered stops preview</string>
-    <string name="add_corridor_stop_code_hint">Code (e.g. AWY)</string>
+    <string name="add_corridor_stop_code_hint">Stop code (optional)</string>
     <string name="add_corridor_add_manual_stop">Add manual stop</string>
     <string name="add_corridor_add_bus">Add bus (optional)</string>
     <string name="add_corridor_save_button">Save corridor</string>
@@ -94,10 +128,13 @@
     <string name="manual_stop_edit_title">Edit manual stop</string>
     <string name="manual_stop_name_hint">Stop name</string>
     <string name="manual_stop_type_label">Stop type</string>
-    <string name="manual_stop_code_hint">Stop code (stands/hubs only)</string>
+    <string name="manual_stop_code_hint">Stand or hub code (optional)</string>
     <string name="manual_stop_position_label">Insert after</string>
     <string name="manual_stop_position_end">At end</string>
     <string name="manual_stop_position_format">After %1$d. %2$s</string>
+    <string name="stop_type_stand">Stand</string>
+    <string name="stop_type_major_hub">Major hub</string>
+    <string name="stop_type_passing_stop">Passing stop</string>
     <string name="manual_stop_name_required">Enter a stop name.</string>
     <string name="manual_stop_add">Add</string>
     <string name="manual_stop_save">Save</string>
@@ -105,11 +142,30 @@
     <string name="manual_stop_cancel">Cancel</string>
 
     <string name="add_bus_dialog_title">Add bus to corridor</string>
-    <string name="add_bus_name_hint">Bus name or service</string>
+    <string name="add_bus_sheet_title">Add bus &amp; transport</string>
+    <string name="add_bus_sheet_subtitle">Save a bus or operator to this corridor</string>
+    <string name="add_bus_name_hint">Bus or service name</string>
     <string name="add_bus_reg_hint">Fleet or registration number (optional)</string>
+    <string name="add_bus_departure_hint">Usual departure time (optional)</string>
+    <string name="add_bus_departure_invalid">Enter a valid 24-hour time in HH:mm format.</string>
     <string name="add_bus_operator_label">Operator</string>
     <string name="add_bus_service_class_label">Service class</string>
-    <string name="add_bus_attached_format">Bus attached: %1$s (%2$s • %3$s)</string>
+    <string name="add_bus_primary_corridor_label">Primary corridor</string>
+    <string name="add_bus_primary_corridor_unspecified">Saved with this corridor</string>
+    <string name="add_bus_notes_hint">Transport notes (optional)</string>
+    <string name="add_bus_save_button">Save bus to corridor</string>
+    <string name="add_bus_name_required">Enter a bus or service name.</string>
+    <string name="add_bus_operator_ksrtc">KSRTC</string>
+    <string name="add_bus_operator_private">Private</string>
+    <string name="add_bus_operator_other">Other</string>
+    <string name="add_bus_service_ord">Ordinary</string>
+    <string name="add_bus_service_fsls">Fare stage</string>
+    <string name="add_bus_service_ls">Limited stop</string>
+    <string name="add_bus_service_fp">Fast passenger</string>
+    <string name="add_bus_service_tt">Town to town</string>
+    <string name="add_bus_service_sf">Super fast</string>
+    <string name="add_bus_attached_format">Bus attached: %1$s (%2$s · %3$s)</string>
+    <string name="add_bus_attached_departure_format">Bus attached: %1$s (%2$s · %3$s · departs %4$s)</string>
 
     <string name="timeline_title">Corridor timeline</string>
     <string name="timeline_stub_body">Route ID: %1$s</string>
@@ -118,12 +174,23 @@
     <string name="timeline_pause">Pause</string>
     <string name="timeline_resume">Resume</string>
     <string name="timeline_default_bus">Default bus</string>
-    <string name="timeline_reach_leave_fmt">Reach %1$s · Leave %2$s</string>
+    <string name="timeline_reach_leave_fmt">Baseline %1$s – %2$s</string>
     <string name="timeline_pred_fmt">Pred %1$s · Leave %2$s</string>
+    <string name="timeline_live_time_fmt">Reach %1$s\nLeave %2$s</string>
+    <string name="timeline_column_live_eta">Live ETA</string>
+    <string name="timeline_column_stop_baseline">Stop · Baseline</string>
     <string name="timeline_speed_fmt">%1$.1f km/h</string>
     <string name="timeline_timers_fmt">Move %1$s · Dwell %2$s · Traffic %3$s</string>
     <string name="timeline_halt_boarding">Boarding dwell</string>
     <string name="timeline_halt_traffic">Traffic block</string>
+    <string name="timeline_state_moving">Moving</string>
+    <string name="timeline_state_boarding">Boarding dwell</string>
+    <string name="timeline_state_traffic">Traffic block</string>
+    <string name="timeline_state_creeping">Creeping congestion</string>
+    <string name="timeline_state_arrived">Arrived</string>
+    <string name="timeline_traffic_alert_fmt">Traffic block detected near %1$s · +%2$d min delay</string>
+    <string name="timeline_traffic_alert_generic">Traffic block detected · +%1$d min delay</string>
+    <string name="timeline_dismiss_alert">Dismiss traffic alert</string>
     <string name="timeline_empty_route">No stops loaded for this corridor</string>
     <string name="timeline_no_route_ready">Load a corridor with at least one stop before starting a live trip.</string>
 

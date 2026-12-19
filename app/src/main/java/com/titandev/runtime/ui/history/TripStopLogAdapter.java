@@ -99,17 +99,15 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
             if (log.haltReason == HaltReason.BOARDING_DWELL) {
                 binding.tvLogHaltTag.setVisibility(View.VISIBLE);
                 binding.tvLogHaltTag.setText(R.string.timeline_halt_boarding);
-                binding.tvLogHaltTag.setBackgroundColor(
-                        ContextCompat.getColor(ctx, R.color.rt_warning));
+                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_warning);
                 binding.tvLogHaltTag.setTextColor(
                         ContextCompat.getColor(ctx, R.color.rt_on_warning));
             } else if (log.haltReason == HaltReason.TRAFFIC_BLOCK) {
                 binding.tvLogHaltTag.setVisibility(View.VISIBLE);
                 binding.tvLogHaltTag.setText(R.string.timeline_halt_traffic);
-                binding.tvLogHaltTag.setBackgroundColor(
-                        ContextCompat.getColor(ctx, R.color.rt_alert_surface));
+                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
                 binding.tvLogHaltTag.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_error));
+                        ContextCompat.getColor(ctx, R.color.rt_on_error));
             } else {
                 binding.tvLogHaltTag.setVisibility(View.GONE);
             }

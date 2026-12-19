@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -18,6 +19,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.ActivityTimelineBinding;
+import com.titandev.runtime.domain.Operator;
+import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.tracking.LiveTrackingService;
 
@@ -35,6 +38,10 @@ public class TimelineActivity extends AppCompatActivity {
     private TimelineViewModel viewModel;
     private TimelineStopAdapter adapter;
     private PermissionHelper permissionHelper;
+    @Nullable
+    private String currentAlertKey;
+    @Nullable
+    private String dismissedAlertKey;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -68,6 +75,11 @@ public class TimelineActivity extends AppCompatActivity {
 
         binding.chipServiceClass.setOnClickListener(v -> viewModel.cycleServiceClass());
         binding.chipOperator.setOnClickListener(v -> viewModel.cycleOperator());
+        binding.chipBusSelector.setOnClickListener(v -> viewModel.cycleBus());
+        binding.btnDismissTrafficAlert.setOnClickListener(v -> {
+            binding.trafficAlertBanner.setVisibility(View.GONE);
+            dismissedAlertKey = currentAlertKey;
+        });
 
         binding.btnPrimaryTripAction.setOnClickListener(v -> {
             TimelineViewModel.TimelineUiState state = viewModel.getUiState().getValue();
@@ -165,7 +177,7 @@ public class TimelineActivity extends AppCompatActivity {
         binding.toolbar.setTitle(
                 state.headerTitle.isEmpty() ? getString(R.string.timeline_title) : state.headerTitle);
         binding.chipServiceClass.setText(state.serviceClass.name());
-        binding.chipOperator.setText(state.operator.name());
+        binding.chipOperator.setText(getString(operatorLabelRes(state.operator)));
         binding.chipBusSelector.setText(
                 state.busLabel.isEmpty() ? getString(R.string.timeline_default_bus) : state.busLabel);
 
@@ -174,7 +186,10 @@ public class TimelineActivity extends AppCompatActivity {
         binding.rvTimeline.setVisibility(empty ? View.GONE : View.VISIBLE);
         adapter.submitList(state.stops);
 
-        binding.tvLiveState.setText(state.liveState.name());
+        renderTrafficAlert(state);
+
+        binding.tvLiveState.setText(tripStateLabelRes(state.liveState));
+        applyLiveStateStyle(state.liveState);
         binding.tvSpeedKmh.setText(getString(R.string.timeline_speed_fmt, state.speedKmh));
         binding.tvTimers.setText(getString(
                 R.string.timeline_timers_fmt,
@@ -192,6 +207,89 @@ public class TimelineActivity extends AppCompatActivity {
             binding.btnPrimaryTripAction.setText(R.string.timeline_start_trip);
             binding.btnPauseResume.setVisibility(View.GONE);
         }
+    }
+
+    private void renderTrafficAlert(@NonNull TimelineViewModel.TimelineUiState state) {
+        boolean hasAlert = state.isTracking && !state.stops.isEmpty()
+                && (state.trafficSec > 0L || state.liveState == TripState.TRAFFIC_BLOCK);
+        if (!hasAlert) {
+            binding.trafficAlertBanner.setVisibility(View.GONE);
+            currentAlertKey = null;
+            dismissedAlertKey = null;
+            return;
+        }
+
+        long delaySec = state.accumulatedDelaySec > 0L
+                ? state.accumulatedDelaySec
+                : Math.max(0L, state.trafficSec);
+        int delayMinutes = (int) Math.max(1L, Math.round(delaySec / 60.0));
+        int stopIndex = Math.max(0, Math.min(state.stops.size() - 1, state.currentStopIndex));
+        String nearStop = state.stops.get(stopIndex).stop.stopName;
+
+        String alertKey = stopIndex + ":" + delayMinutes;
+        currentAlertKey = alertKey;
+        if (alertKey.equals(dismissedAlertKey)) {
+            binding.trafficAlertBanner.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.trafficAlertBanner.setVisibility(View.VISIBLE);
+        if (nearStop != null && !nearStop.trim().isEmpty()) {
+            binding.tvTrafficAlert.setText(getString(
+                    R.string.timeline_traffic_alert_fmt, nearStop.trim(), delayMinutes));
+        } else {
+            binding.tvTrafficAlert.setText(getString(
+                    R.string.timeline_traffic_alert_generic, delayMinutes));
+        }
+    }
+
+    private void applyLiveStateStyle(@NonNull TripState tripState) {
+        int backgroundRes;
+        int textColorRes;
+        if (tripState == TripState.TRAFFIC_BLOCK) {
+            backgroundRes = R.drawable.bg_tag_alert;
+            textColorRes = R.color.rt_on_error;
+        } else if (tripState == TripState.BOARDING_DWELL) {
+            backgroundRes = R.drawable.bg_tag_warning;
+            textColorRes = R.color.rt_on_warning;
+        } else if (tripState == TripState.ARRIVED) {
+            backgroundRes = R.drawable.bg_tag_secondary;
+            textColorRes = R.color.rt_on_secondary_container;
+        } else if (tripState == TripState.MOVING) {
+            backgroundRes = R.drawable.bg_tag_primary;
+            textColorRes = R.color.rt_on_primary_container;
+        } else {
+            backgroundRes = R.drawable.bg_tag_secondary;
+            textColorRes = R.color.rt_on_secondary_container;
+        }
+        binding.tvLiveState.setBackgroundResource(backgroundRes);
+        binding.tvLiveState.setTextColor(ContextCompat.getColor(this, textColorRes));
+    }
+
+    private int tripStateLabelRes(@NonNull TripState tripState) {
+        switch (tripState) {
+            case MOVING:
+                return R.string.timeline_state_moving;
+            case BOARDING_DWELL:
+                return R.string.timeline_state_boarding;
+            case TRAFFIC_BLOCK:
+                return R.string.timeline_state_traffic;
+            case CREEPING_CONGESTION:
+                return R.string.timeline_state_creeping;
+            case ARRIVED:
+            default:
+                return R.string.timeline_state_arrived;
+        }
+    }
+
+    private int operatorLabelRes(@NonNull Operator operator) {
+        if (operator == Operator.KSRTC) {
+            return R.string.add_bus_operator_ksrtc;
+        }
+        if (operator == Operator.PRIVATE) {
+            return R.string.add_bus_operator_private;
+        }
+        return R.string.add_bus_operator_other;
     }
 
     private static String formatDuration(long totalSec) {

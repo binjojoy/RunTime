@@ -6,7 +6,7 @@
     android:layout_marginBottom="@dimen/rt_space_md"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/rt_surface_container_low"
+    app:cardBackgroundColor="@color/rt_surface_container"
     app:cardCornerRadius="@dimen/rt_radius_card"
     app:cardElevation="0dp"
     app:strokeColor="@color/rt_outline_variant"
@@ -22,16 +22,20 @@
             android:id="@+id/tvCorridorTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
             android:fontFamily="@font/dm_sans_medium"
+            android:maxLines="2"
             android:textColor="@color/rt_on_surface"
-            android:textSize="18sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/tvRouteName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:ellipsize="end"
             android:fontFamily="@font/dm_sans_regular"
+            android:maxLines="2"
             android:textColor="@color/rt_on_surface_variant"
             android:textSize="13sp" />
 
@@ -44,6 +48,22 @@
             android:fontFeatureSettings="tnum"
             android:textColor="@color/rt_primary"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvRouteBus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:drawableStart="@drawable/ic_directions_bus"
+            android:drawablePadding="@dimen/rt_space_xs"
+            android:drawableTint="@color/rt_on_surface_variant"
+            android:ellipsize="end"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
     </LinearLayout>
 

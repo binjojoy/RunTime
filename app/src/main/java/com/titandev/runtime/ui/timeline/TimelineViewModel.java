@@ -13,6 +13,7 @@ import androidx.lifecycle.Observer;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
+import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
@@ -84,6 +85,8 @@ public class TimelineViewModel extends AndroidViewModel {
         public final long movingSec;
         public final long dwellSec;
         public final long trafficSec;
+        public final int currentStopIndex;
+        public final long accumulatedDelaySec;
 
         public TimelineUiState(
                 String headerTitle,
@@ -97,7 +100,9 @@ public class TimelineViewModel extends AndroidViewModel {
                 double speedKmh,
                 long movingSec,
                 long dwellSec,
-                long trafficSec) {
+                long trafficSec,
+                int currentStopIndex,
+                long accumulatedDelaySec) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -110,6 +115,8 @@ public class TimelineViewModel extends AndroidViewModel {
             this.movingSec = movingSec;
             this.dwellSec = dwellSec;
             this.trafficSec = trafficSec;
+            this.currentStopIndex = currentStopIndex;
+            this.accumulatedDelaySec = accumulatedDelaySec;
         }
     }
 
@@ -123,10 +130,14 @@ public class TimelineViewModel extends AndroidViewModel {
     private final List<StopEntity> orderedStops = new ArrayList<>();
     private final List<RouteStopEntity> orderedRouteStops = new ArrayList<>();
     private final List<EtaPredictionEngine.HistoricalStopSample> historicalSamples = new ArrayList<>();
+    private final List<BusEntity> availableBuses = new ArrayList<>();
     private int routeLoadGeneration = 0;
+    private int selectedBusIndex = -1;
 
     private ServiceClass serviceClass = ServiceClass.ORD;
     private Operator operator = Operator.KSRTC;
+    @Nullable
+    private Long selectedBusId;
     private String busLabel = "";
     private long tripStartMillis = System.currentTimeMillis();
 
@@ -179,6 +190,16 @@ public class TimelineViewModel extends AndroidViewModel {
             }
             List<EtaPredictionEngine.HistoricalStopSample> samplesForRoute =
                     loadHistoricalSamples(targetRouteId);
+            List<BusEntity> routeBuses = new ArrayList<>();
+            List<BusEntity> allBuses = db.busDao().getAllBusesSync();
+            if (allBuses != null) {
+                for (BusEntity bus : allBuses) {
+                    if (bus != null && targetRouteId.equals(bus.primaryRouteId)) {
+                        routeBuses.add(bus);
+                    }
+                }
+            }
+            final List<BusEntity> busesForRoute = routeBuses;
             executors.mainThread().execute(() -> {
                 if (generation != routeLoadGeneration) {
                     return;
@@ -193,6 +214,10 @@ public class TimelineViewModel extends AndroidViewModel {
                     orderedStops.addAll(stops);
                     historicalSamples.clear();
                     historicalSamples.addAll(samplesForRoute);
+                    availableBuses.clear();
+                    availableBuses.addAll(busesForRoute);
+                    selectedBusIndex = availableBuses.isEmpty() ? -1 : 0;
+                    applySelectedBusLocked();
                     tripStartMillis = System.currentTimeMillis();
 
                     // If a live tracking session is already running for this corridor,
@@ -285,6 +310,44 @@ public class TimelineViewModel extends AndroidViewModel {
         publishState();
     }
 
+    public void cycleBus() {
+        synchronized (this) {
+            if (isTracking || availableBuses.isEmpty()) {
+                return;
+            }
+            selectedBusIndex = (selectedBusIndex + 1) % availableBuses.size();
+            applySelectedBusLocked();
+        }
+        publishState();
+    }
+
+    private void applySelectedBusLocked() {
+        if (selectedBusIndex < 0 || selectedBusIndex >= availableBuses.size()) {
+            selectedBusId = null;
+            busLabel = "";
+            return;
+        }
+        BusEntity bus = availableBuses.get(selectedBusIndex);
+        selectedBusId = bus.busId;
+        String name = bus.displayName != null ? bus.displayName.trim() : "";
+        String fleet = bus.fleetOrRegNumber != null ? bus.fleetOrRegNumber.trim() : "";
+        if (!name.isEmpty()) {
+            if (!fleet.isEmpty() && !name.contains(fleet)) {
+                busLabel = name + " \u00b7 " + fleet;
+            } else {
+                busLabel = name;
+            }
+        } else {
+            busLabel = fleet;
+        }
+        if (bus.operator != null) {
+            operator = bus.operator;
+        }
+        if (bus.serviceClass != null) {
+            serviceClass = bus.serviceClass;
+        }
+    }
+
     public boolean canStartLiveTrip() {
         synchronized (this) {
             return loadedRoute != null && !orderedStops.isEmpty() && !orderedRouteStops.isEmpty();
@@ -312,7 +375,9 @@ public class TimelineViewModel extends AndroidViewModel {
 
     @Nullable
     public Long getBusId() {
-        return null;
+        synchronized (this) {
+            return selectedBusId;
+        }
     }
 
     /**
@@ -459,7 +524,9 @@ public class TimelineViewModel extends AndroidViewModel {
                 speedKmh,
                 movingSec,
                 dwellSec,
-                trafficSec
+                trafficSec,
+                currentStopIndex,
+                accumulatedDelaySec
         ));
     }
 

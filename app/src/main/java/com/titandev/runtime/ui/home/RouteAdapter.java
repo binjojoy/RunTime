@@ -28,6 +28,7 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
 
     private final List<RouteEntity> routes = new ArrayList<>();
     private Map<String, StopEntity> stopMap = Collections.emptyMap();
+    private Map<String, String> busLabelsByRoute = Collections.emptyMap();
     private final OnRouteClickListener listener;
 
     public RouteAdapter(@NonNull OnRouteClickListener listener) {
@@ -35,9 +36,16 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
     }
 
     public void submitData(@NonNull List<RouteEntity> newRoutes, @NonNull Map<String, StopEntity> newStopMap) {
+        submitData(newRoutes, newStopMap, Collections.emptyMap());
+    }
+
+    public void submitData(@NonNull List<RouteEntity> newRoutes,
+                           @NonNull Map<String, StopEntity> newStopMap,
+                           @NonNull Map<String, String> newBusLabelsByRoute) {
         routes.clear();
         routes.addAll(newRoutes);
         stopMap = newStopMap;
+        busLabelsByRoute = newBusLabelsByRoute;
         notifyDataSetChanged();
     }
 
@@ -88,6 +96,15 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
                     R.string.home_route_meta_format,
                     route.totalDistanceKm,
                     baselineMinutes));
+
+            String busLabel = busLabelsByRoute.get(route.routeId);
+            if (busLabel != null && !busLabel.trim().isEmpty()) {
+                binding.tvRouteBus.setVisibility(View.VISIBLE);
+                binding.tvRouteBus.setText(binding.getRoot().getContext().getString(
+                        R.string.history_bus_format, busLabel.trim()));
+            } else {
+                binding.tvRouteBus.setVisibility(View.GONE);
+            }
 
             binding.getRoot().setOnClickListener(v -> listener.onRouteClick(route));
         }

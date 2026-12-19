@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:background="@color/rt_surface"
         android:orientation="vertical"
-        android:paddingBottom="@dimen/rt_space_sm"
+        android:paddingBottom="@dimen/rt_space_xs"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -22,8 +22,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/rt_surface"
-            app:navigationIcon="@drawable/abc_ic_ab_back_material"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:navigationIconTint="@color/rt_on_surface"
             app:title="@string/timeline_title"
+            app:titleTextAppearance="@style/TextAppearance.RunTime.TitleLg"
             app:titleTextColor="@color/rt_on_surface" />
 
         <HorizontalScrollView
@@ -43,11 +45,11 @@
                     android:id="@+id/chipServiceClass"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@color/rt_primary_container"
+                    android:background="@drawable/bg_tag_primary"
                     android:fontFamily="@font/ibm_plex_sans_medium"
                     android:fontFeatureSettings="tnum"
                     android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="@dimen/rt_space_xs"
+                    android:paddingVertical="3dp"
                     android:textColor="@color/rt_on_primary_container"
                     android:textSize="12sp" />
 
@@ -56,11 +58,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/rt_space_sm"
-                    android:background="@color/rt_surface_container_high"
+                    android:background="@drawable/bg_tag_secondary"
                     android:fontFamily="@font/dm_sans_medium"
                     android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="@dimen/rt_space_xs"
-                    android:textColor="@color/rt_on_surface"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/rt_on_secondary_container"
                     android:textSize="12sp" />
 
                 <TextView
@@ -68,10 +70,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/rt_space_sm"
-                    android:background="@color/rt_surface_container"
+                    android:background="@drawable/bg_tag_neutral"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="@font/dm_sans_regular"
                     android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="@dimen/rt_space_xs"
+                    android:paddingVertical="3dp"
                     android:text="@string/timeline_default_bus"
                     android:textColor="@color/rt_on_surface_variant"
                     android:textSize="12sp" />
@@ -88,17 +92,114 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/topAppBar" />
 
+    <!-- Conditional inline traffic alert and timeline column headers -->
+    <LinearLayout
+        android:id="@+id/timelineTopStack"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/topDivider">
+
+        <LinearLayout
+            android:id="@+id/trafficAlertBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/rt_screen_gutter"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            android:layout_marginEnd="@dimen/rt_screen_gutter"
+            android:background="@drawable/bg_traffic_alert_banner"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="4dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_warning"
+                android:tint="@color/rt_error" />
+
+            <TextView
+                android:id="@+id/tvTrafficAlert"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:layout_weight="1"
+                android:fontFamily="@font/dm_sans_regular"
+                android:textColor="@color/rt_on_alert_surface"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/btnDismissTrafficAlert"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/timeline_dismiss_alert"
+                android:padding="10dp"
+                android:src="@drawable/ic_close"
+                android:tint="@color/rt_on_surface_variant" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/timelineHeaderRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/rt_screen_gutter"
+            android:paddingTop="@dimen/rt_space_sm"
+            android:paddingEnd="@dimen/rt_screen_gutter"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_medium"
+                android:maxLines="1"
+                android:text="@string/timeline_column_live_eta"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="11sp" />
+
+            <Space
+                android:layout_width="24dp"
+                android:layout_height="1dp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/dm_sans_medium"
+                android:maxLines="1"
+                android:text="@string/timeline_column_stop_baseline"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/rt_outline_variant" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvTimeline"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingTop="@dimen/rt_space_sm"
+        android:paddingTop="@dimen/rt_space_xs"
         android:paddingBottom="@dimen/rt_space_lg"
         app:layout_constraintBottom_toTopOf="@id/bottomTelemetryBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topDivider" />
+        app:layout_constraintTop_toBottomOf="@id/timelineTopStack" />
 
     <TextView
         android:id="@+id/tvEmptyTimeline"
@@ -112,16 +213,17 @@
         app:layout_constraintBottom_toTopOf="@id/bottomTelemetryBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topDivider" />
+        app:layout_constraintTop_toBottomOf="@id/timelineTopStack" />
 
     <LinearLayout
         android:id="@+id/bottomTelemetryBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@color/rt_surface_container_low"
+        android:background="@drawable/bg_telemetry_bar"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/rt_space_lg"
+        android:paddingStart="@dimen/rt_screen_gutter"
         android:paddingTop="@dimen/rt_space_md"
+        android:paddingEnd="@dimen/rt_screen_gutter"
         android:paddingBottom="@dimen/rt_space_md"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -137,10 +239,10 @@
                 android:id="@+id/tvLiveState"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@color/rt_secondary_container"
+                android:background="@drawable/bg_tag_secondary"
                 android:fontFamily="@font/dm_sans_medium"
                 android:paddingHorizontal="@dimen/rt_space_sm"
-                android:paddingVertical="2dp"
+                android:paddingVertical="3dp"
                 android:textColor="@color/rt_on_secondary_container"
                 android:textSize="12sp" />
 
@@ -178,20 +280,22 @@
                 android:id="@+id/btnPauseResume"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/rt_button_height"
                 android:layout_marginEnd="@dimen/rt_space_sm"
                 android:fontFamily="@font/dm_sans_medium"
                 android:text="@string/timeline_pause"
+                android:textAllCaps="false"
                 android:visibility="gone"
                 app:cornerRadius="@dimen/rt_radius_control" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPrimaryTripAction"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/rt_button_height"
                 android:layout_weight="1"
                 android:fontFamily="@font/dm_sans_medium"
                 android:text="@string/timeline_start_trip"
+                android:textAllCaps="false"
                 app:cornerRadius="@dimen/rt_radius_control" />
         </LinearLayout>
     </LinearLayout>

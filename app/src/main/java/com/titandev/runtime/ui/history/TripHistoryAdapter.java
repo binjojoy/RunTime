@@ -107,12 +107,13 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
                 binding.tvTripRouteName.setVisibility(View.GONE);
             }
 
-            binding.tvTripDate.setText(HistoryFormats.dateTime(trip.startTimeMillis));
+            binding.tvTripDate.setText(HistoryFormats.timeRange(
+                    trip.startTimeMillis, trip.endTimeMillis));
 
             binding.tvTripService.setText(binding.getRoot().getContext().getString(
                     R.string.history_service_format,
-                    trip.serviceClass.name(),
-                    trip.operator.name()));
+                    formatOperator(trip.operator),
+                    trip.serviceClass.name()));
 
             boolean hasBus = row.busDisplayName != null && !row.busDisplayName.trim().isEmpty();
             if (hasBus) {
@@ -148,6 +149,20 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
                 return name.trim();
             }
             return null;
+        }
+
+        @NonNull
+        private String formatOperator(@Nullable com.titandev.runtime.domain.Operator operator) {
+            if (operator == com.titandev.runtime.domain.Operator.KSRTC) {
+                return "KSRTC";
+            }
+            if (operator == com.titandev.runtime.domain.Operator.PRIVATE) {
+                return "Private";
+            }
+            if (operator == com.titandev.runtime.domain.Operator.OTHER) {
+                return "Other";
+            }
+            return "";
         }
     }
 }

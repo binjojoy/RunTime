@@ -15,19 +15,12 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.ItemTimelineStopBinding;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.StopType;
-
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import com.titandev.runtime.ui.history.HistoryFormats;
 
 /**
  * RecyclerView adapter for the vertical linear stop timeline in {@link TimelineActivity}.
  */
 public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineStopItem, TimelineStopAdapter.ViewHolder> {
-
-    private static final DateTimeFormatter TIME_FMT =
-            DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault());
 
     public TimelineStopAdapter() {
         super(DIFF_CALLBACK);
@@ -48,6 +41,8 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                         @NonNull TimelineViewModel.TimelineStopItem newItem) {
                     return oldItem.nodeStatus == newItem.nodeStatus
                             && oldItem.haltReason == newItem.haltReason
+                            && oldItem.prediction.baselineReachMillis == newItem.prediction.baselineReachMillis
+                            && oldItem.prediction.baselineLeaveMillis == newItem.prediction.baselineLeaveMillis
                             && oldItem.prediction.avgReachMillis == newItem.prediction.avgReachMillis
                             && oldItem.prediction.avgLeaveMillis == newItem.prediction.avgLeaveMillis;
                 }
@@ -103,36 +98,38 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                 binding.tvStopCode.setVisibility(View.GONE);
             }
 
-            String baseReach = formatTime(item.prediction.baselineReachMillis);
-            String baseLeave = formatTime(item.prediction.baselineLeaveMillis);
+            // Left column: predicted reach over leave time
+            binding.tvPredictedTimes.setText(
+                    HistoryFormats.time(item.prediction.avgReachMillis));
+            binding.tvPredictedTimes.setTextColor(ContextCompat.getColor(
+                    ctx,
+                    item.nodeStatus == TimelineViewModel.NodeStatus.CURRENT
+                            ? R.color.rt_primary : R.color.rt_on_surface));
+
+            binding.tvEtaLeave.setText(
+                    HistoryFormats.time(item.prediction.avgLeaveMillis));
+
+            // Right column: baseline schedule
+            String baseReach = HistoryFormats.time(item.prediction.baselineReachMillis);
+            String baseLeave = HistoryFormats.time(item.prediction.baselineLeaveMillis);
             binding.tvBaselineTimes.setText(
                     ctx.getString(R.string.timeline_reach_leave_fmt, baseReach, baseLeave));
-
-            String predReach = formatTime(item.prediction.avgReachMillis);
-            String predLeave = formatTime(item.prediction.avgLeaveMillis);
-            binding.tvPredictedTimes.setText(
-                    ctx.getString(R.string.timeline_pred_fmt, predReach, predLeave));
 
             if (item.haltReason == HaltReason.BOARDING_DWELL) {
                 binding.tvHaltTag.setVisibility(View.VISIBLE);
                 binding.tvHaltTag.setText(R.string.timeline_halt_boarding);
-                binding.tvHaltTag.setBackgroundColor(ContextCompat.getColor(ctx, R.color.rt_warning));
-                binding.tvHaltTag.setTextColor(ContextCompat.getColor(ctx, R.color.rt_on_warning));
+                binding.tvHaltTag.setBackgroundResource(R.drawable.bg_tag_warning);
+                binding.tvHaltTag.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_warning));
             } else if (item.haltReason == HaltReason.TRAFFIC_BLOCK) {
                 binding.tvHaltTag.setVisibility(View.VISIBLE);
                 binding.tvHaltTag.setText(R.string.timeline_halt_traffic);
-                binding.tvHaltTag.setBackgroundColor(ContextCompat.getColor(ctx, R.color.rt_alert_surface));
-                binding.tvHaltTag.setTextColor(ContextCompat.getColor(ctx, R.color.rt_error));
+                binding.tvHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
+                binding.tvHaltTag.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_error));
             } else {
                 binding.tvHaltTag.setVisibility(View.GONE);
             }
-        }
-
-        private static String formatTime(long millis) {
-            return Instant.ofEpochMilli(millis)
-                    .atZone(ZoneId.systemDefault())
-                    .toLocalTime()
-                    .format(TIME_FMT);
         }
     }
 }

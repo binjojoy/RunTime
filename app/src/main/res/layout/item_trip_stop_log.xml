@@ -27,7 +27,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/rt_space_sm"
-            android:background="@color/rt_surface_container_high"
+            android:background="@drawable/bg_tag_neutral"
             android:fontFamily="@font/ibm_plex_sans_medium"
             android:fontFeatureSettings="tnum"
             android:paddingHorizontal="@dimen/rt_space_sm"

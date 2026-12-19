@@ -33,6 +33,13 @@ public class SettingsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         prefs = new AppPreferences(requireContext());
 
+        if (requireActivity() instanceof SettingsActivity) {
+            binding.btnSettingsBack.setVisibility(View.VISIBLE);
+            binding.btnSettingsBack.setOnClickListener(v -> requireActivity().finish());
+        } else {
+            binding.btnSettingsBack.setVisibility(View.GONE);
+        }
+
         binding.txtVersion.setText(getString(R.string.settings_version_format, BuildConfig.VERSION_NAME));
 
         int currentTheme = prefs.getThemeMode();
@@ -43,16 +50,22 @@ public class SettingsFragment extends Fragment {
         } else {
             binding.toggleTheme.check(R.id.btn_theme_system);
         }
+        updateThemeSummary(currentTheme);
 
         binding.toggleTheme.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) return;
-            if (checkedId == R.id.btn_theme_light) {
-                prefs.setThemeMode(AppPreferences.THEME_LIGHT);
-            } else if (checkedId == R.id.btn_theme_dark) {
-                prefs.setThemeMode(AppPreferences.THEME_DARK);
-            } else {
-                prefs.setThemeMode(AppPreferences.THEME_SYSTEM);
+            if (!isChecked) {
+                return;
             }
+            int selectedTheme;
+            if (checkedId == R.id.btn_theme_light) {
+                selectedTheme = AppPreferences.THEME_LIGHT;
+            } else if (checkedId == R.id.btn_theme_dark) {
+                selectedTheme = AppPreferences.THEME_DARK;
+            } else {
+                selectedTheme = AppPreferences.THEME_SYSTEM;
+            }
+            prefs.setThemeMode(selectedTheme);
+            updateThemeSummary(selectedTheme);
         });
 
         binding.inputStopRadius.setText(String.valueOf(prefs.getStopRadiusMeters()));
@@ -85,6 +98,32 @@ public class SettingsFragment extends Fragment {
 
             Snackbar.make(binding.getRoot(), R.string.settings_thresholds_saved, Snackbar.LENGTH_SHORT).show();
         });
+
+        boolean devMode = prefs.isDevModeEnabled();
+        binding.switchDevMode.setChecked(devMode);
+        binding.switchDevVerboseLogging.setChecked(prefs.isDevVerboseLogging());
+        binding.devOptionsContainer.setVisibility(devMode ? View.VISIBLE : View.GONE);
+
+        binding.switchDevMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.setDevModeEnabled(isChecked);
+            binding.devOptionsContainer.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+        });
+        binding.switchDevVerboseLogging.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.setDevVerboseLogging(isChecked));
+    }
+
+    private void updateThemeSummary(int themeMode) {
+        int labelRes;
+        if (themeMode == AppPreferences.THEME_LIGHT) {
+            labelRes = R.string.settings_theme_light;
+        } else if (themeMode == AppPreferences.THEME_DARK) {
+            labelRes = R.string.settings_theme_dark;
+        } else {
+            labelRes = R.string.settings_theme_system;
+        }
+        binding.tvThemeSummary.setText(getString(
+                R.string.settings_theme_summary_format,
+                getString(labelRes)));
     }
 
     @Override

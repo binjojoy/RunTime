@@ -1,5 +1,6 @@
 package com.titandev.runtime.ui.corridor;
 
+import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -10,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.titandev.runtime.R;
 import com.titandev.runtime.data.map.CorridorStop;
 import com.titandev.runtime.databinding.ItemCorridorStopPreviewBinding;
 import com.titandev.runtime.domain.StopType;
@@ -118,7 +120,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             CorridorStop stop = item.stop;
             binding.tvStopName.setText((position + 1) + ". " + stop.stopName);
 
-            String typeLabel = formatStopType(stop.stopType);
+            String typeLabel = formatStopType(binding.getRoot().getContext(), stop.stopType);
             binding.tvStopMeta.setText(String.format(
                     Locale.US, "%s • %.1f km", typeLabel, stop.distanceFromOriginKm));
 
@@ -163,15 +165,15 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             }
         }
 
-        private String formatStopType(@NonNull StopType type) {
+        private String formatStopType(@NonNull Context context, @NonNull StopType type) {
             switch (type) {
                 case STAND:
-                    return "Stand";
+                    return context.getString(R.string.stop_type_stand);
                 case MAJOR_HUB:
-                    return "Major hub";
+                    return context.getString(R.string.stop_type_major_hub);
                 case PASSING_STOP:
                 default:
-                    return "Passing stop";
+                    return context.getString(R.string.stop_type_passing_stop);
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.titandev.runtime;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -13,9 +14,9 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.ActivityMainBinding;
+import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.history.HistoryFragment;
 import com.titandev.runtime.ui.home.HomeFragment;
-import com.titandev.runtime.ui.settings.SettingsFragment;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -53,9 +54,9 @@ public class MainActivity extends AppCompatActivity {
             } else if (id == R.id.nav_history) {
                 switchFragment(new HistoryFragment());
                 return true;
-            } else if (id == R.id.nav_settings) {
-                switchFragment(new SettingsFragment());
-                return true;
+            } else if (id == R.id.nav_add_route) {
+                startActivity(new Intent(this, AddCorridorActivity.class));
+                return false;
             }
             return false;
         });
@@ -66,6 +67,12 @@ public class MainActivity extends AppCompatActivity {
 
         if (!prefs.isOnboardingComplete()) {
             showOnboardingDialog();
+        }
+    }
+
+    public void showHistoryTab() {
+        if (binding != null) {
+            binding.bottomNav.setSelectedItemId(R.id.nav_history);
         }
     }
 

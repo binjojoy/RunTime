@@ -6,7 +6,7 @@
     android:layout_marginBottom="@dimen/rt_space_md"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/rt_surface_container_low"
+    app:cardBackgroundColor="@color/rt_surface_container"
     app:cardCornerRadius="@dimen/rt_radius_card"
     app:cardElevation="0dp"
     app:strokeColor="@color/rt_outline_variant"
@@ -33,17 +33,15 @@
                 android:fontFamily="@font/dm_sans_medium"
                 android:maxLines="1"
                 android:textColor="@color/rt_on_surface"
-                android:textSize="18sp" />
+                android:textSize="16sp" />
 
-            <TextView
-                android:id="@+id/tvTripDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:layout_marginStart="@dimen/rt_space_sm"
-                android:fontFamily="@font/ibm_plex_sans_regular"
-                android:fontFeatureSettings="tnum"
-                android:textColor="@color/rt_on_surface_variant"
-                android:textSize="12sp" />
+                android:contentDescription="@null"
+                android:src="@drawable/ic_chevron_right"
+                android:tint="@color/rt_on_surface_variant" />
         </LinearLayout>
 
         <TextView
@@ -53,14 +51,24 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:fontFamily="@font/dm_sans_regular"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textColor="@color/rt_on_surface_variant"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvTripDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
+            android:layout_marginTop="@dimen/rt_space_md"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -68,10 +76,11 @@
                 android:id="@+id/tvTripService"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@color/rt_secondary_container"
-                android:fontFamily="@font/dm_sans_medium"
+                android:background="@drawable/bg_tag_secondary"
+                android:fontFamily="@font/ibm_plex_sans_medium"
+                android:fontFeatureSettings="tnum"
                 android:paddingHorizontal="@dimen/rt_space_sm"
-                android:paddingVertical="2dp"
+                android:paddingVertical="3dp"
                 android:textColor="@color/rt_on_secondary_container"
                 android:textSize="11sp" />
 
@@ -79,13 +88,13 @@
                 android:id="@+id/tvTripBus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_sm"
-                android:background="@color/rt_surface_container_high"
+                android:layout_marginStart="@dimen/rt_space_xs"
+                android:background="@drawable/bg_tag_neutral"
                 android:ellipsize="end"
                 android:fontFamily="@font/dm_sans_regular"
                 android:maxLines="1"
                 android:paddingHorizontal="@dimen/rt_space_sm"
-                android:paddingVertical="2dp"
+                android:paddingVertical="3dp"
                 android:textColor="@color/rt_on_surface_variant"
                 android:textSize="11sp"
                 android:visibility="gone" />
@@ -94,11 +103,11 @@
                 android:id="@+id/tvTripManual"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_sm"
-                android:background="@color/rt_surface_container_high"
+                android:layout_marginStart="@dimen/rt_space_xs"
+                android:background="@drawable/bg_tag_neutral"
                 android:fontFamily="@font/dm_sans_regular"
                 android:paddingHorizontal="@dimen/rt_space_sm"
-                android:paddingVertical="2dp"
+                android:paddingVertical="3dp"
                 android:text="@string/history_trip_manual"
                 android:textColor="@color/rt_on_surface_variant"
                 android:textSize="11sp"
@@ -109,7 +118,7 @@
             android:id="@+id/tvTripTotals"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
+            android:layout_marginTop="@dimen/rt_space_md"
             android:fontFamily="@font/ibm_plex_sans_regular"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/rt_on_surface_variant"
@@ -119,10 +128,12 @@
             android:id="@+id/tvTripSpeeds"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/rt_space_xs"
             android:fontFamily="@font/ibm_plex_sans_medium"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/rt_primary"
             android:textSize="12sp" />
+
     </LinearLayout>
+
 </com.google.android.material.card.MaterialCardView>

@@ -41,7 +41,8 @@ public final class OsmMapProvider implements MapProvider {
 
     public static final String OSM_ATTRIBUTION = "© OpenStreetMap contributors";
     public static final String USER_AGENT =
-            "RunTime-Android/0.1.0-alpha (com.titandev.runtime; personal-offline-commute-tracker)";
+            "RunTime-Android/" + com.titandev.runtime.BuildConfig.VERSION_NAME
+                    + " (com.titandev.runtime; personal-offline-commute-tracker)";
 
     private static final String NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
     private static final String OSRM_BASE = "https://router.project-osrm.org/route/v1/driving";

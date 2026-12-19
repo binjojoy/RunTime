@@ -7,9 +7,6 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.Spinner;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -21,6 +18,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
@@ -36,6 +34,7 @@ import com.titandev.runtime.data.map.MapProvider;
 import com.titandev.runtime.data.map.MapResult;
 import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.databinding.ActivityAddCorridorBinding;
+import com.titandev.runtime.databinding.DialogManualStopBinding;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopType;
@@ -95,8 +94,80 @@ public class AddCorridorActivity extends AppCompatActivity {
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
+        getSupportFragmentManager().setFragmentResultListener(
+                AddBusBottomSheet.RESULT_KEY, this, (requestKey, result) -> handleBusResult(result));
+
         setupPickersAndPreview();
         setupListeners();
+    }
+
+    private void handleBusResult(@NonNull Bundle result) {
+        String name = result.getString(AddBusBottomSheet.KEY_DISPLAY_NAME);
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+        name = name.trim();
+        String fleet = result.getString(AddBusBottomSheet.KEY_FLEET);
+
+        Operator operator = Operator.KSRTC;
+        String operatorName = result.getString(AddBusBottomSheet.KEY_OPERATOR);
+        if (operatorName != null) {
+            try {
+                operator = Operator.valueOf(operatorName);
+            } catch (IllegalArgumentException ignored) {
+                // Fall back to KSRTC if a malformed persisted value arrives.
+            }
+        }
+
+        ServiceClass serviceClass = ServiceClass.ORD;
+        String serviceName = result.getString(AddBusBottomSheet.KEY_SERVICE_CLASS);
+        if (serviceName != null) {
+            try {
+                serviceClass = ServiceClass.valueOf(serviceName);
+            } catch (IllegalArgumentException ignored) {
+                // Fall back to ORD if a malformed persisted value arrives.
+            }
+        }
+
+        int departureValue = result.getInt(AddBusBottomSheet.KEY_DEPARTURE_MINUTE, -1);
+        Integer departureMinute = (departureValue >= 0 && departureValue < 24 * 60)
+                ? departureValue : null;
+        String notes = result.getString(AddBusBottomSheet.KEY_NOTES);
+
+        pendingBus = new BusEntity(
+                name,
+                fleet,
+                operator,
+                serviceClass,
+                null,
+                departureMinute,
+                notes);
+        binding.tvAttachedBus.setVisibility(View.VISIBLE);
+        if (departureMinute != null) {
+            binding.tvAttachedBus.setText(getString(
+                    R.string.add_bus_attached_departure_format,
+                    name,
+                    formatOperator(operator),
+                    serviceClass.name(),
+                    AddBusBottomSheet.formatDeparture(departureMinute)));
+        } else {
+            binding.tvAttachedBus.setText(getString(
+                    R.string.add_bus_attached_format,
+                    name,
+                    formatOperator(operator),
+                    serviceClass.name()));
+        }
+    }
+
+    @NonNull
+    private String formatOperator(@NonNull Operator operator) {
+        if (operator == Operator.KSRTC) {
+            return getString(R.string.add_bus_operator_ksrtc);
+        }
+        if (operator == Operator.PRIVATE) {
+            return getString(R.string.add_bus_operator_private);
+        }
+        return getString(R.string.add_bus_operator_other);
     }
 
     private void setupPickersAndPreview() {
@@ -394,44 +465,37 @@ public class AddCorridorActivity extends AppCompatActivity {
                 new ArrayList<>(stopPreviewAdapter.getItems());
         final boolean isEdit = editPosition >= 0 && editPosition < currentItems.size();
         final CorridorStop existing = isEdit ? currentItems.get(editPosition).stop : null;
+        final DialogManualStopBinding dialogBinding = DialogManualStopBinding.inflate(getLayoutInflater());
 
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = getResources().getDimensionPixelSize(R.dimen.rt_space_lg);
-        container.setPadding(pad, pad, pad, 0);
-
-        EditText etName = new EditText(this);
-        etName.setHint(R.string.manual_stop_name_hint);
         if (existing != null) {
-            etName.setText(existing.stopName);
+            dialogBinding.etManualStopName.setText(existing.stopName);
+            if (existing.stopCode != null && !existing.stopCode.isEmpty()) {
+                dialogBinding.etManualStopCode.setText(existing.stopCode);
+            }
         }
-        container.addView(etName);
 
-        Spinner spType = new Spinner(this);
-        ArrayAdapter<StopType> typeAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, StopType.values());
-        spType.setAdapter(typeAdapter);
-        container.addView(spType);
-
-        EditText etCode = new EditText(this);
-        etCode.setHint(R.string.manual_stop_code_hint);
-        if (existing != null && existing.stopCode != null && !existing.stopCode.isEmpty()) {
-            etCode.setText(existing.stopCode);
+        final StopType[] stopTypes = StopType.values();
+        List<String> typeOptions = new ArrayList<>();
+        for (StopType type : stopTypes) {
+            typeOptions.add(formatStopTypeLabel(type));
         }
-        container.addView(etCode);
+        dialogBinding.spManualStopType.setAdapter(new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, typeOptions));
 
-        StopType initialType = existing != null ? existing.stopType : StopType.PASSING_STOP;
-        spType.setSelection(initialType.ordinal());
-        etCode.setVisibility(initialType == StopType.PASSING_STOP ? View.GONE : View.VISIBLE);
-        spType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        final StopType initialType = existing != null ? existing.stopType : StopType.PASSING_STOP;
+        dialogBinding.spManualStopType.setSelection(Math.max(0, initialType.ordinal()));
+        dialogBinding.tilManualStopCode.setVisibility(
+                initialType == StopType.PASSING_STOP ? View.GONE : View.VISIBLE);
+        dialogBinding.spManualStopType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                StopType selected = (StopType) spType.getSelectedItem();
+                StopType selected = position >= 0 && position < stopTypes.length
+                        ? stopTypes[position] : StopType.PASSING_STOP;
                 if (selected == StopType.PASSING_STOP) {
-                    etCode.setText("");
-                    etCode.setVisibility(View.GONE);
+                    dialogBinding.etManualStopCode.setText("");
+                    dialogBinding.tilManualStopCode.setVisibility(View.GONE);
                 } else {
-                    etCode.setVisibility(View.VISIBLE);
+                    dialogBinding.tilManualStopCode.setVisibility(View.VISIBLE);
                 }
             }
 
@@ -440,9 +504,7 @@ public class AddCorridorActivity extends AppCompatActivity {
             }
         });
 
-        Spinner spPosition = null;
         if (!isEdit) {
-            spPosition = new Spinner(this);
             List<String> positionOptions = new ArrayList<>();
             positionOptions.add(getString(R.string.manual_stop_position_end));
             for (int i = 0; i < currentItems.size(); i++) {
@@ -451,35 +513,39 @@ public class AddCorridorActivity extends AppCompatActivity {
                         i + 1,
                         currentItems.get(i).stop.stopName));
             }
-            spPosition.setAdapter(new ArrayAdapter<>(
+            dialogBinding.spManualStopPosition.setAdapter(new ArrayAdapter<>(
                     this, android.R.layout.simple_spinner_dropdown_item, positionOptions));
-            container.addView(spPosition);
+        } else {
+            dialogBinding.tvManualStopPositionLabel.setVisibility(View.GONE);
+            dialogBinding.spManualStopPosition.setVisibility(View.GONE);
         }
 
-        final Spinner positionSpinner = spPosition;
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(isEdit ? R.string.manual_stop_edit_title : R.string.manual_stop_dialog_title)
-                .setView(container)
+                .setView(dialogBinding.getRoot())
                 .setPositiveButton(isEdit ? R.string.manual_stop_save : R.string.manual_stop_add, null)
                 .setNegativeButton(R.string.manual_stop_cancel, null)
                 .create();
 
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
-                    String name = etName.getText() != null
-                            ? etName.getText().toString().trim()
+                    String name = dialogBinding.etManualStopName.getText() != null
+                            ? dialogBinding.etManualStopName.getText().toString().trim()
                             : "";
                     if (name.isEmpty()) {
-                        etName.setError(getString(R.string.manual_stop_name_required));
+                        dialogBinding.tilManualStopName.setError(
+                                getString(R.string.manual_stop_name_required));
+                        dialogBinding.etManualStopName.requestFocus();
                         return;
                     }
-                    StopType type = (StopType) spType.getSelectedItem();
-                    if (type == null) {
-                        type = StopType.PASSING_STOP;
-                    }
+                    dialogBinding.tilManualStopName.setError(null);
+                    int typePosition = dialogBinding.spManualStopType.getSelectedItemPosition();
+                    StopType type = typePosition >= 0 && typePosition < stopTypes.length
+                            ? stopTypes[typePosition] : StopType.PASSING_STOP;
                     String rawCode = type == StopType.PASSING_STOP
                             ? ""
-                            : (etCode.getText() != null ? etCode.getText().toString().trim() : "");
+                            : (dialogBinding.etManualStopCode.getText() != null
+                                    ? dialogBinding.etManualStopCode.getText().toString().trim() : "");
                     String code = rawCode.isEmpty() ? null : rawCode;
 
                     if (isEdit && existing != null) {
@@ -499,11 +565,9 @@ public class AddCorridorActivity extends AppCompatActivity {
                         stopPreviewAdapter.updateManualStop(editPosition, updated);
                     } else {
                         int insertionIndex = currentItems.size();
-                        if (positionSpinner != null) {
-                            int selectedPosition = positionSpinner.getSelectedItemPosition();
-                            if (selectedPosition > 0) {
-                                insertionIndex = Math.min(selectedPosition, currentItems.size());
-                            }
+                        int selectedPosition = dialogBinding.spManualStopPosition.getSelectedItemPosition();
+                        if (selectedPosition > 0) {
+                            insertionIndex = Math.min(selectedPosition, currentItems.size());
                         }
                         CorridorStop manual = buildManualStop(
                                 name, code, type, insertionIndex, currentItems);
@@ -512,6 +576,19 @@ public class AddCorridorActivity extends AppCompatActivity {
                     dialog.dismiss();
                 }));
         dialog.show();
+    }
+
+    @NonNull
+    private String formatStopTypeLabel(@NonNull StopType type) {
+        switch (type) {
+            case STAND:
+                return getString(R.string.stop_type_stand);
+            case MAJOR_HUB:
+                return getString(R.string.stop_type_major_hub);
+            case PASSING_STOP:
+            default:
+                return getString(R.string.stop_type_passing_stop);
+        }
     }
 
     @NonNull
@@ -569,59 +646,13 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void showAddBusDialog() {
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = getResources().getDimensionPixelSize(R.dimen.rt_space_lg);
-        container.setPadding(pad, pad, pad, 0);
-
-        EditText etName = new EditText(this);
-        etName.setHint(R.string.add_bus_name_hint);
-        container.addView(etName);
-
-        EditText etReg = new EditText(this);
-        etReg.setHint(R.string.add_bus_reg_hint);
-        container.addView(etReg);
-
-        Spinner spOperator = new Spinner(this);
-        spOperator.setAdapter(new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, Operator.values()));
-        container.addView(spOperator);
-
-        Spinner spServiceClass = new Spinner(this);
-        spServiceClass.setAdapter(new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, ServiceClass.values()));
-        container.addView(spServiceClass);
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_bus_dialog_title)
-                .setView(container)
-                .setPositiveButton(R.string.manual_stop_add, (dialog, which) -> {
-                    String name = etName.getText() != null ? etName.getText().toString().trim() : "";
-                    if (name.isEmpty()) {
-                        return;
-                    }
-                    String reg = etReg.getText() != null ? etReg.getText().toString().trim() : "";
-                    Operator operator = (Operator) spOperator.getSelectedItem();
-                    ServiceClass serviceClass = (ServiceClass) spServiceClass.getSelectedItem();
-
-                    pendingBus = new BusEntity(
-                            name,
-                            reg.isEmpty() ? null : reg,
-                            operator,
-                            serviceClass,
-                            null,
-                            null,
-                            null
-                    );
-                    binding.tvAttachedBus.setVisibility(View.VISIBLE);
-                    binding.tvAttachedBus.setText(getString(
-                            R.string.add_bus_attached_format,
-                            name,
-                            operator.name(),
-                            serviceClass.name()));
-                })
-                .setNegativeButton(R.string.manual_stop_cancel, null)
-                .show();
+        String corridorLabel = null;
+        if (fetchedCorridor != null) {
+            corridorLabel = fetchedCorridor.origin.shortName + " \u2192 "
+                    + fetchedCorridor.destination.shortName;
+        }
+        AddBusBottomSheet.newInstance(pendingBus, corridorLabel)
+                .show(getSupportFragmentManager(), "add_bus_sheet");
     }
 
     private void updateFetchButtonState() {

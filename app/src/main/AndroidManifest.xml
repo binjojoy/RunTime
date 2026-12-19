@@ -41,6 +41,9 @@
         <activity
             android:name=".ui.timeline.TimelineActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.settings.SettingsActivity"
+            android:exported="false" />
         <service
             android:name=".tracking.LiveTrackingService"
             android:exported="false"

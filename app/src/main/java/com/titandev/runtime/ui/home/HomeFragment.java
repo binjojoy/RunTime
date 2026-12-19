@@ -9,16 +9,23 @@ import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.titandev.runtime.MainActivity;
 import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
+import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
+import com.titandev.runtime.ui.history.HistoryFormats;
+import com.titandev.runtime.ui.history.TripDetailBottomSheet;
+import com.titandev.runtime.ui.settings.SettingsActivity;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
 import java.util.ArrayList;
@@ -35,8 +42,11 @@ public class HomeFragment extends Fragment {
 
     private List<RouteEntity> allRoutes = Collections.emptyList();
     private Map<String, StopEntity> stopMap = Collections.emptyMap();
+    private Map<String, String> busLabelsByRoute = Collections.emptyMap();
     private String fromFilter = "";
     private String toFilter = "";
+    @Nullable
+    private TripHistoryRow recentRow;
 
     @Nullable
     @Override
@@ -58,6 +68,9 @@ public class HomeFragment extends Fragment {
 
         binding.rvRoutes.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvRoutes.setAdapter(routeAdapter);
+
+        binding.btnOpenSettings.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SettingsActivity.class)));
 
         binding.btnSearch.setOnClickListener(v -> applySearchFilter());
         binding.etTo.setOnEditorActionListener((v, actionId, event) -> {
@@ -82,6 +95,18 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         });
 
+        binding.btnAllHistory.setOnClickListener(v -> {
+            if (requireActivity() instanceof MainActivity) {
+                ((MainActivity) requireActivity()).showHistoryTab();
+            }
+        });
+        binding.recentTripCard.setOnClickListener(v -> {
+            if (recentRow != null && recentRow.trip != null) {
+                TripDetailBottomSheet.newInstance(recentRow.trip.tripId)
+                        .show(getParentFragmentManager(), "trip_detail_home");
+            }
+        });
+
         AppDatabase db = ((RunTimeApplication) requireActivity().getApplication()).getDatabase();
         db.routeDao().observeAllRoutes().observe(getViewLifecycleOwner(), routes -> {
             allRoutes = routes != null ? routes : Collections.emptyList();
@@ -97,6 +122,114 @@ public class HomeFragment extends Fragment {
             stopMap = map;
             renderRoutes();
         });
+        db.busDao().observeAllBuses().observe(getViewLifecycleOwner(), buses -> {
+            Map<String, String> labels = new HashMap<>();
+            if (buses != null) {
+                for (BusEntity bus : buses) {
+                    if (bus.primaryRouteId == null || bus.displayName == null
+                            || bus.displayName.trim().isEmpty()) {
+                        continue;
+                    }
+                    String name = bus.displayName.trim();
+                    String existing = labels.get(bus.primaryRouteId);
+                    if (existing == null) {
+                        labels.put(bus.primaryRouteId, name);
+                    } else if (!existing.contains(name)) {
+                        labels.put(bus.primaryRouteId, existing + ", " + name);
+                    }
+                }
+            }
+            busLabelsByRoute = labels;
+            renderRoutes();
+        });
+        db.tripDao().observeCompletedTripHistory().observe(getViewLifecycleOwner(), rows -> {
+            TripHistoryRow latest = null;
+            if (rows != null) {
+                for (TripHistoryRow row : rows) {
+                    if (row == null || row.trip == null) {
+                        continue;
+                    }
+                    if (latest == null
+                            || row.trip.startTimeMillis > latest.trip.startTimeMillis) {
+                        latest = row;
+                    }
+                }
+            }
+            recentRow = latest;
+            renderRecentJourney();
+        });
+    }
+
+    private void renderRecentJourney() {
+        if (binding == null) {
+            return;
+        }
+        if (recentRow == null || recentRow.trip == null) {
+            binding.recentSection.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.recentSection.setVisibility(View.VISIBLE);
+        binding.tvHomeRecentCorridor.setText(buildCorridorLabel(recentRow));
+
+        long start = recentRow.trip.startTimeMillis;
+        long end = recentRow.trip.endTimeMillis;
+        long summedSec = Math.max(0L, recentRow.trip.totalMovingSec)
+                + Math.max(0L, recentRow.trip.totalStopDwellSec)
+                + Math.max(0L, recentRow.trip.totalTrafficDelaySec);
+        long durationSec = end > start ? (end - start) / 1000L : summedSec;
+        if (durationSec > 0L && end <= start) {
+            end = start + durationSec * 1000L;
+        }
+
+        binding.tvHomeRecentTime.setText(end > start
+                ? HistoryFormats.timeRange(start, end)
+                : HistoryFormats.dateTime(start));
+
+        long trafficSec = Math.max(0L, recentRow.trip.totalTrafficDelaySec);
+        if (trafficSec > 0L) {
+            int delayedMin = (int) Math.max(1L, Math.round(trafficSec / 60.0));
+            binding.tvHomeRecentBadge.setBackgroundResource(R.drawable.bg_tag_warning);
+            binding.tvHomeRecentBadge.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.rt_on_warning));
+            binding.tvHomeRecentBadge.setText(
+                    getString(R.string.home_recent_delay_format, delayedMin));
+        } else {
+            binding.tvHomeRecentBadge.setBackgroundResource(R.drawable.bg_tag_primary);
+            binding.tvHomeRecentBadge.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.rt_on_primary_container));
+            binding.tvHomeRecentBadge.setText(R.string.home_recent_on_time);
+        }
+
+        double avgSpeed = Math.max(0.0, recentRow.trip.avgSpeedKmh);
+        binding.tvHomeRecentMeta.setText(getString(
+                R.string.home_recent_meta_format,
+                HistoryFormats.duration(durationSec),
+                avgSpeed));
+    }
+
+    @NonNull
+    private String buildCorridorLabel(@NonNull TripHistoryRow row) {
+        String origin = formatStopLabel(row.originStopCode, row.originStopName);
+        String dest = formatStopLabel(row.destinationStopCode, row.destinationStopName);
+        if (origin != null && dest != null) {
+            return origin + " \u2192 " + dest;
+        }
+        if (row.routeName != null && !row.routeName.trim().isEmpty()) {
+            return row.routeName.trim();
+        }
+        return getString(R.string.history_unknown_route);
+    }
+
+    @Nullable
+    private String formatStopLabel(@Nullable String code, @Nullable String name) {
+        if (code != null && !code.trim().isEmpty()) {
+            return code.trim();
+        }
+        if (name != null && !name.trim().isEmpty()) {
+            return name.trim();
+        }
+        return null;
     }
 
     private void applySearchFilter() {
@@ -123,7 +256,7 @@ public class HomeFragment extends Fragment {
             }
         }
 
-        routeAdapter.submitData(filtered, stopMap);
+        routeAdapter.submitData(filtered, stopMap, busLabelsByRoute);
 
         if (filtered.isEmpty()) {
             binding.rvRoutes.setVisibility(View.GONE);
@@ -145,11 +278,13 @@ public class HomeFragment extends Fragment {
     private boolean matchesFilter(@NonNull RouteEntity route) {
         StopEntity origin = stopMap.get(route.originStopId);
         StopEntity dest = stopMap.get(route.destinationStopId);
+        String routeName = route.routeName != null
+                ? route.routeName.toLowerCase(Locale.ROOT) : "";
 
         boolean fromOk = fromFilter.isEmpty() || matchesStop(origin, fromFilter)
-                || route.routeName.toLowerCase(Locale.ROOT).contains(fromFilter);
+                || routeName.contains(fromFilter);
         boolean toOk = toFilter.isEmpty() || matchesStop(dest, toFilter)
-                || route.routeName.toLowerCase(Locale.ROOT).contains(toFilter);
+                || routeName.contains(toFilter);
         return fromOk && toOk;
     }
 
@@ -157,7 +292,7 @@ public class HomeFragment extends Fragment {
         if (stop == null) {
             return false;
         }
-        if (stop.stopName.toLowerCase(Locale.ROOT).contains(query)) {
+        if (stop.stopName != null && stop.stopName.toLowerCase(Locale.ROOT).contains(query)) {
             return true;
         }
         return stop.stopCode != null && stop.stopCode.toLowerCase(Locale.ROOT).contains(query);

@@ -21,12 +21,19 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * History tab showing completed local trips and a compact aggregate summary.
+ * History tab showing completed local trips, local filter chips, and a compact aggregate summary.
  */
 public class HistoryFragment extends Fragment {
 
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_ON_TIME = 1;
+    private static final int FILTER_DELAYED = 2;
+
     private FragmentHistoryBinding binding;
     private TripHistoryAdapter adapter;
+
+    private List<TripHistoryRow> allRows = Collections.emptyList();
+    private int filterMode = FILTER_ALL;
 
     @Nullable
     @Override
@@ -50,6 +57,25 @@ public class HistoryFragment extends Fragment {
         binding.rvTrips.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvTrips.setAdapter(adapter);
 
+        filterMode = FILTER_ALL;
+        binding.chipGroupHistoryFilter.check(R.id.chip_filter_all);
+        binding.chipGroupHistoryFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            int checkedId = checkedIds.isEmpty()
+                    ? R.id.chip_filter_all : checkedIds.get(0);
+            int newMode;
+            if (checkedId == R.id.chip_filter_on_time) {
+                newMode = FILTER_ON_TIME;
+            } else if (checkedId == R.id.chip_filter_delayed) {
+                newMode = FILTER_DELAYED;
+            } else {
+                newMode = FILTER_ALL;
+            }
+            if (newMode != filterMode) {
+                filterMode = newMode;
+                renderHistory(allRows);
+            }
+        });
+
         AppDatabase db = ((RunTimeApplication) requireActivity().getApplication()).getDatabase();
         db.tripDao().observeCompletedTripHistory().observe(getViewLifecycleOwner(), this::renderHistory);
     }
@@ -58,24 +84,73 @@ public class HistoryFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        List<TripHistoryRow> safeRows = rows != null ? rows : Collections.emptyList();
-        adapter.submitList(new ArrayList<>(safeRows));
+        allRows = rows != null ? rows : Collections.emptyList();
 
-        boolean empty = safeRows.isEmpty();
-        binding.emptyStateCard.setVisibility(empty ? View.VISIBLE : View.GONE);
-        binding.rvTrips.setVisibility(empty ? View.GONE : View.VISIBLE);
+        boolean empty = allRows.isEmpty();
+        binding.historyFilterScroll.setVisibility(empty ? View.GONE : View.VISIBLE);
         binding.historySummaryCard.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
+            adapter.submitList(new ArrayList<>());
+            binding.rvTrips.setVisibility(View.GONE);
+            showEmptyState(R.string.history_empty_title, R.string.history_empty_body);
             return;
         }
 
-        long totalMovingSec = 0L;
-        double speedSum = 0.0;
-        int speedCount = 0;
-        for (TripHistoryRow row : safeRows) {
+        int onTimeCount = 0;
+        int delayedCount = 0;
+        for (TripHistoryRow row : allRows) {
             if (row == null || row.trip == null) {
                 continue;
             }
+            if (row.trip.totalTrafficDelaySec > 0L) {
+                delayedCount++;
+            } else {
+                onTimeCount++;
+            }
+        }
+        binding.chipFilterAll.setText(
+                getString(R.string.history_filter_all_count, allRows.size()));
+        binding.chipFilterOnTime.setText(
+                getString(R.string.history_filter_on_time_count, onTimeCount));
+        binding.chipFilterDelayed.setText(
+                getString(R.string.history_filter_delayed_count, delayedCount));
+
+        List<TripHistoryRow> filtered = new ArrayList<>();
+        for (TripHistoryRow row : allRows) {
+            if (row == null || row.trip == null) {
+                continue;
+            }
+            boolean delayed = row.trip.totalTrafficDelaySec > 0L;
+            if (filterMode == FILTER_ALL
+                    || (filterMode == FILTER_ON_TIME && !delayed)
+                    || (filterMode == FILTER_DELAYED && delayed)) {
+                filtered.add(row);
+            }
+        }
+
+        renderSummary(allRows);
+
+        if (filtered.isEmpty()) {
+            adapter.submitList(new ArrayList<>());
+            binding.rvTrips.setVisibility(View.GONE);
+            showEmptyState(R.string.history_filter_empty_title, R.string.history_filter_empty_body);
+        } else {
+            binding.emptyStateCard.setVisibility(View.GONE);
+            binding.rvTrips.setVisibility(View.VISIBLE);
+            adapter.submitList(new ArrayList<>(filtered));
+        }
+    }
+
+    private void renderSummary(@NonNull List<TripHistoryRow> rows) {
+        long totalMovingSec = 0L;
+        double speedSum = 0.0;
+        int speedCount = 0;
+        int validTrips = 0;
+        for (TripHistoryRow row : rows) {
+            if (row == null || row.trip == null) {
+                continue;
+            }
+            validTrips++;
             totalMovingSec += Math.max(0L, row.trip.totalMovingSec);
             if (row.trip.avgSpeedKmh > 0.0) {
                 speedSum += row.trip.avgSpeedKmh;
@@ -84,9 +159,15 @@ public class HistoryFragment extends Fragment {
         }
         double averageSpeed = speedCount > 0 ? speedSum / speedCount : 0.0;
 
-        binding.tvSummaryTripCount.setText(String.valueOf(safeRows.size()));
+        binding.tvSummaryTripCount.setText(String.valueOf(validTrips));
         binding.tvSummaryMoving.setText(HistoryFormats.duration(totalMovingSec));
         binding.tvSummaryAvgSpeed.setText(getString(R.string.history_speed_value_format, averageSpeed));
+    }
+
+    private void showEmptyState(int titleRes, int bodyRes) {
+        binding.emptyStateCard.setVisibility(View.VISIBLE);
+        binding.tvHistoryEmptyTitle.setText(titleRes);
+        binding.tvHistoryEmptyBody.setText(bodyRes);
     }
 
     @Override

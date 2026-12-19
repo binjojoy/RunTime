@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/rt_space_sm"
-    app:cardBackgroundColor="@color/rt_surface_container_low"
+    app:cardBackgroundColor="@color/rt_surface_container"
     app:cardCornerRadius="@dimen/rt_radius_control"
     app:cardElevation="0dp"
     app:strokeColor="@color/rt_outline_variant"

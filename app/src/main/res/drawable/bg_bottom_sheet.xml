@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/rt_surface" />
+    <solid android:color="@color/rt_surface_container" />
     <corners
         android:topLeftRadius="@dimen/rt_radius_sheet_top"
         android:topRightRadius="@dimen/rt_radius_sheet_top" />

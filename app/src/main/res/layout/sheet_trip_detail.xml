@@ -33,10 +33,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/dm_sans_medium"
                 android:text="@string/history_detail_title"
-                android:textColor="@color/rt_on_surface"
-                android:textSize="22sp" />
+                android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
+                android:textColor="@color/rt_on_surface" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDetailClose"
@@ -44,6 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/dm_sans_medium"
+                android:minHeight="@dimen/rt_touch_target_min"
                 android:text="@string/history_detail_close"
                 android:textAllCaps="false" />
         </LinearLayout>
@@ -71,9 +71,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
-                android:fontFamily="@font/dm_sans_medium"
-                android:textColor="@color/rt_on_surface"
-                android:textSize="18sp" />
+                android:textAppearance="@style/TextAppearance.RunTime.TitleLg"
+                android:textColor="@color/rt_on_surface" />
 
             <TextView
                 android:id="@+id/tvDetailRouteName"
@@ -94,10 +93,220 @@
                 android:textColor="@color/rt_on_surface_variant"
                 android:textSize="12sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <!-- Primary trip duration and optional traffic delay badge -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rt_space_md"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvDetailDurationHeadline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.RunTime.DisplayMd"
+                    android:textColor="@color/rt_on_surface" />
+
+                <TextView
+                    android:id="@+id/tvDetailDelayBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_md"
+                    android:background="@drawable/bg_tag_alert"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/rt_on_error"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Plain metric grid (no nested card box) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailMovingValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:text="@string/history_detail_moving"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailDwellValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:text="@string/history_detail_dwell"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailTrafficValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:text="@string/history_detail_traffic"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="@dimen/rt_space_md"
+                    android:background="@color/rt_outline_variant" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailDurationValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:text="@string/history_detail_duration"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailAvgSpeedValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:text="@string/history_detail_avg_speed"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailMaxSpeedValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:text="@string/history_detail_max_speed"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Duration composition breakdown -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/detailBreakdownCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:visibility="gone"
                 app:cardBackgroundColor="@color/rt_surface_container_low"
                 app:cardCornerRadius="@dimen/rt_radius_card"
                 app:cardElevation="0dp"
@@ -110,86 +319,43 @@
                     android:orientation="vertical"
                     android:padding="@dimen/rt_space_lg">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvDetailBreakdownTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:baselineAligned="false"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:id="@+id/detailBreakdownBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
                         android:orientation="horizontal">
 
-                        <LinearLayout
+                        <View
+                            android:id="@+id/viewBreakdownMoving"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:background="@drawable/bg_breakdown_moving" />
 
-                            <TextView
-                                android:id="@+id/tvDetailMovingValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/ibm_plex_sans_medium"
-                                android:fontFeatureSettings="tnum"
-                                android:textColor="@color/rt_on_surface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/dm_sans_regular"
-                                android:text="@string/history_detail_moving"
-                                android:textColor="@color/rt_on_surface_variant"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
+                        <View
+                            android:id="@+id/viewBreakdownDwell"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:background="@drawable/bg_breakdown_dwell" />
 
-                            <TextView
-                                android:id="@+id/tvDetailDwellValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/ibm_plex_sans_medium"
-                                android:fontFeatureSettings="tnum"
-                                android:textColor="@color/rt_on_surface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/dm_sans_regular"
-                                android:text="@string/history_detail_dwell"
-                                android:textColor="@color/rt_on_surface_variant"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
+                        <View
+                            android:id="@+id/viewBreakdownTraffic"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="16dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/tvDetailTrafficValue"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFamily="@font/ibm_plex_sans_medium"
-                                android:fontFeatureSettings="tnum"
-                                android:textColor="@color/rt_on_surface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/dm_sans_regular"
-                                android:text="@string/history_detail_traffic"
-                                android:textColor="@color/rt_on_surface_variant"
-                                android:textSize="12sp" />
-                        </LinearLayout>
+                            android:background="@drawable/bg_breakdown_traffic" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -203,23 +369,21 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:background="@color/rt_primary_container" />
 
                             <TextView
-                                android:id="@+id/tvDetailDurationValue"
+                                android:id="@+id/tvBreakdownMoving"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/ibm_plex_sans_medium"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/ibm_plex_sans_regular"
                                 android:fontFeatureSettings="tnum"
-                                android:textColor="@color/rt_on_surface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/dm_sans_regular"
-                                android:text="@string/history_detail_duration"
                                 android:textColor="@color/rt_on_surface_variant"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -228,23 +392,21 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:background="@color/rt_warning" />
 
                             <TextView
-                                android:id="@+id/tvDetailAvgSpeedValue"
+                                android:id="@+id/tvBreakdownDwell"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/ibm_plex_sans_medium"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/ibm_plex_sans_regular"
                                 android:fontFeatureSettings="tnum"
-                                android:textColor="@color/rt_on_surface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/dm_sans_regular"
-                                android:text="@string/history_detail_avg_speed"
                                 android:textColor="@color/rt_on_surface_variant"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -253,23 +415,21 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:background="@color/rt_error" />
 
                             <TextView
-                                android:id="@+id/tvDetailMaxSpeedValue"
+                                android:id="@+id/tvBreakdownTraffic"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFamily="@font/ibm_plex_sans_medium"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/ibm_plex_sans_regular"
                                 android:fontFeatureSettings="tnum"
-                                android:textColor="@color/rt_on_surface"
-                                android:textSize="16sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:fontFamily="@font/dm_sans_regular"
-                                android:text="@string/history_detail_max_speed"
                                 android:textColor="@color/rt_on_surface_variant"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -280,11 +440,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rt_space_lg"
-                android:fontFamily="@font/dm_sans_medium"
+                android:layout_marginTop="@dimen/rt_space_xl"
                 android:text="@string/history_detail_stop_logs"
-                android:textColor="@color/rt_on_surface"
-                android:textSize="16sp" />
+                android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
+                android:textColor="@color/rt_on_surface" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvStopLogs"
