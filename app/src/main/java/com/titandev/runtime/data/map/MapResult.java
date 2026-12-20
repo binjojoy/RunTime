@@ -14,7 +14,9 @@ public final class MapResult<T> {
         RATE_LIMITED,
         SERVER_ERROR,
         NO_ROUTE,
-        INVALID_INPUT
+        INVALID_INPUT,
+        TIMEOUT,
+        INVALID_RESPONSE
     }
 
     @NonNull

@@ -12,7 +12,6 @@ import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.domain.GeoMath;
 import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.PolylineCodec;
-import com.titandev.runtime.domain.RouteSnapper;
 import com.titandev.runtime.domain.StopType;
 
 import java.io.IOException;
@@ -20,7 +19,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -51,7 +49,6 @@ public final class OsmMapProvider implements MapProvider {
     private static final long MIN_REQUEST_INTERVAL_MS = 1100L;
     private static final double BBOX_PADDING_DEG = 0.015;
     private static final double DEDUP_RADIUS_METERS = 35.0;
-    private static final double MAX_SNAP_DISTANCE_METERS = 120.0;
     private static final int MAX_SEARCH_CACHE_ENTRIES = 64;
 
     private static volatile OkHttpClient sharedClient;
@@ -193,8 +190,7 @@ public final class OsmMapProvider implements MapProvider {
                     Locale.US,
                     "%s/reverse?format=jsonv2&addressdetails=1&extratags=1&lat=%.6f&lon=%.6f",
                     NOMINATIM_BASE,
-                    lat,
-                    lon);
+                    lat, lon);
             Request request = new Request.Builder()
                     .url(url)
                     .header("User-Agent", USER_AGENT)
@@ -280,9 +276,21 @@ public final class OsmMapProvider implements MapProvider {
                 return MapResult.error(MapResult.Status.NO_ROUTE, "Decoded polyline has < 2 points");
             }
 
-            List<RawOverpassStop> rawStops = queryOverpassAlongPolyline(polylinePoints);
-            List<CorridorStop> orderedStops = buildOrderedStops(
-                    origin, destination, polylinePoints, distanceKm, durationSec, rawStops);
+            // Fetch OSM stop candidates along the route geometry. A failure here is
+            // returned as a typed error: the corridor must not be silently degraded
+            // to a route that has only the origin and destination.
+            MapResult<List<OverpassStop>> stopsResult = queryOverpassAlongPolyline(polylinePoints);
+            if (!stopsResult.isSuccess() || stopsResult.data == null) {
+                return MapResult.error(
+                        stopsResult.status == MapResult.Status.SUCCESS
+                                ? MapResult.Status.INVALID_RESPONSE
+                                : stopsResult.status,
+                        stopsResult.errorMessage != null
+                                ? stopsResult.errorMessage
+                                : "Stop retrieval failed");
+            }
+            List<CorridorStop> orderedStops = RouteStopMatcher.match(
+                    origin, destination, polylinePoints, distanceKm, durationSec, stopsResult.data);
 
             return MapResult.success(new FetchedCorridor(
                     origin,
@@ -306,46 +314,63 @@ public final class OsmMapProvider implements MapProvider {
         if (radiusMeters <= 0) {
             return MapResult.error(MapResult.Status.INVALID_INPUT, "Radius must be positive");
         }
-        try {
-            String query = String.format(
-                    Locale.US,
-                    "[out:json][timeout:15];("
-                            + "node[\"highway\"=\"bus_stop\"](around:%d,%.6f,%.6f);"
-                            + "node[\"public_transport\"=\"platform\"](around:%d,%.6f,%.6f);"
-                            + "node[\"amenity\"=\"bus_station\"](around:%d,%.6f,%.6f);"
-                            + ");out body;",
-                    radiusMeters, lat, lon,
-                    radiusMeters, lat, lon,
-                    radiusMeters, lat, lon);
+        String filter = String.format(
+                Locale.US, "around:%d,%.6f,%.6f", radiusMeters, lat, lon);
+        String query = buildOverpassStopQuery(filter);
 
-            List<RawOverpassStop> raw = executeOverpassQuery(query);
-            List<RawOverpassStop> deduped = GeoMath.deduplicateStops(raw, DEDUP_RADIUS_METERS);
-            List<CorridorStop> stops = new ArrayList<>();
-            for (int i = 0; i < deduped.size(); i++) {
-                RawOverpassStop s = deduped.get(i);
-                double distKm = GeoMath.haversineMeters(lat, lon, s.latitude, s.longitude) / 1000.0;
-                stops.add(new CorridorStop(
-                        s.stopId,
-                        s.name,
-                        GeoMath.suggestStopCode(s.name, s.stopType),
-                        s.stopType,
-                        s.stopType != StopType.PASSING_STOP,
-                        s.latitude,
-                        s.longitude,
-                        i,
-                        distKm,
-                        0L,
-                        "OSM"));
-            }
-            return MapResult.success(stops);
-        } catch (IOException e) {
-            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
-        } catch (Exception e) {
-            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+        MapResult<List<OverpassStop>> result = executeOverpassQuery(query);
+        if (!result.isSuccess() || result.data == null) {
+            return MapResult.error(result.status, result.errorMessage);
         }
+        List<OverpassStop> deduped = GeoMath.deduplicateStops(result.data, DEDUP_RADIUS_METERS);
+        List<CorridorStop> stops = new ArrayList<>();
+        for (int i = 0; i < deduped.size(); i++) {
+            OverpassStop s = deduped.get(i);
+            double distKm = GeoMath.haversineMeters(lat, lon, s.getLatitude(), s.getLongitude()) / 1000.0;
+            stops.add(new CorridorStop(
+                    s.stopId,
+                    s.getName(),
+                    GeoMath.suggestStopCode(s.getName(), s.getStopType()),
+                    s.getStopType(),
+                    s.getStopType() != StopType.PASSING_STOP,
+                    s.getLatitude(),
+                    s.getLongitude(),
+                    i,
+                    distKm,
+                    0L,
+                    s.source));
+        }
+        return MapResult.success(stops);
     }
 
-    private List<RawOverpassStop> queryOverpassAlongPolyline(List<LatLngPoint> polyline) throws IOException {
+    /**
+     * Builds an Overpass query that collects bus-stop candidates from all relevant
+     * OSM representations: nodes and ways tagged as bus stops / platforms /
+     * bus stations / stop positions, plus public_transport stop-area relations
+     * and route=bus relations.
+     *
+     * <p>The {@code filter} argument is either an {@code around:...} clause or a
+     * bounding-box clause ({@code minLon,minLat,maxLon,maxLat}).</p>
+     */
+    private static String buildOverpassStopQuery(String filter) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[out:json][timeout:25];(");
+        sb.append("node[\"highway\"=\"bus_stop\"](").append(filter).append(");");
+        sb.append("node[\"public_transport\"=\"platform\"](").append(filter).append(");");
+        sb.append("node[\"public_transport\"=\"stop_position\"](").append(filter).append(");");
+        sb.append("node[\"amenity\"=\"bus_station\"](").append(filter).append(");");
+        sb.append("node[\"highway\"=\"platform\"](").append(filter).append(");");
+        sb.append("way[\"highway\"=\"bus_stop\"](").append(filter).append(");");
+        sb.append("way[\"public_transport\"=\"platform\"](").append(filter).append(");");
+        sb.append("way[\"amenity\"=\"bus_station\"](").append(filter).append(");");
+        sb.append("way[\"highway\"=\"platform\"](").append(filter).append(");");
+        sb.append("relation[\"public_transport\"=\"stop_area\"](").append(filter).append(");");
+        sb.append("relation[\"route\"=\"bus\"](").append(filter).append(");");
+        sb.append(");out center;");
+        return sb.toString();
+    }
+
+    private MapResult<List<OverpassStop>> queryOverpassAlongPolyline(List<LatLngPoint> polyline) {
         double minLat = Double.MAX_VALUE;
         double maxLat = -Double.MAX_VALUE;
         double minLon = Double.MAX_VALUE;
@@ -358,26 +383,29 @@ public final class OsmMapProvider implements MapProvider {
             if (pt.longitude > maxLon) maxLon = pt.longitude;
         }
 
+        if (minLat == Double.MAX_VALUE || minLon == Double.MAX_VALUE) {
+            return MapResult.error(MapResult.Status.INVALID_INPUT, "Route polyline has no points");
+        }
+
         minLat -= BBOX_PADDING_DEG;
         maxLat += BBOX_PADDING_DEG;
         minLon -= BBOX_PADDING_DEG;
         maxLon += BBOX_PADDING_DEG;
 
-        String query = String.format(
-                Locale.US,
-                "[out:json][timeout:20];("
-                        + "node[\"highway\"=\"bus_stop\"](%.5f,%.5f,%.5f,%.5f);"
-                        + "node[\"public_transport\"=\"platform\"](%.5f,%.5f,%.5f,%.5f);"
-                        + "node[\"amenity\"=\"bus_station\"](%.5f,%.5f,%.5f,%.5f);"
-                        + ");out body;",
-                minLat, minLon, maxLat, maxLon,
-                minLat, minLon, maxLat, maxLon,
-                minLat, minLon, maxLat, maxLon);
-
+        String filter = String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f", minLon, minLat, maxLon, maxLat);
+        String query = buildOverpassStopQuery(filter);
         return executeOverpassQuery(query);
     }
 
-    private List<RawOverpassStop> executeOverpassQuery(String overpassQl) throws IOException {
+    /**
+     * Executes a raw Overpass query.
+     *
+     * <p>This method never throws for transport failures: HTTP errors, timeouts,
+     * rate limits and malformed responses are returned as typed
+     * {@link MapResult} errors instead of an ordinary empty result.</p>
+     */
+    @NonNull
+    private MapResult<List<OverpassStop>> executeOverpassQuery(@NonNull String overpassQl) {
         String endpoint = overpassEndpoint();
         FormBody formBody = new FormBody.Builder()
                 .add("data", overpassQl)
@@ -386,119 +414,121 @@ public final class OsmMapProvider implements MapProvider {
         Request request = new Request.Builder()
                 .url(endpoint)
                 .header("User-Agent", USER_AGENT)
+                .header("Accept", "application/json")
                 .post(formBody)
                 .build();
 
         try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                return Collections.emptyList();
+            if (!response.isSuccessful()) {
+                if (response.code() == 403 || response.code() == 429) {
+                    return MapResult.error(
+                            MapResult.Status.RATE_LIMITED,
+                            "Overpass query failed with HTTP " + response.code());
+                }
+                return MapResult.error(
+                        MapResult.Status.SERVER_ERROR,
+                        "Overpass query failed with HTTP " + response.code());
             }
-            JsonObject root = JsonParser.parseString(response.body().string()).getAsJsonObject();
-            if (!root.has("elements")) {
-                return Collections.emptyList();
+            ResponseBody body = response.body();
+            if (body == null) {
+                return MapResult.error(MapResult.Status.SERVER_ERROR, "Overpass response body is null");
+            }
+            String content;
+            try {
+                content = body.string();
+            } catch (IOException e) {
+                return MapResult.error(
+                        MapResult.Status.SERVER_ERROR,
+                        "Failed to read Overpass response: " + e.getMessage());
+            }
+            JsonObject root;
+            try {
+                JsonElement element = JsonParser.parseString(content);
+                if (!element.isJsonObject()) {
+                    throw new IllegalStateException("Overpass response is not a JSON object");
+                }
+                root = element.getAsJsonObject();
+            } catch (Exception e) {
+                return MapResult.error(
+                        MapResult.Status.INVALID_RESPONSE,
+                        "Malformed Overpass response: " + e.getMessage());
+            }
+            if (!root.has("elements") || !root.get("elements").isJsonArray()) {
+                return MapResult.error(
+                        MapResult.Status.INVALID_RESPONSE,
+                        "Overpass response does not contain an elements array");
             }
             JsonArray elements = root.getAsJsonArray("elements");
-            List<RawOverpassStop> list = new ArrayList<>();
+            List<OverpassStop> list = new ArrayList<>();
             for (JsonElement elem : elements) {
-                JsonObject obj = elem.getAsJsonObject();
-                if (!obj.has("lat") || !obj.has("lon")) {
+                if (!elem.isJsonObject()) {
                     continue;
                 }
-                long id = obj.get("id").getAsLong();
-                double lat = obj.get("lat").getAsDouble();
-                double lon = obj.get("lon").getAsDouble();
-                JsonObject tags = obj.has("tags") && obj.get("tags").isJsonObject()
-                        ? obj.getAsJsonObject("tags")
-                        : null;
-
-                String name = extractStopName(tags, id);
-                StopType type = classifyStopType(name, tags);
-                list.add(new RawOverpassStop("osm_node_" + id, name, lat, lon, type));
+                try {
+                    OverpassStop stop = parseOverpassElement(elem.getAsJsonObject());
+                    if (stop != null) {
+                        list.add(stop);
+                    }
+                } catch (RuntimeException ignored) {
+                    // Skip malformed individual elements; the rest of the
+                    // response is still usable.
+                }
             }
-            return list;
+            return MapResult.success(list);
+        } catch (IOException e) {
+            if (isOverpassTimeout(e)) {
+                return MapResult.error(MapResult.Status.TIMEOUT, "Overpass request timed out");
+            }
+            return MapResult.error(
+                    MapResult.Status.NETWORK_OFFLINE,
+                    "Overpass request failed: " + e.getMessage());
         }
     }
 
-    private List<CorridorStop> buildOrderedStops(
-            PlaceCandidate origin,
-            PlaceCandidate destination,
-            List<LatLngPoint> polyline,
-            double totalDistanceKm,
-            long totalDurationSec,
-            List<RawOverpassStop> rawStops) {
-        List<RawOverpassStop> deduped = GeoMath.deduplicateStops(rawStops, DEDUP_RADIUS_METERS);
-        List<SnappedCandidate> snapped = new ArrayList<>();
+    private static boolean isOverpassTimeout(IOException e) {
+        String name = e.getClass().getName();
+        return name.contains("SocketTimeout") || name.contains("Timeout");
+    }
 
-        for (RawOverpassStop stop : deduped) {
-            RouteSnapper.SnapResult snap = RouteSnapper.snap(stop.latitude, stop.longitude, polyline, null);
-            if (snap.distanceOffRouteMeters <= MAX_SNAP_DISTANCE_METERS) {
-                snapped.add(new SnappedCandidate(stop, snap.distanceAlongRouteKm, snap.progressFraction));
+    /**
+     * Converts a single Overpass element into an {@link OverpassStop}.
+     * Nodes use their own coordinates; ways and relations use their center.
+     */
+    private static OverpassStop parseOverpassElement(JsonObject obj) {
+        long id = obj.has("id") ? obj.get("id").getAsLong() : 0L;
+        String elementType = obj.has("type") ? obj.get("type").getAsString() : "node";
+
+        double lat = 0.0;
+        double lon = 0.0;
+        boolean hasCoords = false;
+        if (obj.has("lat") && obj.has("lon")) {
+            lat = obj.get("lat").getAsDouble();
+            lon = obj.get("lon").getAsDouble();
+            hasCoords = true;
+        } else if (obj.has("center") && obj.get("center").isJsonObject()) {
+            JsonObject center = obj.getAsJsonObject("center");
+            if (center.has("lat") && center.has("lon")) {
+                lat = center.get("lat").getAsDouble();
+                lon = center.get("lon").getAsDouble();
+                hasCoords = true;
             }
         }
-
-        snapped.sort(Comparator.comparingDouble(a -> a.distanceAlongKm));
-
-        List<CorridorStop> ordered = new ArrayList<>();
-        boolean hasOrigin = !snapped.isEmpty() && GeoMath.haversineMeters(
-                origin.latitude, origin.longitude,
-                snapped.get(0).stop.latitude, snapped.get(0).stop.longitude) <= 150.0;
-
-        if (!hasOrigin) {
-            ordered.add(new CorridorStop(
-                    origin.placeId,
-                    origin.shortName,
-                    origin.suggestedStopCode,
-                    origin.stopType,
-                    true,
-                    origin.latitude,
-                    origin.longitude,
-                    0,
-                    0.0,
-                    0L,
-                    "OSM"));
+        if (!hasCoords) {
+            return null;
         }
 
-        for (SnappedCandidate candidate : snapped) {
-            int seq = ordered.size();
-            long offsetSec = totalDistanceKm > 0
-                    ? Math.round((candidate.distanceAlongKm / totalDistanceKm) * totalDurationSec)
-                    : Math.round(candidate.progressFraction * totalDurationSec);
-            RawOverpassStop s = candidate.stop;
-            boolean isMain = s.stopType == StopType.STAND || s.stopType == StopType.MAJOR_HUB;
-            ordered.add(new CorridorStop(
-                    s.stopId,
-                    s.name,
-                    GeoMath.suggestStopCode(s.name, s.stopType),
-                    s.stopType,
-                    isMain,
-                    s.latitude,
-                    s.longitude,
-                    seq,
-                    candidate.distanceAlongKm,
-                    offsetSec,
-                    "OSM"));
-        }
+        JsonObject tags = obj.has("tags") && obj.get("tags").isJsonObject()
+                ? obj.getAsJsonObject("tags")
+                : null;
+        String name = extractStopName(tags, id);
+        StopType type = classifyStopType(name, tags);
 
-        boolean hasDest = !ordered.isEmpty() && GeoMath.haversineMeters(
-                destination.latitude, destination.longitude,
-                ordered.get(ordered.size() - 1).latitude,
-                ordered.get(ordered.size() - 1).longitude) <= 150.0;
-
-        if (!hasDest) {
-            ordered.add(new CorridorStop(
-                    destination.placeId,
-                    destination.shortName,
-                    destination.suggestedStopCode,
-                    destination.stopType,
-                    true,
-                    destination.latitude,
-                    destination.longitude,
-                    ordered.size(),
-                    totalDistanceKm,
-                    totalDurationSec,
-                    "OSM"));
+        String stopId = "osm_" + elementType + "_" + id;
+        String source = "OSM";
+        if ("relation".equals(elementType)) {
+            source = "OSM relation #" + id;
         }
-        return ordered;
+        return new OverpassStop(stopId, name, lat, lon, type, source, elementType + "/" + id);
     }
 
     private PlaceCandidate parseNominatimPlace(JsonObject obj) {
@@ -602,53 +632,5 @@ public final class OsmMapProvider implements MapProvider {
             return MapResult.error(MapResult.Status.RATE_LIMITED, httpCode, message + " (HTTP " + httpCode + ")");
         }
         return MapResult.error(MapResult.Status.SERVER_ERROR, httpCode, message + " (HTTP " + httpCode + ")");
-    }
-
-    private static final class RawOverpassStop implements GeoMath.StopCandidate {
-        final String stopId;
-        final String name;
-        final double latitude;
-        final double longitude;
-        final StopType stopType;
-
-        RawOverpassStop(String stopId, String name, double latitude, double longitude, StopType stopType) {
-            this.stopId = stopId;
-            this.name = name;
-            this.latitude = latitude;
-            this.longitude = longitude;
-            this.stopType = stopType;
-        }
-
-        @Override
-        public double getLatitude() {
-            return latitude;
-        }
-
-        @Override
-        public double getLongitude() {
-            return longitude;
-        }
-
-        @Override
-        public StopType getStopType() {
-            return stopType;
-        }
-
-        @Override
-        public String getName() {
-            return name;
-        }
-    }
-
-    private static final class SnappedCandidate {
-        final RawOverpassStop stop;
-        final double distanceAlongKm;
-        final double progressFraction;
-
-        SnappedCandidate(RawOverpassStop stop, double distanceAlongKm, double progressFraction) {
-            this.stop = stop;
-            this.distanceAlongKm = distanceAlongKm;
-            this.progressFraction = progressFraction;
-        }
     }
 }

@@ -109,7 +109,7 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 #### Corridor Discovery, Search & Stops
 - [ ] Explicit origin/destination search and selectable results
 - [ ] Available-bus discovery and filtering by operator and service class
-- [ ] Corridor builder with full ordered intermediate stops (not just origin and destination)
+- [x] Corridor builder with full ordered intermediate stops (not just origin and destination)
 - [ ] Manual stop addition, editing, reordering, and stand/hub code rules (codes only on stands/hubs, never on passing stops)
 - [ ] Bus/transport metadata management decoupled from a single corridor
 - [ ] Friendly offline, empty-result, and retry states
@@ -128,10 +128,19 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 - [ ] Theme switching, stop/halt sensitivity settings, profile/local-only info, and developer diagnostics
 
 #### OpenStreetMap / Overpass Reference Note
-- [ ] Mastering OpenStreetMap with Overpass turbo: diagnose why intermediate bus stops are missing from route fetches.
+- [x] Mastering OpenStreetMap with Overpass turbo: diagnose why intermediate bus stops are missing from route fetches.
 
 ## Fixed
 
-Items will be moved here once a build has fixed and verified them.
+- **OSM route discovery & intermediate-stop retrieval (FIX 2)**: Expanded Overpass queries in `OsmMapProvider` to support nodes, ways, and relations (`highway=bus_stop`, `public_transport=platform`, `public_transport=stop_position`, `amenity=bus_station`, `highway=platform`, stop-area relations, and bus-route relations) using `out center;`, with robust parsing of center coordinates for ways/relations.
+- **Typed Overpass failure handling (FIX 2)**: Overpass transport/parse failures (offline, timeout, rate limit, server error, malformed JSON, missing elements) are returned as typed `MapResult` errors (`TIMEOUT`, `INVALID_RESPONSE`, etc.) instead of being silently swallowed into an empty stop list.
+- **Route-geometry stop matching (FIX 2)**: New `RouteStopMatcher` deduplicates candidate representations (35m), snaps candidates to the route polyline, rejects candidates farther than 120m from the route, orders accepted stops by route progress, merges duplicate representations, preserves original OSM coordinates, and only synthesizes origin/destination entries when no OSM stop lies within 150m of them.
+- **Corridor stop-query error propagation (FIX 2)**: `fetchCorridorRoute` propagates stop-query typed failures; a route with no intermediate stops can only be saved after an explicit informed confirmation in `AddCorridorActivity`.
+- **Route/stop classification & code rules**: PASSING_STOP never receives a stop code; STAND/MAJOR_HUB may receive one.
+- **Unit tests (FIX 2)**: `RouteStopMatcherTest` covers ordering by route progress, duplicate merging, far-candidate rejection, endpoint handling and synthetic endpoints when no candidates exist.
 
-- None recorded yet.
+### FIX 2 verification limitations (non-UI)
+
+- No phone is attached (`adb devices` shows none), so live Overpass/OSM corridor flow verification on a device could not be performed.
+- The local mock OSM server flow was not exercised because there is no device to install and run the APK on.
+- Stop codes for matched OSM stops are suggested from names via `GeoMath.suggestStopCode`; no live OSM stop-code values were available to verify against.

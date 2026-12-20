@@ -74,6 +74,7 @@ public class AddCorridorActivity extends AppCompatActivity {
     @Nullable
     private Runnable lastFailedAction;
     private boolean isSaving = false;
+    private boolean pendingDegradedSave = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -304,6 +305,14 @@ public class AddCorridorActivity extends AppCompatActivity {
                     fetchedCorridor = result.data;
                     stopPreviewAdapter.submitStops(result.data.orderedStops);
                     binding.previewSection.setVisibility(View.VISIBLE);
+                    if (result.data.hasIntermediateStops()) {
+                        pendingDegradedSave = false;
+                    } else {
+                        // Explicit informed fallback: a route without intermediate
+                        // stops may only be saved after the user confirms.
+                        pendingDegradedSave = true;
+                        showErrorMessage(getString(R.string.add_corridor_degraded_no_stops));
+                    }
                 } else {
                     showError(result.status, result.errorMessage);
                 }
@@ -313,6 +322,10 @@ public class AddCorridorActivity extends AppCompatActivity {
 
     private void saveCorridor() {
         if (isSaving || fetchedCorridor == null) {
+            return;
+        }
+        if (pendingDegradedSave) {
+            showDegradedSaveDialog();
             return;
         }
         lastFailedAction = this::saveCorridor;
@@ -427,6 +440,19 @@ public class AddCorridorActivity extends AppCompatActivity {
                         onSaveFailed(getString(R.string.add_corridor_error_save)));
             }
         });
+    }
+
+    private void showDegradedSaveDialog() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.add_corridor_degraded_dialog_title)
+                .setMessage(R.string.add_corridor_degraded_dialog_message)
+                .setPositiveButton(R.string.add_corridor_degraded_dialog_positive, (dialog1, which) -> {
+                    pendingDegradedSave = false;
+                    saveCorridor();
+                })
+                .setNegativeButton(R.string.add_corridor_degraded_dialog_negative, null)
+                .create();
+        dialog.show();
     }
 
     private void onSaveFailed(@NonNull String message) {
@@ -683,6 +709,12 @@ public class AddCorridorActivity extends AppCompatActivity {
                 break;
             case NO_ROUTE:
                 resId = R.string.add_corridor_error_no_route;
+                break;
+            case TIMEOUT:
+                resId = R.string.add_corridor_error_timeout;
+                break;
+            case INVALID_RESPONSE:
+                resId = R.string.add_corridor_error_invalid_response;
                 break;
             case INVALID_INPUT:
             default:

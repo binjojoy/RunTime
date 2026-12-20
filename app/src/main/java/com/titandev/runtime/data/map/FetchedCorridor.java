@@ -52,4 +52,12 @@ public final class FetchedCorridor {
         this.orderedStops = Collections.unmodifiableList(orderedStops);
         this.attribution = attribution;
     }
+
+    /**
+     * True when the ordered stop list contains at least one intermediate stop
+     * between the origin and the destination entries.
+     */
+    public boolean hasIntermediateStops() {
+        return orderedStops.size() > 2;
+    }
 }

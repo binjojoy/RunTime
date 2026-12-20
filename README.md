@@ -26,24 +26,11 @@ RunTime is a native, privacy-first Android application built for commuters who v
 
 ---
 
-## User Interface Previews
+## User Interface Overview
 
-> *Note: RunTime starts completely clean on first launch with zero hardcoded routes or default clutter. The previews below showcase the Material You 3 RunTime Sage design system.*
+> *Note: RunTime starts completely clean on first launch with zero hardcoded routes or default clutter.*
 
-### Home Screen & Live Navigation
-| Light Mode | Pitch Black Dark Mode |
-| :---: | :---: |
-| ![Home Light](design_ref/stitch_system_architecture_ui_designer/home_light/code.html) | ![Home Dark](design_ref/stitch_system_architecture_ui_designer/home_dark_mode/code.html) |
-
-### Live Route Timelines
-| Route Timeline (Light) | Route Timeline (Dark) |
-| :---: | :---: |
-| ![Timeline Light](design_ref/stitch_system_architecture_ui_designer/live_route_timeline_light/code.html) | ![Timeline Dark](design_ref/stitch_system_architecture_ui_designer/live_route_timeline_dark_mode/code.html) |
-
-### Settings & Appearance
-| Settings Menu | Theme Customization |
-| :---: | :---: |
-| ![Settings](design_ref/stitch_system_architecture_ui_designer/settings/code.html) | ![Appearance](design_ref/stitch_system_architecture_ui_designer/appearance_theme/code.html) |
+The user interface follows strict Material You 3 Expressive guidelines, supporting Light, Dark (Pitch Black), and System Appearance modes.
 
 ---
 

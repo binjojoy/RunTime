@@ -1,4 +1,21 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": [".agents/rules/java-xml-guard.md"]
+  "instructions": [
+    ".agents/rules/java-xml-guard.md",
+    ".agents/rules/agents_concise.md"
+  ],
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 8000
+    },
+    "buffer": "25%"
+  },
+  "models": {
+    "google/gemini-flash-lite-latest": {
+      "limit": {
+        "context": 64000
+      }
+    }
+  }
 }
