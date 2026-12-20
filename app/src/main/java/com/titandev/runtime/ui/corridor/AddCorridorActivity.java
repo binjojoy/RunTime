@@ -311,6 +311,14 @@ public class AddCorridorActivity extends AppCompatActivity {
                         // Explicit informed fallback: a route without intermediate
                         // stops may only be saved after the user confirms.
                         pendingDegradedSave = true;
+                    }
+                    if (result.data.stopEnrichmentWarning != null) {
+                        int warningResId = result.data.hasIntermediateStops()
+                                ? R.string.add_corridor_enrichment_partial
+                                : R.string.add_corridor_enrichment_empty;
+                        showErrorMessage(getString(warningResId,
+                                result.data.stopEnrichmentWarning));
+                    } else if (pendingDegradedSave) {
                         showErrorMessage(getString(R.string.add_corridor_degraded_no_stops));
                     }
                 } else {

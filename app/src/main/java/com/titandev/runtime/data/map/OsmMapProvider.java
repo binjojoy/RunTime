@@ -58,6 +58,60 @@ public final class OsmMapProvider implements MapProvider {
     private static final double MAX_OSRM_WAYPOINT_SNAP_METERS = 250.0;
     private static final int OVERPASS_MAX_ATTEMPTS = 3;
     private static final int MAX_SEARCH_CACHE_ENTRIES = 64;
+    private static final int MAX_USER_REMARK_CHARS = 160;
+    private static final int MAX_VERBOSE_REMARK_CHARS = 600;
+
+    static final class OverpassResponseData {
+        final List<OverpassStop> candidates;
+        final int rawElementCount;
+        final int stopAreaRelationCount;
+        final int referencedRelationMemberCount;
+        final int returnedRelationMemberCount;
+
+        OverpassResponseData(
+                List<OverpassStop> candidates,
+                int rawElementCount,
+                int stopAreaRelationCount,
+                int referencedRelationMemberCount,
+                int returnedRelationMemberCount) {
+            this.candidates = candidates;
+            this.rawElementCount = rawElementCount;
+            this.stopAreaRelationCount = stopAreaRelationCount;
+            this.referencedRelationMemberCount = referencedRelationMemberCount;
+            this.returnedRelationMemberCount = returnedRelationMemberCount;
+        }
+    }
+
+    static final class StopDiscoveryData {
+        final List<OverpassStop> candidates;
+        final int primaryRawElementCount;
+        final int parsedPrimaryCandidateCount;
+        final int stopAreaRelationCount;
+        final int referencedRelationMemberCount;
+        final int returnedRelationMemberCount;
+        final int parsedRelationCandidateCount;
+        @Nullable
+        final String relationEnrichmentWarning;
+
+        StopDiscoveryData(
+                List<OverpassStop> candidates,
+                int primaryRawElementCount,
+                int parsedPrimaryCandidateCount,
+                int stopAreaRelationCount,
+                int referencedRelationMemberCount,
+                int returnedRelationMemberCount,
+                int parsedRelationCandidateCount,
+                @Nullable String relationEnrichmentWarning) {
+            this.candidates = candidates;
+            this.primaryRawElementCount = primaryRawElementCount;
+            this.parsedPrimaryCandidateCount = parsedPrimaryCandidateCount;
+            this.stopAreaRelationCount = stopAreaRelationCount;
+            this.referencedRelationMemberCount = referencedRelationMemberCount;
+            this.returnedRelationMemberCount = returnedRelationMemberCount;
+            this.parsedRelationCandidateCount = parsedRelationCandidateCount;
+            this.relationEnrichmentWarning = relationEnrichmentWarning;
+        }
+    }
 
     private static volatile OkHttpClient sharedClient;
 
@@ -387,10 +441,12 @@ public final class OsmMapProvider implements MapProvider {
                                 : "Stop retrieval failed");
             }
             RouteStopMatcher.MatchResult matchResult = RouteStopMatcher.matchWithStats(
-                    origin, destination, polylinePoints, distanceKm, durationSec, stopsResult.data);
+                    origin, destination, polylinePoints, distanceKm, durationSec,
+                    stopsResult.data);
             List<CorridorStop> orderedStops = matchResult.orderedStops;
             if (preferences.isDevVerboseLogging()) {
-                Log.d(TAG, "Corridor matching complete; parsed candidates=" + stopsResult.data.size()
+                Log.d(TAG, "Corridor matching complete; parsed candidates="
+                        + stopsResult.data.size()
                         + ", matched route stops=" + matchResult.matchedRouteStopCount
                         + ", rejected off-route=" + matchResult.rejectedOffRouteCount
                         + ", deduplicated=" + matchResult.deduplicatedCount

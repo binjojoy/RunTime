@@ -230,6 +230,8 @@
     <string name="recovery_keep_interrupted">Keep as interrupted</string>
     <string name="recovery_discard">Discard</string>
     <string name="add_corridor_degraded_no_stops">Route fetched, but no intermediate stops were found. Saving will create a route with only the origin and destination.</string>
+    <string name="add_corridor_enrichment_partial">Stop-area details could not be loaded; directly tagged stops are shown. %1$s</string>
+    <string name="add_corridor_enrichment_empty">Stop-area details could not be loaded, and no intermediate stops were found. Saving would include only the selected endpoints. %1$s</string>
     <string name="add_corridor_degraded_dialog_title">Save route without intermediate stops?</string>
     <string name="add_corridor_degraded_dialog_message">This route has no intermediate stops. Save it with only the origin and destination?</string>
     <string name="add_corridor_degraded_dialog_positive">Save route without stops</string>
