@@ -18,7 +18,8 @@ public final class AppPreferences {
 
     public static final int DEFAULT_STOP_RADIUS_METERS = 80;
     public static final int DEFAULT_STATIONARY_WARNING_SEC = 180;
-    public static final String DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+    public static final String DEFAULT_OVERPASS_URL = "https://overpass.private.coffee/api/interpreter";
+    public static final String LEGACY_DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_STOP_RADIUS_METERS = "stop_radius_meters";
@@ -32,6 +33,14 @@ public final class AppPreferences {
 
     public AppPreferences(Context context) {
         this.prefs = context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        migrateLegacyOverpassUrl();
+    }
+
+    private void migrateLegacyOverpassUrl() {
+        if (prefs.contains(KEY_OVERPASS_MIRROR_URL)
+                && LEGACY_DEFAULT_OVERPASS_URL.equals(prefs.getString(KEY_OVERPASS_MIRROR_URL, ""))) {
+            prefs.edit().putString(KEY_OVERPASS_MIRROR_URL, DEFAULT_OVERPASS_URL).apply();
+        }
     }
 
     public int getThemeMode() {

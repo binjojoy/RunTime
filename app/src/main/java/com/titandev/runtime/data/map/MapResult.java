@@ -29,12 +29,23 @@ public final class MapResult<T> {
     public final String errorMessage;
 
     public final int httpStatusCode;
+    public final int retryAfterSeconds;
 
     private MapResult(@NonNull Status status, @Nullable T data, @Nullable String errorMessage, int httpStatusCode) {
         this.status = status;
         this.data = data;
         this.errorMessage = errorMessage;
         this.httpStatusCode = httpStatusCode;
+        this.retryAfterSeconds = 0;
+    }
+
+    private MapResult(@NonNull Status status, @Nullable T data, @Nullable String errorMessage,
+                      int httpStatusCode, int retryAfterSeconds) {
+        this.status = status;
+        this.data = data;
+        this.errorMessage = errorMessage;
+        this.httpStatusCode = httpStatusCode;
+        this.retryAfterSeconds = Math.max(0, retryAfterSeconds);
     }
 
     public static <T> MapResult<T> success(@NonNull T data) {
@@ -47,6 +58,11 @@ public final class MapResult<T> {
 
     public static <T> MapResult<T> error(@NonNull Status status, int httpStatusCode, @Nullable String errorMessage) {
         return new MapResult<>(status, null, errorMessage, httpStatusCode);
+    }
+
+    public static <T> MapResult<T> error(@NonNull Status status, int httpStatusCode,
+                                         @Nullable String errorMessage, int retryAfterSeconds) {
+        return new MapResult<>(status, null, errorMessage, httpStatusCode, retryAfterSeconds);
     }
 
     public boolean isSuccess() {
