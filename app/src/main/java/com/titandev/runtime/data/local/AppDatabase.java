@@ -12,12 +12,15 @@ import com.titandev.runtime.data.local.dao.RouteDao;
 import com.titandev.runtime.data.local.dao.StopDao;
 import com.titandev.runtime.data.local.dao.StopTimeLogDao;
 import com.titandev.runtime.data.local.dao.TripDao;
+import com.titandev.runtime.data.local.dao.TripTelemetryDao;
 import com.titandev.runtime.data.local.entity.BusEntity;
+import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
+import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 
 /**
  * Local-only Room 2.8.5 database.
@@ -29,10 +32,12 @@ import com.titandev.runtime.data.local.entity.TripEntity;
                 RouteEntity.class,
                 RouteStopEntity.class,
                 BusEntity.class,
+                BusRouteEntity.class,
                 TripEntity.class,
-                StopTimeLogEntity.class
+                StopTimeLogEntity.class,
+                TripTelemetrySampleEntity.class
         },
-        version = 1,
+        version = 2,
         exportSchema = true
 )
 @TypeConverters({RoomConverters.class})
@@ -51,6 +56,8 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract StopTimeLogDao stopTimeLogDao();
 
+    public abstract TripTelemetryDao tripTelemetryDao();
+
     public static AppDatabase getInstance(Context context) {
         if (instance == null) {
             synchronized (AppDatabase.class) {
@@ -59,7 +66,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             DB_NAME
-                    ).build();
+                    ).addMigrations(DatabaseMigrations.MIGRATION_1_2).build();
                 }
             }
         }

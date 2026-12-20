@@ -1,0 +1,137 @@
+# RunTime — Not Fixed / Checkpoint Register
+
+Purpose: track known non-UI gaps and the original `runtime_version_0.2.pdf` missing-functions checklist.
+This file is for reference and checkpoint marking only. Do not implement items from this file unless the user explicitly assigns a fix.
+After every completed fix, review this file against the current build, add any issues the build still does not fix under `Not fixed`, and move resolved items under `Fixed`.
+
+## Not fixed
+
+### FIX 1 follow-up checks (non-UI)
+
+#### 1. Pre-trip/off-route behaviour is still treated as real trip activity
+- [ ] `TrafficAndHaltAnalyzer` runs even while a trip is `PENDING_LOCATION_VERIFICATION`, `WAITING_AT_ORIGIN` or `WAITING_FOR_DEPARTURE`.
+- [ ] At home, low speed (`< 3 km/h`) is classified as `TRAFFIC_BLOCK`, adds `trafficSec`, and contributes to ETA delay.
+- [ ] There is no guard requiring the user to be active, on-route, or past origin before traffic/dwell timers start.
+- [ ] `currentStopIndex` defaults to `0`, so the origin stop (Aluva) can be associated with that false traffic state.
+- [ ] Future check: stationary at home before departure must not generate traffic delay, dwell time, or ETA impact.
+
+#### 2. Off-route/noisy GPS still feeds route progress and stop logic
+- [ ] `RouteSnapper` returns a nearest stop and snapped progress even when the GPS position is off-route.
+- [ ] `offRoute` is calculated and stored, but it does not currently block route-progress updates, stop-presence updates, traffic classification, or ETA calculations.
+- [ ] There is no accuracy threshold rejecting low-accuracy GPS fixes before state changes.
+- [ ] Future check: being at home or far from the corridor should not advance progress, change the nearest stop, or create stop/traffic events.
+
+#### 3. Recovery is still interruption-only, not true resume
+- [ ] Recovery state is persisted with timers, status, speed, distance, last location, and stop index, but on next launch the only choices are:
+  - keep as `INTERRUPTED`
+  - mark as `CANCELLED` via “Discard”
+- [ ] There is no path to restore the saved state into `LiveTrackingService` and continue tracking.
+- [ ] `START_NOT_STICKY` means process death does not automatically restart tracking; the user must reopen the app.
+- [ ] “Discard” marks the trip `CANCELLED` rather than deleting it; confirm that this is intended.
+- [ ] Database fallback only picks the first recoverable trip if multiple unfinished trips exist.
+- [ ] Future check: decide whether resume-after-process-death is required, and verify multi-unfinished-trip handling.
+
+#### 4. Live ETA is still a simple delay-adjusted estimate
+- [ ] Current live prediction is essentially original expected arrival + accumulated delay.
+- [ ] It does not recalculate a fresh ETA from remaining distance, current segment, current speed, remaining stops, or updated road data.
+- [ ] Prediction confidence is hard-coded to `0.75` for live GPS adjustment; there is no calibrated confidence model.
+- [ ] This is partly deferred to Fix 4 / `0.2.2-alpha`, not a FIX 1 completion item.
+- [ ] Future check: keep baseline untouched, but verify realistic remaining-time updates under real movement and delays.
+
+#### 5. Boarding and departure detection is still heuristic
+- [ ] A waiting trip becomes `ACTIVE` mainly when speed reaches `8 km/h`.
+- [ ] There is no real confirmation that the user boarded a bus or that the moving vehicle is the selected bus/route.
+- [ ] Starting far from origin can place the trip into `WAITING_FOR_DEPARTURE` immediately and infer origin departure from baseline offsets.
+- [ ] Walking, cycling, or another vehicle near the corridor could trigger active/departure state.
+- [ ] Future check: this belongs largely to Fix 5–6 / tracking-state work; test false activation cases.
+
+#### 6. Arrival confirmation has no exit/vehicle-exit check
+- [ ] `inVehicleExited` is always passed as `false` to `TrafficAndHaltAnalyzer`; ActivityRecognition exit logic is not integrated.
+- [ ] Arrival is confirmed by being inside the destination stop radius and stationary for `15` seconds.
+- [ ] A bus stopping near the destination, or the user lingering nearby, can complete the trip without actual disembarking confirmation.
+- [ ] Future check: verify false-arrival scenarios and whether ActivityRecognition or another exit signal should be part of arrival confirmation.
+
+#### 7. Dwell and traffic estimation remains generic
+- [ ] Expected dwell uses service-class defaults plus a `15` second grace buffer, not actual stop-specific or learned dwell timing.
+- [ ] Excess stationary time at stops is classified as traffic delay.
+- [ ] Traffic blocks are inferred only from low-speed/stationary GPS, not from real traffic data.
+- [ ] Future check: validate stop dwell versus traffic classification at major stops and congested sections.
+
+#### 8. Multi-route bus linking is only partially completed
+- [ ] `BusRouteEntity` and `bus_routes` DAO/schema support multiple routes per bus.
+- [ ] Corridor save can create a link for a newly created bus.
+- [ ] There is still no complete runtime workflow/tests for attaching an existing bus to additional routes, editing links, or verifying multi-route conflict behaviour.
+- [ ] Future check: verify schema/DAO operations with one bus linked to multiple routes and ensure HOME/Timeline/ETA/history consumers use the join table consistently.
+
+#### 9. Telemetry lifecycle is incomplete
+- [ ] Sampled telemetry is stored, but there is no retention policy, size cap, pruning job, or automatic cleanup.
+- [ ] `deleteSamplesForTrip` exists but is not wired into normal cancellation/discard cleanup; cancelled/mock trips can leave telemetry samples behind.
+- [ ] Telemetry samples are not yet used by ETA learning or history calculations; they are storage-only.
+- [ ] Future check: define retention/cleanup, ensure discard/cancel cleanup if desired, and confirm how telemetry will be consumed.
+
+#### 10. Synthetic/mock data tagging is not end-to-end
+- [ ] `isSyntheticDebugData` exists and ETA learning excludes flagged trips.
+- [ ] There is no current runtime path that sets the flag to `true`.
+- [ ] Mock routes, stops, buses, and trips created through normal mock-server flows are therefore not automatically marked synthetic; cleanup still depends on manual DB backup/restore.
+- [ ] Future check: add a reliable debug/test tagging or isolated-profile workflow before relying on automated mock-data cleanup.
+
+#### 11. v1 → v2 migration has not been replayed from a fresh legacy fixture
+- [ ] Non-destructive migration code exists and the upgraded device DB showed schema version 2 with valid Room schema identity.
+- [ ] It was not re-run from a fresh real v1 dataset in the latest verification pass.
+- [ ] Future check: test upgrading from an actual `0.1.0-alpha` database containing:
+  - completed and incomplete legacy trips
+  - legacy bus-route relationships
+  - stop logs
+  - existing routes/stops
+- [ ] Verify all rows survive and only incomplete legacy trips become `INTERRUPTED`.
+
+#### 12. Movement/location verification remains pending
+- [ ] `WAITING_AT_ORIGIN → ACTIVE → COMPLETED`
+- [ ] Actual departure/arrival timestamps
+- [ ] Baseline versus live ETA updates during movement
+- [ ] GPS loss greater than `120s` and resume behavior
+- [ ] Pause/resume and rotation during an active trip
+- [ ] Manual recovery dialog after force-stop
+- [ ] Telemetry sampling during real movement
+- [ ] Off-route and route-rejoin behavior
+- [ ] Future check: use real travel or a mock-location setup and verify logs, DB rows, timestamps, and telemetry samples on device.
+
+### runtime_version_0.2.pdf — Missing Functions & Features Checklist
+
+Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline. No status audit has been performed against this checklist yet.
+
+#### Onboarding & Entry
+- [ ] Splash gate routing to first-run onboarding or main app
+- [ ] Welcome/setup screen explaining offline tracking, permissions, and first-use empty states
+- [ ] One-time battery/background guidance and app-info shortcut for aggressive OEMs
+- [ ] Permission flow handling foreground location, background location, and notifications cleanly
+
+#### Corridor Discovery, Search & Stops
+- [ ] Explicit origin/destination search and selectable results
+- [ ] Available-bus discovery and filtering by operator and service class
+- [ ] Corridor builder with full ordered intermediate stops (not just origin and destination)
+- [ ] Manual stop addition, editing, reordering, and stand/hub code rules (codes only on stands/hubs, never on passing stops)
+- [ ] Bus/transport metadata management decoupled from a single corridor
+- [ ] Friendly offline, empty-result, and retry states
+
+#### Live Trip Tracking & Timeline
+- [ ] Vertical stop-by-stop timeline showing passed, current, and upcoming stops with baseline vs. predicted times
+- [ ] Live telemetry bar with speed, state labels, moving/dwell/traffic timers, pause/resume, and start/stop
+- [ ] Persistent ongoing notification with pause/resume and stop actions synced to the app
+- [ ] Compass/bearing view relative to the next stop or travel direction
+- [ ] Arrival confirmation prompts and edge-case recovery for GPS loss or interruptions
+
+#### History, Analytics & Preferences
+- [ ] Commute history list with route/bus context and empty state
+- [ ] Trip summary/detail view with moving, dwell, and traffic breakdowns, speed stats, and per-stop logs
+- [ ] History-aware ETA adjustments alongside cold-start baseline estimates
+- [ ] Theme switching, stop/halt sensitivity settings, profile/local-only info, and developer diagnostics
+
+#### OpenStreetMap / Overpass Reference Note
+- [ ] Mastering OpenStreetMap with Overpass turbo: diagnose why intermediate bus stops are missing from route fetches.
+
+## Fixed
+
+Items will be moved here once a build has fixed and verified them.
+
+- None recorded yet.

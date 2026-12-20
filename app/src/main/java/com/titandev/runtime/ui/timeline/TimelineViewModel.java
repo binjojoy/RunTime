@@ -191,10 +191,10 @@ public class TimelineViewModel extends AndroidViewModel {
             List<EtaPredictionEngine.HistoricalStopSample> samplesForRoute =
                     loadHistoricalSamples(targetRouteId);
             List<BusEntity> routeBuses = new ArrayList<>();
-            List<BusEntity> allBuses = db.busDao().getAllBusesSync();
-            if (allBuses != null) {
-                for (BusEntity bus : allBuses) {
-                    if (bus != null && targetRouteId.equals(bus.primaryRouteId)) {
+            List<BusEntity> linkedBuses = db.busDao().getBusesByRouteSync(targetRouteId);
+            if (linkedBuses != null) {
+                for (BusEntity bus : linkedBuses) {
+                    if (bus != null) {
                         routeBuses.add(bus);
                     }
                 }
@@ -248,10 +248,14 @@ public class TimelineViewModel extends AndroidViewModel {
                 return samples;
             }
             for (TripEntity trip : trips) {
-                if (trip == null || trip.serviceClass == null || trip.startTimeMillis <= 0L) {
+                if (trip == null || trip.serviceClass == null) {
                     continue;
                 }
-                LocalDateTime departure = Instant.ofEpochMilli(trip.startTimeMillis)
+                long departureReferenceMillis = trip.getOriginDepartureReferenceMillis();
+                if (departureReferenceMillis <= 0L) {
+                    continue;
+                }
+                LocalDateTime departure = Instant.ofEpochMilli(departureReferenceMillis)
                         .atZone(ZoneId.systemDefault())
                         .toLocalDateTime();
                 int dayOfWeek = (trip.dayOfWeek >= 1 && trip.dayOfWeek <= 7)
@@ -268,7 +272,7 @@ public class TimelineViewModel extends AndroidViewModel {
                         continue;
                     }
                     long elapsedSec = Math.max(
-                            0L, (log.actualReachMillis - trip.startTimeMillis) / 1000L);
+                            0L, (log.actualReachMillis - departureReferenceMillis) / 1000L);
                     long dwellSec = log.actualLeaveMillis > log.actualReachMillis
                             ? (log.actualLeaveMillis - log.actualReachMillis) / 1000L
                             : 0L;

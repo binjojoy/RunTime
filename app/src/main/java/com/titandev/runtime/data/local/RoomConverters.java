@@ -2,7 +2,9 @@ package com.titandev.runtime.data.local;
 
 import androidx.room.TypeConverter;
 
+import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopType;
@@ -50,5 +52,39 @@ public final class RoomConverters {
     @TypeConverter
     public static HaltReason toHaltReason(String value) {
         return value != null ? HaltReason.valueOf(value) : null;
+    }
+
+    @TypeConverter
+    public static String fromJourneyStatus(JourneyStatus value) {
+        return value != null ? value.name() : null;
+    }
+
+    @TypeConverter
+    public static JourneyStatus toJourneyStatus(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return JourneyStatus.valueOf(value);
+        } catch (IllegalArgumentException ignored) {
+            return JourneyStatus.INTERRUPTED;
+        }
+    }
+
+    @TypeConverter
+    public static String fromEtaEstimateSource(EtaEstimateSource value) {
+        return value != null ? value.name() : null;
+    }
+
+    @TypeConverter
+    public static EtaEstimateSource toEtaEstimateSource(String value) {
+        if (value == null) {
+            return EtaEstimateSource.UNAVAILABLE;
+        }
+        try {
+            return EtaEstimateSource.valueOf(value);
+        } catch (IllegalArgumentException ignored) {
+            return EtaEstimateSource.UNAVAILABLE;
+        }
     }
 }

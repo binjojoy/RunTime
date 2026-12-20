@@ -44,8 +44,10 @@ public final class OsmMapProvider implements MapProvider {
             "RunTime-Android/" + com.titandev.runtime.BuildConfig.VERSION_NAME
                     + " (com.titandev.runtime; personal-offline-commute-tracker)";
 
-    private static final String NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
-    private static final String OSRM_BASE = "https://router.project-osrm.org/route/v1/driving";
+    private static final String NOMINATIM_BASE =
+            serviceBase("nominatim", "https://nominatim.openstreetmap.org");
+    private static final String OSRM_BASE =
+            serviceBase("osrm/route/v1/driving", "https://router.project-osrm.org/route/v1/driving");
     private static final long MIN_REQUEST_INTERVAL_MS = 1100L;
     private static final double BBOX_PADDING_DEG = 0.015;
     private static final double DEDUP_RADIUS_METERS = 35.0;
@@ -71,6 +73,33 @@ public final class OsmMapProvider implements MapProvider {
                     return size() > MAX_SEARCH_CACHE_ENTRIES;
                 }
             });
+
+    @Nullable
+    private static String localOsmBaseUrl() {
+        String override = com.titandev.runtime.BuildConfig.LOCAL_OSM_BASE_URL;
+        if (override == null || override.trim().isEmpty()) {
+            return null;
+        }
+        String base = override.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base.isEmpty() ? null : base;
+    }
+
+    @NonNull
+    private static String serviceBase(@NonNull String path, @NonNull String productionBase) {
+        String localBase = localOsmBaseUrl();
+        return localBase == null ? productionBase : localBase + "/" + path;
+    }
+
+    @NonNull
+    private String overpassEndpoint() {
+        String localBase = localOsmBaseUrl();
+        return localBase == null
+                ? preferences.getOverpassMirrorUrl()
+                : localBase + "/overpass/api/interpreter";
+    }
 
     public OsmMapProvider(@NonNull AppPreferences preferences) {
         this.preferences = preferences;
@@ -349,7 +378,7 @@ public final class OsmMapProvider implements MapProvider {
     }
 
     private List<RawOverpassStop> executeOverpassQuery(String overpassQl) throws IOException {
-        String endpoint = preferences.getOverpassMirrorUrl();
+        String endpoint = overpassEndpoint();
         FormBody formBody = new FormBody.Builder()
                 .add("data", overpassQl)
                 .build();

@@ -25,6 +25,7 @@ import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.entity.BusEntity;
+import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
@@ -139,7 +140,6 @@ public class AddCorridorActivity extends AppCompatActivity {
                 fleet,
                 operator,
                 serviceClass,
-                null,
                 departureMinute,
                 notes);
         binding.tvAttachedBus.setVisibility(View.VISIBLE);
@@ -405,8 +405,8 @@ public class AddCorridorActivity extends AppCompatActivity {
                     database.routeDao().upsertRoute(routeEntity);
                     database.routeDao().upsertRouteStops(routeStopEntities);
                     if (busToSave != null) {
-                        busToSave.primaryRouteId = routeId;
-                        database.busDao().insert(busToSave);
+                        long newBusId = database.busDao().insert(busToSave);
+                        database.busDao().insertBusRoute(new BusRouteEntity(newBusId, routeId));
                     }
                 });
 

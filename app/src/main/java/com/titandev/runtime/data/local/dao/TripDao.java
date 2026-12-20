@@ -26,20 +26,25 @@ public interface TripDao {
     @Delete
     void delete(TripEntity trip);
 
-    @Query("SELECT * FROM trips ORDER BY startTimeMillis DESC")
+    @Query("SELECT * FROM trips ORDER BY requestedAtMillis DESC")
     LiveData<List<TripEntity>> observeAllTrips();
 
-    @Query("SELECT * FROM trips ORDER BY startTimeMillis DESC")
+    @Query("SELECT * FROM trips ORDER BY requestedAtMillis DESC")
     List<TripEntity> getAllTripsSync();
 
-    @Query("SELECT * FROM trips WHERE routeId = :routeId ORDER BY startTimeMillis DESC")
+    @Query("SELECT * FROM trips WHERE routeId = :routeId ORDER BY requestedAtMillis DESC")
     LiveData<List<TripEntity>> observeTripsByRoute(String routeId);
 
-    @Query("SELECT * FROM trips WHERE routeId = :routeId AND serviceClass = :serviceClass ORDER BY startTimeMillis DESC")
+    @Query("SELECT * FROM trips WHERE routeId = :routeId AND serviceClass = :serviceClass ORDER BY requestedAtMillis DESC")
     List<TripEntity> getTripsByRouteAndClassSync(String routeId, ServiceClass serviceClass);
 
-    @Query("SELECT * FROM trips WHERE routeId = :routeId AND endTimeMillis > startTimeMillis "
-            + "ORDER BY startTimeMillis DESC LIMIT :limit")
+    /**
+     * Completed journeys for ETA learning. Synthetic developer test data is excluded by default.
+     */
+    @Query("SELECT * FROM trips WHERE routeId = :routeId "
+            + "AND journeyStatus = 'COMPLETED' AND actualCompletionMillis IS NOT NULL "
+            + "AND isSyntheticDebugData = 0 "
+            + "ORDER BY requestedAtMillis DESC LIMIT :limit")
     List<TripEntity> getCompletedTripsByRouteSync(String routeId, int limit);
 
     @Query("SELECT t.*, r.routeName AS routeName, b.displayName AS busDisplayName, "
@@ -50,12 +55,18 @@ public interface TripDao {
             + "LEFT JOIN buses b ON b.busId = t.busId "
             + "LEFT JOIN stops so ON so.stopId = t.startStopId "
             + "LEFT JOIN stops sd ON sd.stopId = t.endStopId "
-            + "WHERE t.endTimeMillis > t.startTimeMillis "
-            + "ORDER BY t.startTimeMillis DESC")
+            + "WHERE t.journeyStatus = 'COMPLETED' AND t.actualCompletionMillis IS NOT NULL "
+            + "ORDER BY t.actualCompletionMillis DESC")
     LiveData<List<TripHistoryRow>> observeCompletedTripHistory();
 
     @Query("SELECT * FROM trips WHERE tripId = :tripId LIMIT 1")
     TripEntity getByIdSync(long tripId);
+
+    @Query("SELECT * FROM trips WHERE journeyStatus IN "
+            + "('PENDING_LOCATION_VERIFICATION', 'WAITING_AT_ORIGIN', "
+            + "'WAITING_FOR_DEPARTURE', 'ACTIVE', 'PAUSED') "
+            + "ORDER BY requestedAtMillis DESC")
+    List<TripEntity> getRecoverableTripsSync();
 
     @Query("DELETE FROM trips WHERE isSyntheticDebugData = 1")
     void deleteSyntheticDebugTrips();

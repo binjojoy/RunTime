@@ -11,6 +11,7 @@ import com.titandev.runtime.domain.HaltReason;
 
 /**
  * Room entity logging predicted vs actual reach/leave times at each stop of a trip.
+ * Initial expected predictions, map baselines, and live predictions are kept separate.
  */
 @Entity(
         tableName = "stop_time_logs",
@@ -41,9 +42,33 @@ public class StopTimeLogEntity {
     @NonNull
     public String stopId;
 
+    /**
+     * Initial expected reach for the selected service class (preserved, not overwritten by live updates).
+     */
     public long predictedReachMillis;
 
+    /**
+     * Initial expected leave for the selected service class (preserved).
+     */
     public long predictedLeaveMillis;
+
+    /**
+     * Initial raw map-baseline reach for this stop, when calculated.
+     */
+    @Nullable
+    public Long initialBaselineReachMillis;
+
+    /**
+     * Latest live predicted reach for this stop, when updated from GPS evidence.
+     */
+    @Nullable
+    public Long livePredictedReachMillis;
+
+    /**
+     * Latest live predicted leave for this stop, when updated from GPS evidence.
+     */
+    @Nullable
+    public Long livePredictedLeaveMillis;
 
     public long actualReachMillis;
 
@@ -66,6 +91,9 @@ public class StopTimeLogEntity {
             @NonNull String stopId,
             long predictedReachMillis,
             long predictedLeaveMillis,
+            @Nullable Long initialBaselineReachMillis,
+            @Nullable Long livePredictedReachMillis,
+            @Nullable Long livePredictedLeaveMillis,
             long actualReachMillis,
             long actualLeaveMillis,
             long segmentMovingSec,
@@ -77,6 +105,9 @@ public class StopTimeLogEntity {
         this.stopId = stopId;
         this.predictedReachMillis = predictedReachMillis;
         this.predictedLeaveMillis = predictedLeaveMillis;
+        this.initialBaselineReachMillis = initialBaselineReachMillis;
+        this.livePredictedReachMillis = livePredictedReachMillis;
+        this.livePredictedLeaveMillis = livePredictedLeaveMillis;
         this.actualReachMillis = actualReachMillis;
         this.actualLeaveMillis = actualLeaveMillis;
         this.segmentMovingSec = segmentMovingSec;

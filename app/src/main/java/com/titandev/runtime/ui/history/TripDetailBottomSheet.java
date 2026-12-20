@@ -167,8 +167,8 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
             binding.tvDetailRouteName.setVisibility(View.GONE);
         }
 
-        binding.tvDetailTimeRange.setText(
-                HistoryFormats.timeRange(trip.startTimeMillis, trip.endTimeMillis));
+        binding.tvDetailTimeRange.setText(HistoryFormats.timeRange(
+                trip.getDisplayStartMillis(), trip.getEffectiveEndMillis()));
 
         long movingSec = Math.max(0L, trip.totalMovingSec);
         long dwellSec = Math.max(0L, trip.totalStopDwellSec);
@@ -178,8 +178,10 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
         binding.tvDetailDwellValue.setText(HistoryFormats.duration(dwellSec));
         binding.tvDetailTrafficValue.setText(HistoryFormats.duration(trafficSec));
 
-        long tripDurationSec = trip.endTimeMillis > trip.startTimeMillis
-                ? (trip.endTimeMillis - trip.startTimeMillis) / 1000L
+        long displayStart = trip.getDisplayStartMillis();
+        long displayEnd = trip.getEffectiveEndMillis();
+        long tripDurationSec = displayEnd > displayStart
+                ? (displayEnd - displayStart) / 1000L
                 : movingSec + dwellSec + trafficSec;
         binding.tvDetailDurationHeadline.setText(HistoryFormats.duration(tripDurationSec));
         binding.tvDetailDurationValue.setText(HistoryFormats.duration(tripDurationSec));

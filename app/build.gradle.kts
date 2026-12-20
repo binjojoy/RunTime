@@ -2,6 +2,9 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+val localOsmBaseUrl = providers.gradleProperty("runtimeLocalOsmBaseUrl").orElse("").get()
+val localOsmBaseUrlLiteral = "\"${localOsmBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
 android {
     namespace = "com.titandev.runtime"
     compileSdk {
@@ -25,7 +28,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Optional local mock OSM endpoint override for testing; empty in normal builds.
+            buildConfigField("String", "LOCAL_OSM_BASE_URL", localOsmBaseUrlLiteral)
+        }
         release {
+            buildConfigField("String", "LOCAL_OSM_BASE_URL", "\"\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**")

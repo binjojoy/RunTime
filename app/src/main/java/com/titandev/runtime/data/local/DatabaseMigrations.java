@@ -1,0 +1,335 @@
+package com.titandev.runtime.data.local;
+
+import androidx.annotation.NonNull;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
+
+/**
+ * Non-destructive Room migrations preserving existing local routes, buses, stops and trips.
+ */
+public final class DatabaseMigrations {
+
+    private static final String TMP_BUSES = "_mig_v2_buses";
+    private static final String TMP_BUS_ROUTES = "_mig_v2_bus_routes";
+    private static final String TMP_TRIPS = "_mig_v2_trips";
+    private static final String TMP_STOP_LOGS = "_mig_v2_stop_time_logs";
+
+    private DatabaseMigrations() {
+    }
+
+    /**
+     * Version 1 -> 2:
+     * - Adds explicit journey lifecycle status and separated actual/inferred timestamps to trips.
+     * - Adds preserved baseline/expected/live prediction fields to trips and stop logs.
+     * - Decouples buses from a single primary route via the bus_routes join table, migrating
+     *   existing primaryRouteId associations.
+     * - Adds sampled trip telemetry storage.
+     *
+     * <p>All rows from the affected legacy tables are first copied into unconstrained
+     * staging tables. The legacy tables are then rebuilt so no ON DELETE CASCADE or SET NULL
+     * action triggered by dropping a parent table can erase legacy rows or bus links.</p>
+     */
+    public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            stageLegacyData(db);
+            dropLegacyTables(db);
+            createCurrentTables(db);
+            restoreStagedData(db);
+            dropStagingTables(db);
+        }
+    };
+
+    private static void stageLegacyData(@NonNull SupportSQLiteDatabase db) {
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUSES + "`");
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUS_ROUTES + "`");
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_TRIPS + "`");
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_STOP_LOGS + "`");
+
+        db.execSQL("CREATE TABLE `" + TMP_BUSES + "` ("
+                + "`busId` INTEGER NOT NULL, "
+                + "`displayName` TEXT NOT NULL, "
+                + "`fleetOrRegNumber` TEXT, "
+                + "`operator` TEXT NOT NULL, "
+                + "`serviceClass` TEXT NOT NULL, "
+                + "`usualDepartureMinuteOfDay` INTEGER, "
+                + "`notes` TEXT)");
+        db.execSQL("INSERT INTO `" + TMP_BUSES + "` ("
+                + "`busId`, `displayName`, `fleetOrRegNumber`, `operator`, `serviceClass`, "
+                + "`usualDepartureMinuteOfDay`, `notes`) "
+                + "SELECT `busId`, `displayName`, `fleetOrRegNumber`, `operator`, `serviceClass`, "
+                + "`usualDepartureMinuteOfDay`, `notes` FROM `buses`");
+
+        db.execSQL("CREATE TABLE `" + TMP_BUS_ROUTES + "` ("
+                + "`busId` INTEGER NOT NULL, "
+                + "`routeId` TEXT NOT NULL)");
+        db.execSQL("INSERT INTO `" + TMP_BUS_ROUTES + "` (`busId`, `routeId`) "
+                + "SELECT DISTINCT `busId`, `primaryRouteId` FROM `buses` "
+                + "WHERE `primaryRouteId` IS NOT NULL");
+
+        db.execSQL("CREATE TABLE `" + TMP_TRIPS + "` ("
+                + "`tripId` INTEGER NOT NULL, "
+                + "`routeId` TEXT NOT NULL, "
+                + "`busId` INTEGER, "
+                + "`operator` TEXT NOT NULL, "
+                + "`serviceClass` TEXT NOT NULL, "
+                + "`startStopId` TEXT NOT NULL, "
+                + "`endStopId` TEXT NOT NULL, "
+                + "`routeOriginStopId` TEXT, "
+                + "`boardingStopId` TEXT, "
+                + "`journeyStatus` TEXT NOT NULL, "
+                + "`requestedAtMillis` INTEGER NOT NULL, "
+                + "`boardingStandReachedMillis` INTEGER, "
+                + "`actualBoardingMillis` INTEGER, "
+                + "`observedOriginDepartureMillis` INTEGER, "
+                + "`inferredOriginDepartureMillis` INTEGER, "
+                + "`actualCompletionMillis` INTEGER, "
+                + "`initialBaselineArrivalMillis` INTEGER, "
+                + "`initialExpectedArrivalMillis` INTEGER, "
+                + "`livePredictedArrivalMillis` INTEGER, "
+                + "`actualArrivalMillis` INTEGER, "
+                + "`arrivalDeviationMinutes` INTEGER, "
+                + "`predictionSource` TEXT NOT NULL, "
+                + "`predictionConfidence` REAL NOT NULL, "
+                + "`dayOfWeek` INTEGER NOT NULL, "
+                + "`totalMovingSec` INTEGER NOT NULL, "
+                + "`totalStopDwellSec` INTEGER NOT NULL, "
+                + "`totalTrafficDelaySec` INTEGER NOT NULL, "
+                + "`avgSpeedKmh` REAL NOT NULL, "
+                + "`topSpeedKmh` REAL NOT NULL, "
+                + "`mapBaselineDurationSec` INTEGER NOT NULL, "
+                + "`isManualEntry` INTEGER NOT NULL, "
+                + "`isSyntheticDebugData` INTEGER NOT NULL)");
+        db.execSQL("INSERT INTO `" + TMP_TRIPS + "` ("
+                + "`tripId`, `routeId`, `busId`, `operator`, `serviceClass`, "
+                + "`startStopId`, `endStopId`, `routeOriginStopId`, `boardingStopId`, "
+                + "`journeyStatus`, `requestedAtMillis`, `boardingStandReachedMillis`, "
+                + "`actualBoardingMillis`, `observedOriginDepartureMillis`, "
+                + "`inferredOriginDepartureMillis`, `actualCompletionMillis`, "
+                + "`initialBaselineArrivalMillis`, `initialExpectedArrivalMillis`, "
+                + "`livePredictedArrivalMillis`, `actualArrivalMillis`, "
+                + "`arrivalDeviationMinutes`, `predictionSource`, `predictionConfidence`, "
+                + "`dayOfWeek`, `totalMovingSec`, `totalStopDwellSec`, `totalTrafficDelaySec`, "
+                + "`avgSpeedKmh`, `topSpeedKmh`, `mapBaselineDurationSec`, "
+                + "`isManualEntry`, `isSyntheticDebugData`) "
+                + "SELECT `tripId`, `routeId`, `busId`, `operator`, `serviceClass`, "
+                + "`startStopId`, `endStopId`, `startStopId`, NULL, "
+                + "CASE WHEN `endTimeMillis` > `startTimeMillis` THEN 'COMPLETED' "
+                + "ELSE 'INTERRUPTED' END, "
+                + "`startTimeMillis`, NULL, NULL, NULL, NULL, "
+                + "CASE WHEN `endTimeMillis` > `startTimeMillis` THEN `endTimeMillis` "
+                + "ELSE NULL END, "
+                + "NULL, NULL, NULL, "
+                + "CASE WHEN `endTimeMillis` > `startTimeMillis` THEN `endTimeMillis` "
+                + "ELSE NULL END, "
+                + "NULL, 'UNAVAILABLE', 0.0, "
+                + "`dayOfWeek`, `totalMovingSec`, `totalStopDwellSec`, `totalTrafficDelaySec`, "
+                + "`avgSpeedKmh`, `topSpeedKmh`, `mapBaselineDurationSec`, "
+                + "`isManualEntry`, `isSyntheticDebugData` FROM `trips`");
+
+        db.execSQL("CREATE TABLE `" + TMP_STOP_LOGS + "` ("
+                + "`logId` INTEGER NOT NULL, "
+                + "`tripId` INTEGER NOT NULL, "
+                + "`stopId` TEXT NOT NULL, "
+                + "`predictedReachMillis` INTEGER NOT NULL, "
+                + "`predictedLeaveMillis` INTEGER NOT NULL, "
+                + "`initialBaselineReachMillis` INTEGER, "
+                + "`livePredictedReachMillis` INTEGER, "
+                + "`livePredictedLeaveMillis` INTEGER, "
+                + "`actualReachMillis` INTEGER NOT NULL, "
+                + "`actualLeaveMillis` INTEGER NOT NULL, "
+                + "`segmentMovingSec` INTEGER NOT NULL, "
+                + "`segmentTrafficDelaySec` INTEGER NOT NULL, "
+                + "`haltReason` TEXT NOT NULL, "
+                + "`observedCellId` TEXT, "
+                + "`isManuallyEdited` INTEGER NOT NULL)");
+        db.execSQL("INSERT INTO `" + TMP_STOP_LOGS + "` ("
+                + "`logId`, `tripId`, `stopId`, `predictedReachMillis`, "
+                + "`predictedLeaveMillis`, `initialBaselineReachMillis`, "
+                + "`livePredictedReachMillis`, `livePredictedLeaveMillis`, "
+                + "`actualReachMillis`, `actualLeaveMillis`, `segmentMovingSec`, "
+                + "`segmentTrafficDelaySec`, `haltReason`, `observedCellId`, "
+                + "`isManuallyEdited`) "
+                + "SELECT `logId`, `tripId`, `stopId`, `predictedReachMillis`, "
+                + "`predictedLeaveMillis`, NULL, NULL, NULL, "
+                + "`actualReachMillis`, `actualLeaveMillis`, `segmentMovingSec`, "
+                + "`segmentTrafficDelaySec`, `haltReason`, `observedCellId`, "
+                + "`isManuallyEdited` FROM `stop_time_logs`");
+    }
+
+    private static void dropLegacyTables(@NonNull SupportSQLiteDatabase db) {
+        db.execSQL("DROP TABLE IF EXISTS `stop_time_logs`");
+        db.execSQL("DROP TABLE IF EXISTS `trips`");
+        db.execSQL("DROP TABLE IF EXISTS `buses`");
+    }
+
+    private static void createCurrentTables(@NonNull SupportSQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `buses` ("
+                + "`busId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                + "`displayName` TEXT NOT NULL, "
+                + "`fleetOrRegNumber` TEXT, "
+                + "`operator` TEXT NOT NULL, "
+                + "`serviceClass` TEXT NOT NULL, "
+                + "`usualDepartureMinuteOfDay` INTEGER, "
+                + "`notes` TEXT)");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS `bus_routes` ("
+                + "`busId` INTEGER NOT NULL, "
+                + "`routeId` TEXT NOT NULL, "
+                + "PRIMARY KEY(`busId`, `routeId`), "
+                + "FOREIGN KEY(`busId`) REFERENCES `buses`(`busId`) "
+                + "ON UPDATE NO ACTION ON DELETE CASCADE , "
+                + "FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) "
+                + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_bus_routes_busId` "
+                + "ON `bus_routes` (`busId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_bus_routes_routeId` "
+                + "ON `bus_routes` (`routeId`)");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS `trips` ("
+                + "`tripId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                + "`routeId` TEXT NOT NULL, "
+                + "`busId` INTEGER, "
+                + "`operator` TEXT NOT NULL, "
+                + "`serviceClass` TEXT NOT NULL, "
+                + "`startStopId` TEXT NOT NULL, "
+                + "`endStopId` TEXT NOT NULL, "
+                + "`routeOriginStopId` TEXT, "
+                + "`boardingStopId` TEXT, "
+                + "`journeyStatus` TEXT NOT NULL, "
+                + "`requestedAtMillis` INTEGER NOT NULL, "
+                + "`boardingStandReachedMillis` INTEGER, "
+                + "`actualBoardingMillis` INTEGER, "
+                + "`observedOriginDepartureMillis` INTEGER, "
+                + "`inferredOriginDepartureMillis` INTEGER, "
+                + "`actualCompletionMillis` INTEGER, "
+                + "`initialBaselineArrivalMillis` INTEGER, "
+                + "`initialExpectedArrivalMillis` INTEGER, "
+                + "`livePredictedArrivalMillis` INTEGER, "
+                + "`actualArrivalMillis` INTEGER, "
+                + "`arrivalDeviationMinutes` INTEGER, "
+                + "`predictionSource` TEXT NOT NULL, "
+                + "`predictionConfidence` REAL NOT NULL, "
+                + "`dayOfWeek` INTEGER NOT NULL, "
+                + "`totalMovingSec` INTEGER NOT NULL, "
+                + "`totalStopDwellSec` INTEGER NOT NULL, "
+                + "`totalTrafficDelaySec` INTEGER NOT NULL, "
+                + "`avgSpeedKmh` REAL NOT NULL, "
+                + "`topSpeedKmh` REAL NOT NULL, "
+                + "`mapBaselineDurationSec` INTEGER NOT NULL, "
+                + "`isManualEntry` INTEGER NOT NULL, "
+                + "`isSyntheticDebugData` INTEGER NOT NULL, "
+                + "FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) "
+                + "ON UPDATE NO ACTION ON DELETE CASCADE , "
+                + "FOREIGN KEY(`busId`) REFERENCES `buses`(`busId`) "
+                + "ON UPDATE NO ACTION ON DELETE SET NULL , "
+                + "FOREIGN KEY(`startStopId`) REFERENCES `stops`(`stopId`) "
+                + "ON UPDATE NO ACTION ON DELETE RESTRICT , "
+                + "FOREIGN KEY(`endStopId`) REFERENCES `stops`(`stopId`) "
+                + "ON UPDATE NO ACTION ON DELETE RESTRICT )");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_routeId` ON `trips` (`routeId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_busId` ON `trips` (`busId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_startStopId` "
+                + "ON `trips` (`startStopId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_endStopId` "
+                + "ON `trips` (`endStopId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_journeyStatus` "
+                + "ON `trips` (`journeyStatus`)");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS `stop_time_logs` ("
+                + "`logId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                + "`tripId` INTEGER NOT NULL, "
+                + "`stopId` TEXT NOT NULL, "
+                + "`predictedReachMillis` INTEGER NOT NULL, "
+                + "`predictedLeaveMillis` INTEGER NOT NULL, "
+                + "`initialBaselineReachMillis` INTEGER, "
+                + "`livePredictedReachMillis` INTEGER, "
+                + "`livePredictedLeaveMillis` INTEGER, "
+                + "`actualReachMillis` INTEGER NOT NULL, "
+                + "`actualLeaveMillis` INTEGER NOT NULL, "
+                + "`segmentMovingSec` INTEGER NOT NULL, "
+                + "`segmentTrafficDelaySec` INTEGER NOT NULL, "
+                + "`haltReason` TEXT NOT NULL, "
+                + "`observedCellId` TEXT, "
+                + "`isManuallyEdited` INTEGER NOT NULL, "
+                + "FOREIGN KEY(`tripId`) REFERENCES `trips`(`tripId`) "
+                + "ON UPDATE NO ACTION ON DELETE CASCADE , "
+                + "FOREIGN KEY(`stopId`) REFERENCES `stops`(`stopId`) "
+                + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_stop_time_logs_tripId` "
+                + "ON `stop_time_logs` (`tripId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_stop_time_logs_stopId` "
+                + "ON `stop_time_logs` (`stopId`)");
+
+        db.execSQL("CREATE TABLE IF NOT EXISTS `trip_telemetry_samples` ("
+                + "`sampleId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                + "`tripId` INTEGER NOT NULL, "
+                + "`timestampMillis` INTEGER NOT NULL, "
+                + "`distanceAlongRouteKm` REAL NOT NULL, "
+                + "`routeProgressFraction` REAL NOT NULL, "
+                + "`speedKmh` REAL NOT NULL, "
+                + "`locationAccuracyMeters` REAL, "
+                + "`bearingDegrees` REAL, "
+                + "`nearestStopId` TEXT, "
+                + "`routeSegmentIndex` INTEGER NOT NULL, "
+                + "FOREIGN KEY(`tripId`) REFERENCES `trips`(`tripId`) "
+                + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trip_telemetry_samples_tripId` "
+                + "ON `trip_telemetry_samples` (`tripId`)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_trip_telemetry_samples_timestampMillis` "
+                + "ON `trip_telemetry_samples` (`timestampMillis`)");
+    }
+
+    private static void restoreStagedData(@NonNull SupportSQLiteDatabase db) {
+        db.execSQL("INSERT INTO `buses` ("
+                + "`busId`, `displayName`, `fleetOrRegNumber`, `operator`, `serviceClass`, "
+                + "`usualDepartureMinuteOfDay`, `notes`) "
+                + "SELECT `busId`, `displayName`, `fleetOrRegNumber`, `operator`, `serviceClass`, "
+                + "`usualDepartureMinuteOfDay`, `notes` FROM `" + TMP_BUSES + "`");
+        db.execSQL("INSERT INTO `bus_routes` (`busId`, `routeId`) "
+                + "SELECT `busId`, `routeId` FROM `" + TMP_BUS_ROUTES + "`");
+        db.execSQL("INSERT INTO `trips` ("
+                + "`tripId`, `routeId`, `busId`, `operator`, `serviceClass`, "
+                + "`startStopId`, `endStopId`, `routeOriginStopId`, `boardingStopId`, "
+                + "`journeyStatus`, `requestedAtMillis`, `boardingStandReachedMillis`, "
+                + "`actualBoardingMillis`, `observedOriginDepartureMillis`, "
+                + "`inferredOriginDepartureMillis`, `actualCompletionMillis`, "
+                + "`initialBaselineArrivalMillis`, `initialExpectedArrivalMillis`, "
+                + "`livePredictedArrivalMillis`, `actualArrivalMillis`, "
+                + "`arrivalDeviationMinutes`, `predictionSource`, `predictionConfidence`, "
+                + "`dayOfWeek`, `totalMovingSec`, `totalStopDwellSec`, `totalTrafficDelaySec`, "
+                + "`avgSpeedKmh`, `topSpeedKmh`, `mapBaselineDurationSec`, "
+                + "`isManualEntry`, `isSyntheticDebugData`) "
+                + "SELECT `tripId`, `routeId`, `busId`, `operator`, `serviceClass`, "
+                + "`startStopId`, `endStopId`, `routeOriginStopId`, `boardingStopId`, "
+                + "`journeyStatus`, `requestedAtMillis`, `boardingStandReachedMillis`, "
+                + "`actualBoardingMillis`, `observedOriginDepartureMillis`, "
+                + "`inferredOriginDepartureMillis`, `actualCompletionMillis`, "
+                + "`initialBaselineArrivalMillis`, `initialExpectedArrivalMillis`, "
+                + "`livePredictedArrivalMillis`, `actualArrivalMillis`, "
+                + "`arrivalDeviationMinutes`, `predictionSource`, `predictionConfidence`, "
+                + "`dayOfWeek`, `totalMovingSec`, `totalStopDwellSec`, `totalTrafficDelaySec`, "
+                + "`avgSpeedKmh`, `topSpeedKmh`, `mapBaselineDurationSec`, "
+                + "`isManualEntry`, `isSyntheticDebugData` FROM `" + TMP_TRIPS + "`");
+        db.execSQL("INSERT INTO `stop_time_logs` ("
+                + "`logId`, `tripId`, `stopId`, `predictedReachMillis`, "
+                + "`predictedLeaveMillis`, `initialBaselineReachMillis`, "
+                + "`livePredictedReachMillis`, `livePredictedLeaveMillis`, "
+                + "`actualReachMillis`, `actualLeaveMillis`, `segmentMovingSec`, "
+                + "`segmentTrafficDelaySec`, `haltReason`, `observedCellId`, "
+                + "`isManuallyEdited`) "
+                + "SELECT `logId`, `tripId`, `stopId`, `predictedReachMillis`, "
+                + "`predictedLeaveMillis`, `initialBaselineReachMillis`, "
+                + "`livePredictedReachMillis`, `livePredictedLeaveMillis`, "
+                + "`actualReachMillis`, `actualLeaveMillis`, `segmentMovingSec`, "
+                + "`segmentTrafficDelaySec`, `haltReason`, `observedCellId`, "
+                + "`isManuallyEdited` FROM `" + TMP_STOP_LOGS + "`");
+    }
+
+    private static void dropStagingTables(@NonNull SupportSQLiteDatabase db) {
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_STOP_LOGS + "`");
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_TRIPS + "`");
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUS_ROUTES + "`");
+        db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUSES + "`");
+    }
+}

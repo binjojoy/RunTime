@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.TripState;
 
 /**
@@ -39,6 +40,8 @@ public final class TrackingSessionStore {
         public final double topSpeedKmh;
         public final double distanceKm;
         public final long tripId;
+        @NonNull
+        public final JourneyStatus journeyStatus;
         public final boolean finalized;
         public final long timestampMillis;
 
@@ -60,6 +63,7 @@ public final class TrackingSessionStore {
                 double topSpeedKmh,
                 double distanceKm,
                 long tripId,
+                @NonNull JourneyStatus journeyStatus,
                 boolean finalized,
                 long timestampMillis) {
             this.routeId = routeId;
@@ -79,6 +83,7 @@ public final class TrackingSessionStore {
             this.topSpeedKmh = topSpeedKmh;
             this.distanceKm = distanceKm;
             this.tripId = tripId;
+            this.journeyStatus = journeyStatus;
             this.finalized = finalized;
             this.timestampMillis = timestampMillis;
         }

@@ -225,4 +225,8 @@
     <string name="notification_tracking_action_pause">Pause</string>
     <string name="notification_tracking_action_resume">Resume</string>
     <string name="notification_tracking_action_stop">Stop</string>
+    <string name="recovery_pending_title">Unfinished journey found</string>
+    <string name="recovery_pending_message">A trip was left in progress and was not marked completed. Keep it as interrupted to preserve its recorded data, or discard it.</string>
+    <string name="recovery_keep_interrupted">Keep as interrupted</string>
+    <string name="recovery_discard">Discard</string>
 </resources>

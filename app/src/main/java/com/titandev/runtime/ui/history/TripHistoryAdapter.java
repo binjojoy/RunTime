@@ -46,7 +46,7 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
                                                   @NonNull TripHistoryRow newItem) {
                     TripEntity a = oldItem.trip;
                     TripEntity b = newItem.trip;
-                    return a.endTimeMillis == b.endTimeMillis
+                    return a.getEffectiveEndMillis() == b.getEffectiveEndMillis()
                             && a.totalMovingSec == b.totalMovingSec
                             && a.totalStopDwellSec == b.totalStopDwellSec
                             && a.totalTrafficDelaySec == b.totalTrafficDelaySec
@@ -108,7 +108,7 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
             }
 
             binding.tvTripDate.setText(HistoryFormats.timeRange(
-                    trip.startTimeMillis, trip.endTimeMillis));
+                    trip.getDisplayStartMillis(), trip.getEffectiveEndMillis()));
 
             binding.tvTripService.setText(binding.getRoot().getContext().getString(
                     R.string.history_service_format,

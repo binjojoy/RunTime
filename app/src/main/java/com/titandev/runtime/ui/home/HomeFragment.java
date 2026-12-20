@@ -18,8 +18,10 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.entity.BusEntity;
+import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
@@ -43,6 +45,8 @@ public class HomeFragment extends Fragment {
     private List<RouteEntity> allRoutes = Collections.emptyList();
     private Map<String, StopEntity> stopMap = Collections.emptyMap();
     private Map<String, String> busLabelsByRoute = Collections.emptyMap();
+    private Map<Long, BusEntity> busesById = Collections.emptyMap();
+    private Map<Long, List<String>> routeIdsByBus = Collections.emptyMap();
     private String fromFilter = "";
     private String toFilter = "";
     @Nullable
@@ -123,24 +127,34 @@ public class HomeFragment extends Fragment {
             renderRoutes();
         });
         db.busDao().observeAllBuses().observe(getViewLifecycleOwner(), buses -> {
-            Map<String, String> labels = new HashMap<>();
+            Map<Long, BusEntity> byId = new HashMap<>();
             if (buses != null) {
                 for (BusEntity bus : buses) {
-                    if (bus.primaryRouteId == null || bus.displayName == null
-                            || bus.displayName.trim().isEmpty()) {
-                        continue;
-                    }
-                    String name = bus.displayName.trim();
-                    String existing = labels.get(bus.primaryRouteId);
-                    if (existing == null) {
-                        labels.put(bus.primaryRouteId, name);
-                    } else if (!existing.contains(name)) {
-                        labels.put(bus.primaryRouteId, existing + ", " + name);
+                    if (bus != null) {
+                        byId.put(bus.busId, bus);
                     }
                 }
             }
-            busLabelsByRoute = labels;
-            renderRoutes();
+            busesById = byId;
+            rebuildBusLabels();
+        });
+        db.busDao().observeAllBusRoutes().observe(getViewLifecycleOwner(), links -> {
+            Map<Long, List<String>> byBus = new HashMap<>();
+            if (links != null) {
+                for (BusRouteEntity link : links) {
+                    if (link == null) {
+                        continue;
+                    }
+                    List<String> routeIds = byBus.get(link.busId);
+                    if (routeIds == null) {
+                        routeIds = new ArrayList<>();
+                        byBus.put(link.busId, routeIds);
+                    }
+                    routeIds.add(link.routeId);
+                }
+            }
+            routeIdsByBus = byBus;
+            rebuildBusLabels();
         });
         db.tripDao().observeCompletedTripHistory().observe(getViewLifecycleOwner(), rows -> {
             TripHistoryRow latest = null;
@@ -150,7 +164,7 @@ public class HomeFragment extends Fragment {
                         continue;
                     }
                     if (latest == null
-                            || row.trip.startTimeMillis > latest.trip.startTimeMillis) {
+                            || historySortTime(row.trip) > historySortTime(latest.trip)) {
                         latest = row;
                     }
                 }
@@ -158,6 +172,39 @@ public class HomeFragment extends Fragment {
             recentRow = latest;
             renderRecentJourney();
         });
+    }
+
+    private void rebuildBusLabels() {
+        Map<String, String> labels = new HashMap<>();
+        for (Map.Entry<Long, List<String>> entry : routeIdsByBus.entrySet()) {
+            BusEntity bus = busesById.get(entry.getKey());
+            if (bus == null || bus.displayName == null || bus.displayName.trim().isEmpty()) {
+                continue;
+            }
+            String name = bus.displayName.trim();
+            List<String> routeIds = entry.getValue();
+            if (routeIds == null) {
+                continue;
+            }
+            for (String routeId : routeIds) {
+                if (routeId == null) {
+                    continue;
+                }
+                String existing = labels.get(routeId);
+                if (existing == null) {
+                    labels.put(routeId, name);
+                } else if (!existing.contains(name)) {
+                    labels.put(routeId, existing + ", " + name);
+                }
+            }
+        }
+        busLabelsByRoute = labels;
+        renderRoutes();
+    }
+
+    private static long historySortTime(@NonNull TripEntity trip) {
+        long completion = trip.getCompletionTimeMillis();
+        return completion > 0L ? completion : trip.getDisplayStartMillis();
     }
 
     private void renderRecentJourney() {
@@ -172,8 +219,8 @@ public class HomeFragment extends Fragment {
         binding.recentSection.setVisibility(View.VISIBLE);
         binding.tvHomeRecentCorridor.setText(buildCorridorLabel(recentRow));
 
-        long start = recentRow.trip.startTimeMillis;
-        long end = recentRow.trip.endTimeMillis;
+        long start = recentRow.trip.getDisplayStartMillis();
+        long end = recentRow.trip.getEffectiveEndMillis();
         long summedSec = Math.max(0L, recentRow.trip.totalMovingSec)
                 + Math.max(0L, recentRow.trip.totalStopDwellSec)
                 + Math.max(0L, recentRow.trip.totalTrafficDelaySec);
