@@ -1,0 +1,71 @@
+{
+  "cache_key": "{\"anchors\":[[\"manual/cherai_np_via_municipal/dispensary\",10.15451,76.18841],[\"manual/cherai_np_via_municipal/smhss\",10.15096,76.18994],[\"manual/cherai_np_via_municipal/bakery\",10.1483,76.19019],[\"manual/cherai_np_via_municipal/karuthala\",10.14487,76.19147],[\"manual/cherai_np_via_municipal/cheraibeachjunction\",10.14326,76.19205],[\"manual/cherai_np_via_municipal/devaswamnada\",10.1393,76.19481],[\"manual/cherai_np_via_municipal/palli\",10.139602,76.199147],[\"manual/cherai_np_via_municipal/cheraibridge\",10.14095,76.20337],[\"manual/cherai_np_via_municipal/perumpadannabridge\",10.14316,76.21233],[\"manual/cherai_np_via_municipal/perumpadanna\",10.14346,76.21679],[\"manual/cherai_np_via_municipal/prabhus\",10.1441,76.22056],[\"manual/cherai_np_via_municipal/kmkjunction\",10.1439,76.22785],[\"manual/cherai_np_via_municipal/municipaljunction\",10.148566,76.226296],[\"manual/cherai_np_via_municipal/namborichanteaal\",10.148516,76.227975],[\"manual/cherai_np_via_municipal/northparavurprivatebusstand\",10.14528,76.23223]],\"route_id\":\"cherai_np_via_municipal\",\"stops\":[[\"Dispensary\",true],[\"SMHSS\",false],[\"Bakery\",false],[\"Karuthala\",true],[\"Cherai Beach Junction\",false],[\"Devaswam Nada\",true],[\"Palli\",false],[\"Cherai Bridge\",false],[\"Perumpadanna Bridge\",false],[\"Perumpadanna\",true],[\"Prabhus\",false],[\"KMK Junction\",true],[\"Municipal Junction\",true],[\"Namborichante aal\",true],[\"North Paravur Private Bus Stand\",true]]}",
+  "routeId": "cherai_np_via_municipal",
+  "anchors": [
+    [
+      10.15451,
+      76.18841
+    ],
+    [
+      10.15096,
+      76.18994
+    ],
+    [
+      10.1483,
+      76.19019
+    ],
+    [
+      10.14487,
+      76.19147
+    ],
+    [
+      10.14326,
+      76.19205
+    ],
+    [
+      10.1393,
+      76.19481
+    ],
+    [
+      10.139602,
+      76.199147
+    ],
+    [
+      10.14095,
+      76.20337
+    ],
+    [
+      10.14316,
+      76.21233
+    ],
+    [
+      10.14346,
+      76.21679
+    ],
+    [
+      10.1441,
+      76.22056
+    ],
+    [
+      10.1439,
+      76.22785
+    ],
+    [
+      10.148566,
+      76.226296
+    ],
+    [
+      10.148516,
+      76.227975
+    ],
+    [
+      10.14528,
+      76.23223
+    ]
+  ],
+  "polyline": "_h~|@qo_pMd@Y`@a@NOVWTQd@Wt@]p@Sv@U~Be@vAWPCzAa@ZKCIOo@g@wDNClAW`@KD\\PtAHZ^vAh@IhB]PEVEVETAH?D@HFPNXPZBf@AVE`@GFAv@ONGl@On@Q^Mb@M`A[FCj@S\\Mx@Sh@Or@UvAa@REHCDA^IpA[p@Q^MxAa@JCDCLEFEFI@K@S?_C@KBIDGDEFCPEf@O`@KFA|@UfB_@d@KbAQ|@Q|@QbASj@GZE`AMBAt@O?m@Iq@E[YyB]wBYwBUyACIAK]wAAQ?O@MBMBOL]`@oAVuAH_@Hg@@Q@U?Q?g@?_@?UAo@Gs@Kg@Ma@c@u@iBiCWc@Wa@Ys@IS[sBESEUoCcPqEsXeA_GWcBES]iBWq@Y}CGcAEq@Gy@Cs@E_AAg@IaEASp@Q^MTIxB{@`A[q@{B}@mBe@aA~BiBVI?Q]m@QEQKG?MOU@]LMT]Ja@Pe@T]ZYPSHC{@IaDEs@AOM{BIqAAYIiAEcD?CCg@Aa@Ay@Ay@E}AKmCAu@?ECy@?wA?CIaEEe@tBwAn@e@tAy@DAl@dBm@eBE@uAx@QL]VuBvACBGFIFk@\\a@XSLQJwBtAa@Vk@^kBrAgBnAs@h@_@XsAp@[NQHCw@Eg@?IAQ?e@AeE?_AAs@A]AwA?k@Ag@AOAIE{@Eo@Ce@XAp@CvBE`@?Z?XE^Ib@Ir@MpA[VG|@_@ZIZIbAQjAG??EwCA{ADuAA_@Ow@OuAIsAy@@",
+  "distanceMeters": 8578.8,
+  "durationSeconds": 714.0,
+  "cachedAtUnixMillis": 1797783925911,
+  "attribution": "© OpenStreetMap contributors"
+}

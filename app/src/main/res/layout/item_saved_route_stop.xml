@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/rt_touch_target_min"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/rt_space_sm"
+    android:paddingVertical="@dimen/rt_space_xs">
+
+    <TextView
+        android:id="@+id/tvStopNumber"
+        android:layout_width="32dp"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/ibm_plex_sans_regular"
+        android:gravity="center"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvStopName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans_regular"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvStopResolution"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans_regular"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

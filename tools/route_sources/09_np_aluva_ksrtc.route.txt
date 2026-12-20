@@ -1,0 +1,4 @@
+route_id: np_aluva_ksrtc
+name: North Paravur KSRTC Bus Stand → Aluva KSRTC Stand
+reverse_of: aluva_np_ksrtc
+bus_note: Not stated by user

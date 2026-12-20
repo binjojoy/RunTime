@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
@@ -22,8 +23,19 @@ import com.titandev.runtime.ui.history.HistoryFormats;
  */
 public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineStopItem, TimelineStopAdapter.ViewHolder> {
 
+    public interface OnMainStopClickListener {
+        void onMainStopClicked(int sequenceOrder);
+    }
+
+    @Nullable
+    private OnMainStopClickListener onMainStopClickListener;
+
     public TimelineStopAdapter() {
         super(DIFF_CALLBACK);
+    }
+
+    public void setOnMainStopClickListener(@Nullable OnMainStopClickListener listener) {
+        onMainStopClickListener = listener;
     }
 
     private static final DiffUtil.ItemCallback<TimelineViewModel.TimelineStopItem> DIFF_CALLBACK =
@@ -44,7 +56,9 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                             && oldItem.prediction.baselineReachMillis == newItem.prediction.baselineReachMillis
                             && oldItem.prediction.baselineLeaveMillis == newItem.prediction.baselineLeaveMillis
                             && oldItem.prediction.avgReachMillis == newItem.prediction.avgReachMillis
-                            && oldItem.prediction.avgLeaveMillis == newItem.prediction.avgLeaveMillis;
+                            && oldItem.prediction.avgLeaveMillis == newItem.prediction.avgLeaveMillis
+                            && oldItem.stop.hasCoordinates == newItem.stop.hasCoordinates
+                            && oldItem.stop.coordinateStatus.equals(newItem.stop.coordinateStatus);
                 }
             };
 
@@ -58,7 +72,8 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        holder.bind(getItem(position), position == 0, position == getItemCount() - 1);
+        holder.bind(getItem(position), position == 0, position == getItemCount() - 1,
+                onMainStopClickListener);
     }
 
     static final class ViewHolder extends RecyclerView.ViewHolder {
@@ -70,7 +85,11 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
             this.binding = binding;
         }
 
-        void bind(TimelineViewModel.TimelineStopItem item, boolean isFirst, boolean isLast) {
+        void bind(
+                TimelineViewModel.TimelineStopItem item,
+                boolean isFirst,
+                boolean isLast,
+                @Nullable OnMainStopClickListener clickListener) {
             Context ctx = binding.getRoot().getContext();
 
             binding.viewTrackTop.setVisibility(isFirst ? View.INVISIBLE : View.VISIBLE);
@@ -87,6 +106,12 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
             binding.viewNodeDot.setBackgroundResource(dotRes);
 
             binding.tvStopName.setText(item.stop.stopName);
+            bindCoordinateStatus(item.stop.hasCoordinates, item.stop.coordinateStatus);
+            boolean isMainStop = TimelineStopVisibility.isMainStop(item);
+            binding.getRoot().setClickable(isMainStop && clickListener != null);
+            binding.getRoot().setOnClickListener(isMainStop && clickListener != null
+                    ? view -> clickListener.onMainStopClicked(item.routeStop.sequenceOrder)
+                    : null);
 
             boolean showCode = item.stop.stopType != StopType.PASSING_STOP
                     && item.stop.stopCode != null
@@ -129,6 +154,28 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                         ContextCompat.getColor(ctx, R.color.rt_on_error));
             } else {
                 binding.tvHaltTag.setVisibility(View.GONE);
+            }
+        }
+
+        private void bindCoordinateStatus(boolean hasCoordinates, String coordinateStatus) {
+            int labelRes = 0;
+            if (!hasCoordinates) {
+                labelRes = R.string.corridor_stop_location_unmapped;
+            } else if ("location_conflict".equals(coordinateStatus)
+                    || "route_geometry_conflict".equals(coordinateStatus)) {
+                labelRes = R.string.saved_route_stop_confirmation_needed;
+            } else if ("candidate_match".equals(coordinateStatus)
+                    || "multiple_platform_candidate".equals(coordinateStatus)) {
+                labelRes = R.string.corridor_stop_location_candidate;
+            } else if ("gtfs_map_anchor".equals(coordinateStatus)
+                    || coordinateStatus.startsWith("approximate_")) {
+                labelRes = R.string.corridor_stop_location_approximate;
+            }
+            if (labelRes == 0) {
+                binding.tvLocationStatus.setVisibility(View.GONE);
+            } else {
+                binding.tvLocationStatus.setVisibility(View.VISIBLE);
+                binding.tvLocationStatus.setText(labelRes);
             }
         }
     }

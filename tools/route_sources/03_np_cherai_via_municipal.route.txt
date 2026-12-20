@@ -1,0 +1,4 @@
+route_id: np_cherai_via_municipal
+name: North Paravur Private Bus Stand → Cherai Dispensary (via Municipal Junction)
+reverse_of: cherai_np_via_municipal
+bus_note: Private ordinary

@@ -60,6 +60,10 @@ public final class OsmMapProvider implements MapProvider {
     private static final int MAX_SEARCH_CACHE_ENTRIES = 64;
     private static final int MAX_USER_REMARK_CHARS = 160;
     private static final int MAX_VERBOSE_REMARK_CHARS = 600;
+    private static final String[] STOP_AREA_MEMBER_ROLES = {
+            "stop", "platform", "stop_position", "stop_entry_only", "stop_exit_only",
+            "platform_entry_only", "platform_exit_only"
+    };
 
     static final class OverpassResponseData {
         final List<OverpassStop> candidates;
@@ -338,8 +342,12 @@ public final class OsmMapProvider implements MapProvider {
                     Log.d(TAG, "OSRM HTTP=200, serviceCode=" + code);
                 }
                 if (!"Ok".equalsIgnoreCase(code) || !root.has("routes")) {
+                    String serviceDetail = code.length() > 80
+                            ? code.substring(0, 80) : code;
                     MapResult<FetchedCorridor> error =
-                            MapResult.error(MapResult.Status.NO_ROUTE, "OSRM returned no route");
+                            MapResult.error(MapResult.Status.NO_ROUTE,
+                                    "OSRM returned no route (service code: "
+                                            + serviceDetail + ")");
                     logMapFailure("OSRM", error.status, 200, error.errorMessage);
                     return error;
                 }
@@ -428,7 +436,7 @@ public final class OsmMapProvider implements MapProvider {
             // Fetch OSM stop candidates along the route geometry. A failure here is
             // returned as a typed error: the corridor must not be silently degraded
             // to a route that has only the origin and destination.
-            MapResult<List<OverpassStop>> stopsResult = queryOverpassAlongPolyline(polylinePoints);
+            MapResult<StopDiscoveryData> stopsResult = queryOverpassAlongPolyline(polylinePoints);
             if (!stopsResult.isSuccess() || stopsResult.data == null) {
                 logMapFailure("Overpass", stopsResult.status,
                         stopsResult.httpStatusCode, stopsResult.errorMessage);
@@ -442,19 +450,27 @@ public final class OsmMapProvider implements MapProvider {
             }
             RouteStopMatcher.MatchResult matchResult = RouteStopMatcher.matchWithStats(
                     origin, destination, polylinePoints, distanceKm, durationSec,
-                    stopsResult.data);
+                    stopsResult.data.candidates);
             List<CorridorStop> orderedStops = matchResult.orderedStops;
             if (preferences.isDevVerboseLogging()) {
-                Log.d(TAG, "Corridor matching complete; parsed candidates="
-                        + stopsResult.data.size()
+                Log.d(TAG, "Overpass primary stage raw elements="
+                        + stopsResult.data.primaryRawElementCount
+                        + ", parsed primary candidates="
+                        + stopsResult.data.parsedPrimaryCandidateCount);
+                Log.d(TAG, "Overpass enrichment stage stop-area relations="
+                        + stopsResult.data.stopAreaRelationCount
+                        + ", referenced members=" + stopsResult.data.referencedRelationMemberCount
+                        + ", returned members=" + stopsResult.data.returnedRelationMemberCount
+                        + ", parsed relation candidates="
+                        + stopsResult.data.parsedRelationCandidateCount
+                        + (stopsResult.data.relationEnrichmentWarning == null
+                        ? "" : ", warning=" + stopsResult.data.relationEnrichmentWarning));
+                Log.d(TAG, "Corridor matching complete; merged candidates="
+                        + stopsResult.data.candidates.size()
                         + ", matched route stops=" + matchResult.matchedRouteStopCount
                         + ", rejected off-route=" + matchResult.rejectedOffRouteCount
                         + ", deduplicated=" + matchResult.deduplicatedCount
                         + ", final ordered stops=" + orderedStops.size());
-                for (CorridorStop stop : orderedStops) {
-                    Log.d(TAG, "Matched stop name=" + stop.stopName + ", id=" + stop.stopId
-                            + ", progress km=" + stop.distanceFromOriginKm);
-                }
             }
 
             return MapResult.success(new FetchedCorridor(
@@ -465,7 +481,8 @@ public final class OsmMapProvider implements MapProvider {
                     distanceKm,
                     durationSec,
                     orderedStops,
-                    OSM_ATTRIBUTION));
+                    OSM_ATTRIBUTION,
+                    stopsResult.data.relationEnrichmentWarning));
         } catch (IOException e) {
             if (isOverpassTimeout(e)) {
                 logMapFailure("Map services", MapResult.Status.TIMEOUT, 0,
@@ -492,7 +509,7 @@ public final class OsmMapProvider implements MapProvider {
         }
         String filter = String.format(
                 Locale.US, "around:%d,%.6f,%.6f", radiusMeters, lat, lon);
-        String query = buildOverpassStopQuery(filter);
+        String query = buildOverpassPrimaryStopQuery(filter);
 
         MapResult<List<OverpassStop>> result = executeOverpassQuery(query);
         if (!result.isSuccess() || result.data == null) {
@@ -520,15 +537,16 @@ public final class OsmMapProvider implements MapProvider {
     }
 
     /**
-     * Builds an Overpass query that collects bus-stop candidates from all relevant
-     * OSM representations: nodes and ways tagged as bus stops / platforms /
-     * bus stations / stop positions, plus public_transport stop-area relations
-     * and their members.
+     * Builds the primary stop-discovery query from explicitly tagged nodes and ways.
      *
      * <p>The {@code filter} argument is either an {@code around:radius,lat,lon} clause
      * or an Overpass {@code south,west,north,east} bounding box.</p>
      */
     public static String buildOverpassStopQuery(String filter) {
+        return buildOverpassPrimaryStopQuery(filter);
+    }
+
+    public static String buildOverpassPrimaryStopQuery(String filter) {
         StringBuilder sb = new StringBuilder();
         sb.append("[out:json][timeout:25];(");
         sb.append("node[\"highway\"=\"bus_stop\"](").append(filter).append(");");
@@ -541,10 +559,21 @@ public final class OsmMapProvider implements MapProvider {
         sb.append("way[\"public_transport\"=\"stop_position\"](").append(filter).append(");");
         sb.append("way[\"amenity\"=\"bus_station\"](").append(filter).append(");");
         sb.append("way[\"highway\"=\"platform\"](").append(filter).append(");");
-        sb.append(")->.stops;");
+        sb.append(");out body center;");
+        return sb.toString();
+    }
+
+    public static String buildOverpassStopAreaEnrichmentQuery(String filter) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[out:json][timeout:25];");
         sb.append("relation[\"public_transport\"=\"stop_area\"](")
-                .append(filter).append(")->.stopAreas;");
-        sb.append("(.stops;.stopAreas;.stopAreas >;);out body center;");
+                .append(filter).append(")->.areas;");
+        sb.append("(.areas;");
+        for (String role : STOP_AREA_MEMBER_ROLES) {
+            sb.append("node(r.areas:\"").append(role).append("\");");
+            sb.append("way(r.areas:\"").append(role).append("\");");
+        }
+        sb.append(");out body center;");
         return sb.toString();
     }
 
@@ -557,7 +586,7 @@ public final class OsmMapProvider implements MapProvider {
                 minLat, minLon, maxLat, maxLon);
     }
 
-    private MapResult<List<OverpassStop>> queryOverpassAlongPolyline(List<LatLngPoint> polyline) {
+    private MapResult<StopDiscoveryData> queryOverpassAlongPolyline(List<LatLngPoint> polyline) {
         double minLat = Double.MAX_VALUE;
         double maxLat = -Double.MAX_VALUE;
         double minLon = Double.MAX_VALUE;
@@ -580,11 +609,95 @@ public final class OsmMapProvider implements MapProvider {
         maxLon += BBOX_PADDING_DEG;
 
         String filter = buildOverpassBoundingBoxFilter(minLat, minLon, maxLat, maxLon);
-        String query = buildOverpassStopQuery(filter);
         if (preferences.isDevVerboseLogging()) {
-            Log.d(TAG, "Overpass search bbox south,west,north,east=" + filter);
+            Log.d(TAG, "Overpass search bounding box prepared");
         }
-        return executeOverpassQuery(query);
+        String primaryQuery = buildOverpassPrimaryStopQuery(filter);
+        if (preferences.isDevVerboseLogging()) {
+            Log.d(TAG, "Overpass query stage=primary stop discovery");
+        }
+        MapResult<OverpassResponseData> primary =
+                executeOverpassQueryData(primaryQuery, "primary");
+        if (!primary.isSuccess() || primary.data == null) {
+            return propagateError(primary);
+        }
+
+        String enrichmentQuery = buildOverpassStopAreaEnrichmentQuery(filter);
+        if (preferences.isDevVerboseLogging()) {
+            Log.d(TAG, "Overpass query stage=stop-area enrichment");
+        }
+        MapResult<OverpassResponseData> enrichment =
+                executeOverpassQueryData(enrichmentQuery, "stop-area enrichment");
+        return combineStopDiscovery(primary, enrichment);
+    }
+
+    static MapResult<StopDiscoveryData> combineStopDiscovery(
+            MapResult<OverpassResponseData> primary,
+            MapResult<OverpassResponseData> enrichment) {
+        if (!primary.isSuccess() || primary.data == null) {
+            return propagateError(primary);
+        }
+        OverpassResponseData primaryData = primary.data;
+        if (!enrichment.isSuccess() || enrichment.data == null) {
+            String detail = enrichment.errorMessage == null
+                    ? "unspecified enrichment failure" : enrichment.errorMessage;
+            if (enrichment.httpStatusCode > 0) {
+                detail += " (HTTP " + enrichment.httpStatusCode + ")";
+            }
+            String warning = "Stop-area enrichment failed after primary discovery: " + detail;
+            return MapResult.success(new StopDiscoveryData(
+                    new ArrayList<>(primaryData.candidates),
+                    primaryData.rawElementCount,
+                    primaryData.candidates.size(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    warning));
+        }
+
+        OverpassResponseData enrichmentData = enrichment.data;
+        Map<String, OverpassStop> merged = new LinkedHashMap<>();
+        for (OverpassStop stop : primaryData.candidates) {
+            merged.put(stop.stopId, stop);
+        }
+        for (OverpassStop stop : enrichmentData.candidates) {
+            OverpassStop existing = merged.get(stop.stopId);
+            if (existing == null) {
+                merged.put(stop.stopId, stop);
+            } else {
+                String source = existing.source;
+                if (!source.contains(stop.source)) {
+                    source = source + ", " + stop.source;
+                }
+                merged.put(stop.stopId, new OverpassStop(
+                        existing.stopId,
+                        existing.name,
+                        existing.latitude,
+                        existing.longitude,
+                        existing.stopType,
+                        source,
+                        existing.osmRef));
+            }
+        }
+        return MapResult.success(new StopDiscoveryData(
+                new ArrayList<>(merged.values()),
+                primaryData.rawElementCount,
+                primaryData.candidates.size(),
+                enrichmentData.stopAreaRelationCount,
+                enrichmentData.referencedRelationMemberCount,
+                enrichmentData.returnedRelationMemberCount,
+                enrichmentData.candidates.size(),
+                null));
+    }
+
+    private static <T> MapResult<T> propagateError(MapResult<?> result) {
+        return MapResult.error(
+                result.status,
+                result.httpStatusCode,
+                result.errorMessage,
+                result.retryAfterSeconds,
+                result.diagnosticMessage);
     }
 
     /**
@@ -596,13 +709,27 @@ public final class OsmMapProvider implements MapProvider {
      */
     @NonNull
     private MapResult<List<OverpassStop>> executeOverpassQuery(@NonNull String overpassQl) {
+        MapResult<OverpassResponseData> result =
+                executeOverpassQueryData(overpassQl, "primary");
+        if (!result.isSuccess() || result.data == null) {
+            return propagateError(result);
+        }
+        return MapResult.success(result.data.candidates);
+    }
+
+    @NonNull
+    private MapResult<OverpassResponseData> executeOverpassQueryData(
+            @NonNull String overpassQl,
+            @NonNull String queryStage) {
         String endpoint = overpassEndpoint();
         for (int attempt = 1; attempt <= OVERPASS_MAX_ATTEMPTS; attempt++) {
-            MapResult<List<OverpassStop>> result = executeOverpassQueryOnce(endpoint, overpassQl);
+            MapResult<OverpassResponseData> result =
+                    executeOverpassQueryOnce(endpoint, overpassQl, queryStage);
             int code = result.httpStatusCode;
             if (preferences.isDevVerboseLogging()) {
-                Log.d(TAG, "Overpass attempt=" + attempt + ", HTTP=" + code
-                        + ", status=" + result.status);
+                Log.d(TAG, "Overpass stage=" + queryStage + ", attempt=" + attempt
+                        + ", HTTP=" + code + ", status=" + result.status
+                        + (result.errorMessage == null ? "" : ", error=" + result.errorMessage));
             }
             if (!isRetryableOverpassFailure(result) || attempt == OVERPASS_MAX_ATTEMPTS) {
                 return result;
@@ -626,18 +753,22 @@ public final class OsmMapProvider implements MapProvider {
         if (code == 502 || code == 503 || code == 504) {
             return true;
         }
+        if (result.status == MapResult.Status.TIMEOUT && code == 200) {
+            return true;
+        }
         if (result.status != MapResult.Status.SERVER_ERROR || code != 200
                 || result.errorMessage == null) {
             return false;
         }
-        return result.errorMessage.startsWith("Overpass runtime error")
+        return result.errorMessage.startsWith("Overpass database/server failure")
                 || result.errorMessage.startsWith("Overpass query timed out");
     }
 
     @NonNull
-    private MapResult<List<OverpassStop>> executeOverpassQueryOnce(
+    private MapResult<OverpassResponseData> executeOverpassQueryOnce(
             @NonNull String endpoint,
-            @NonNull String overpassQl) {
+            @NonNull String overpassQl,
+            @NonNull String queryStage) {
         FormBody formBody = new FormBody.Builder()
                 .add("data", overpassQl)
                 .build();
@@ -650,7 +781,8 @@ public final class OsmMapProvider implements MapProvider {
                 .post(formBody)
                 .build();
         if (preferences.isDevVerboseLogging()) {
-            Log.d(TAG, "Overpass endpoint host=" + request.url().host());
+            Log.d(TAG, "Overpass stage=" + queryStage
+                    + ", endpoint host=" + request.url().host());
         }
 
         OkHttpClient overpassClient = client.newBuilder()
@@ -664,19 +796,31 @@ public final class OsmMapProvider implements MapProvider {
             int httpCode = response.code();
             if (!response.isSuccessful()) {
                 int retryAfterSeconds = parseRetryAfter(response.header("Retry-After"));
-                MapResult<List<OverpassStop>> error =
-                        mapOverpassHttpError(httpCode, retryAfterSeconds);
-                logOverpassResult(request.url().host(), httpCode, response.header("Content-Type"),
-                        error.status, error.errorMessage);
+                String errorBody = "";
+                ResponseBody body = response.body();
+                if (body != null) {
+                    try {
+                        errorBody = body.string();
+                    } catch (IOException bodyReadError) {
+                        Log.w(TAG, "Overpass HTTP error body could not be read; HTTP="
+                                + httpCode);
+                    }
+                }
+                MapResult<OverpassResponseData> error =
+                        mapOverpassHttpError(httpCode, retryAfterSeconds, errorBody);
+                logOverpassResult(queryStage, request.url().host(), httpCode,
+                        response.header("Content-Type"), error.status,
+                        error.errorMessage, error.diagnosticMessage);
                 return error;
             }
             ResponseBody body = response.body();
             if (body == null) {
-                MapResult<List<OverpassStop>> error = MapResult.error(
+                MapResult<OverpassResponseData> error = MapResult.error(
                         MapResult.Status.INVALID_RESPONSE, httpCode,
                         "Overpass response body is empty");
-                logOverpassResult(request.url().host(), httpCode,
-                        response.header("Content-Type"), error.status, error.errorMessage);
+                logOverpassResult(queryStage, request.url().host(), httpCode,
+                        response.header("Content-Type"), error.status,
+                        error.errorMessage, error.diagnosticMessage);
                 return error;
             }
             String content;
@@ -691,27 +835,31 @@ public final class OsmMapProvider implements MapProvider {
                         "Failed to read Overpass response");
             }
             if (content == null || content.trim().isEmpty()) {
-                MapResult<List<OverpassStop>> error = MapResult.error(
+                MapResult<OverpassResponseData> error = MapResult.error(
                         MapResult.Status.INVALID_RESPONSE, httpCode,
                         "Overpass returned an empty successful response");
-                logOverpassResult(request.url().host(), httpCode,
-                        response.header("Content-Type"), error.status, error.errorMessage);
+                logOverpassResult(queryStage, request.url().host(), httpCode,
+                        response.header("Content-Type"), error.status,
+                        error.errorMessage, error.diagnosticMessage);
                 return error;
             }
-            MapResult<List<OverpassStop>> parsed =
-                    parseOverpassResponseBody(content, response.header("Content-Type"), httpCode);
+            MapResult<OverpassResponseData> parsed =
+                    parseOverpassResponseData(content, response.header("Content-Type"), httpCode);
             int retryAfterSeconds = parseRetryAfter(response.header("Retry-After"));
             if (parsed.status == MapResult.Status.SERVER_ERROR && retryAfterSeconds > 0) {
                 parsed = MapResult.error(parsed.status, parsed.httpStatusCode,
-                        parsed.errorMessage, retryAfterSeconds);
+                        parsed.errorMessage, retryAfterSeconds, parsed.diagnosticMessage);
             }
-            logOverpassResult(request.url().host(), httpCode, response.header("Content-Type"),
-                    parsed.status, parsed.errorMessage);
+            logOverpassResult(queryStage, request.url().host(), httpCode,
+                    response.header("Content-Type"), parsed.status,
+                    parsed.errorMessage, parsed.diagnosticMessage);
             if (preferences.isDevVerboseLogging() && parsed.isSuccess()) {
-                Log.d(TAG, "Overpass response parsed; raw elements="
-                        + countOverpassElements(content)
-                        + ", expanded stop-area members=" + countExpandedStopAreaMembers(content)
-                        + ", stop candidates=" + parsed.data.size());
+                Log.d(TAG, "Overpass stage=" + queryStage + " parsed; raw elements="
+                        + parsed.data.rawElementCount
+                        + ", stop-area relations=" + parsed.data.stopAreaRelationCount
+                        + ", referenced members=" + parsed.data.referencedRelationMemberCount
+                        + ", returned members=" + parsed.data.returnedRelationMemberCount
+                        + ", parsed stop candidates=" + parsed.data.candidates.size());
             }
             return parsed;
         } catch (InterruptedIOException e) {
@@ -728,6 +876,19 @@ public final class OsmMapProvider implements MapProvider {
             @Nullable String content,
             @Nullable String contentType,
             int httpStatusCode) {
+        MapResult<OverpassResponseData> result =
+                parseOverpassResponseData(content, contentType, httpStatusCode);
+        if (!result.isSuccess() || result.data == null) {
+            return propagateError(result);
+        }
+        return MapResult.success(result.data.candidates);
+    }
+
+    @NonNull
+    static MapResult<OverpassResponseData> parseOverpassResponseData(
+            @Nullable String content,
+            @Nullable String contentType,
+            int httpStatusCode) {
         if (content == null || content.trim().isEmpty()) {
             return MapResult.error(MapResult.Status.INVALID_RESPONSE, httpStatusCode,
                     "Overpass returned an empty successful response");
@@ -738,12 +899,7 @@ public final class OsmMapProvider implements MapProvider {
         if (trimmed.startsWith("<") || normalizedContentType.contains("text/html")
                 || normalizedContentType.contains("application/xml")
                 || normalizedContentType.contains("text/xml")) {
-            String lowerDocument = trimmed.toLowerCase(Locale.ROOT);
-            String reason = lowerDocument.contains("runtime error")
-                    ? "Overpass runtime error"
-                    : "Overpass returned a non-JSON server error page";
-            return MapResult.error(MapResult.Status.SERVER_ERROR, httpStatusCode,
-                    reason + " (HTTP " + httpStatusCode + ")");
+            return overpassRemarkError(trimmed, httpStatusCode);
         }
 
         JsonObject root;
@@ -758,16 +914,10 @@ public final class OsmMapProvider implements MapProvider {
                     "Malformed Overpass JSON response");
         }
         if (root.has("remark")) {
-            String remark = root.get("remark").isJsonPrimitive()
-                    ? root.get("remark").getAsString() : "";
-            String lowerRemark = remark.toLowerCase(Locale.ROOT);
-            String reason = lowerRemark.contains("runtime error")
-                    ? "Overpass runtime error"
-                    : lowerRemark.contains("timed out") || lowerRemark.contains("timeout")
-                    ? "Overpass query timed out"
-                    : "Overpass query failed";
-            return MapResult.error(MapResult.Status.SERVER_ERROR, httpStatusCode,
-                    reason + " (HTTP " + httpStatusCode + ")");
+            JsonElement remarkElement = root.get("remark");
+            String remark = remarkElement != null && remarkElement.isJsonPrimitive()
+                    ? remarkElement.getAsString() : "Overpass returned a non-text error remark";
+            return overpassRemarkError(remark, httpStatusCode);
         }
         if (!root.has("elements") || !root.get("elements").isJsonArray()) {
             return MapResult.error(MapResult.Status.INVALID_RESPONSE, httpStatusCode,
@@ -777,13 +927,23 @@ public final class OsmMapProvider implements MapProvider {
         JsonArray elements = root.getAsJsonArray("elements");
         Map<String, List<String>> relationMemberSources = new LinkedHashMap<>();
         Map<String, List<String>> relationMemberNames = new LinkedHashMap<>();
+        Set<String> expectedRelationMemberRefs = new HashSet<>();
+        Set<String> returnedElementRefs = new HashSet<>();
+        int stopAreaRelationCount = 0;
         for (JsonElement element : elements) {
             if (!element.isJsonObject()) {
                 continue;
             }
             JsonObject relation = element.getAsJsonObject();
-            if (!isStopAreaRelation(relation) || !relation.has("members")
-                    || !relation.get("members").isJsonArray()) {
+            if (relation.has("type") && relation.has("id")) {
+                returnedElementRefs.add(
+                        relation.get("type").getAsString() + "/" + relation.get("id").getAsLong());
+            }
+            if (!isStopAreaRelation(relation)) {
+                continue;
+            }
+            stopAreaRelationCount++;
+            if (!relation.has("members") || !relation.get("members").isJsonArray()) {
                 continue;
             }
             long relationId = relation.has("id") ? relation.get("id").getAsLong() : 0L;
@@ -804,6 +964,7 @@ public final class OsmMapProvider implements MapProvider {
                     continue;
                 }
                 String refKey = type + "/" + ref;
+                expectedRelationMemberRefs.add(refKey);
                 List<String> sources = relationMemberSources.get(refKey);
                 if (sources == null) {
                     sources = new ArrayList<>();
@@ -848,7 +1009,68 @@ public final class OsmMapProvider implements MapProvider {
                 // Skip malformed individual elements; usable elements remain.
             }
         }
-        return MapResult.success(list);
+        Set<String> returnedRelationMemberRefs = new HashSet<>(expectedRelationMemberRefs);
+        returnedRelationMemberRefs.retainAll(returnedElementRefs);
+        return MapResult.success(new OverpassResponseData(
+                list,
+                elements.size(),
+                stopAreaRelationCount,
+                expectedRelationMemberRefs.size(),
+                returnedRelationMemberRefs.size()));
+    }
+
+    private static MapResult<OverpassResponseData> overpassRemarkError(
+            @NonNull String remark,
+            int httpStatusCode) {
+        String lowerRemark = remark.toLowerCase(Locale.ROOT);
+        MapResult.Status status;
+        String prefix;
+        if (lowerRemark.contains("timed out") || lowerRemark.contains("timeout")) {
+            status = MapResult.Status.TIMEOUT;
+            prefix = "Overpass query timed out";
+        } else if (lowerRemark.contains("out of memory")
+                || lowerRemark.contains("memory limit")
+                || lowerRemark.contains("memory exhausted")
+                || lowerRemark.contains("maxsize")) {
+            status = MapResult.Status.SERVER_ERROR;
+            prefix = "Overpass memory exhaustion";
+        } else if (lowerRemark.contains("database")
+                || lowerRemark.contains("runtime error")
+                || lowerRemark.contains("dispatcher")
+                || lowerRemark.contains("server error")
+                || lowerRemark.contains("exception")) {
+            status = MapResult.Status.SERVER_ERROR;
+            prefix = "Overpass database/server failure";
+        } else {
+            status = MapResult.Status.SERVER_ERROR;
+            prefix = "Overpass query failed";
+        }
+        String userExcerpt = sanitizeOverpassRemark(remark, MAX_USER_REMARK_CHARS);
+        String verboseExcerpt = sanitizeOverpassRemark(remark, MAX_VERBOSE_REMARK_CHARS);
+        String message = prefix + ": " + userExcerpt + " (HTTP " + httpStatusCode + ")";
+        String diagnostic = prefix + ": " + verboseExcerpt;
+        return MapResult.error(status, httpStatusCode, message, 0, diagnostic);
+    }
+
+    @NonNull
+    static String sanitizeOverpassRemark(@NonNull String remark, int maxChars) {
+        String withoutTags = remark.replaceAll("(?s)<[^>]*>", " ");
+        withoutTags = withoutTags.replaceAll(
+                "(?<![\\w.])[-+]?\\d{1,3}\\.\\d{3,}(?![\\w.])", "[coordinate]");
+        StringBuilder safe = new StringBuilder(withoutTags.length());
+        for (int i = 0; i < withoutTags.length(); i++) {
+            char character = withoutTags.charAt(i);
+            safe.append(Character.isISOControl(character) ? ' ' : character);
+        }
+        String normalized = safe.toString()
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replaceAll("\\s+", " ")
+                .trim();
+        int limit = Math.max(0, maxChars);
+        return normalized.length() > limit
+                ? normalized.substring(0, limit).trim()
+                : normalized;
     }
 
     private static boolean isStopAreaRelation(@NonNull JsonObject relation) {
@@ -866,22 +1088,24 @@ public final class OsmMapProvider implements MapProvider {
             return false;
         }
         String normalized = role.trim().toLowerCase(Locale.ROOT);
-        return normalized.equals("stop")
-                || normalized.equals("platform")
-                || normalized.equals("stop_position")
-                || normalized.equals("stop_entry_only")
-                || normalized.equals("stop_exit_only")
-                || normalized.equals("platform_entry_only")
-                || normalized.equals("platform_exit_only");
+        for (String allowedRole : STOP_AREA_MEMBER_ROLES) {
+            if (normalized.equals(allowedRole)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void logOverpassResult(
+            @NonNull String queryStage,
             @NonNull String endpointHost,
             int httpStatusCode,
             @Nullable String contentType,
             @NonNull MapResult.Status status,
-            @Nullable String errorMessage) {
-        String line = "Overpass host=" + endpointHost
+            @Nullable String errorMessage,
+            @Nullable String diagnosticMessage) {
+        String line = "Overpass stage=" + queryStage
+                + ", host=" + endpointHost
                 + ", HTTP=" + httpStatusCode
                 + ", contentType=" + sanitizeContentType(contentType)
                 + ", result=" + status
@@ -892,6 +1116,11 @@ public final class OsmMapProvider implements MapProvider {
             }
         } else {
             Log.w(TAG, line);
+            if (preferences.isDevVerboseLogging() && diagnosticMessage != null
+                    && !diagnosticMessage.equals(errorMessage)) {
+                Log.d(TAG, "Overpass stage=" + queryStage
+                        + " sanitized diagnostic=" + diagnosticMessage);
+            }
         }
     }
 
@@ -906,7 +1135,15 @@ public final class OsmMapProvider implements MapProvider {
     }
 
     @NonNull
-    static MapResult<List<OverpassStop>> mapOverpassHttpError(int httpCode, int retryAfterSeconds) {
+    static <T> MapResult<T> mapOverpassHttpError(int httpCode, int retryAfterSeconds) {
+        return mapOverpassHttpError(httpCode, retryAfterSeconds, null);
+    }
+
+    @NonNull
+    static <T> MapResult<T> mapOverpassHttpError(
+            int httpCode,
+            int retryAfterSeconds,
+            @Nullable String responseBody) {
         String message;
         MapResult.Status status;
         if (httpCode == 406) {
@@ -921,8 +1158,15 @@ public final class OsmMapProvider implements MapProvider {
             status = MapResult.Status.SERVER_ERROR;
             message = "Overpass query failed";
         }
-        return MapResult.error(status, httpCode, message + " with HTTP " + httpCode,
-                retryAfterSeconds);
+        message += " with HTTP " + httpCode;
+        String excerpt = responseBody == null
+                ? "" : sanitizeOverpassRemark(responseBody, MAX_USER_REMARK_CHARS);
+        String diagnostic = responseBody == null
+                ? null : sanitizeOverpassRemark(responseBody, MAX_VERBOSE_REMARK_CHARS);
+        if (!excerpt.isEmpty()) {
+            message += ": " + excerpt;
+        }
+        return MapResult.error(status, httpCode, message, retryAfterSeconds, diagnostic);
     }
 
     @NonNull
@@ -932,46 +1176,6 @@ public final class OsmMapProvider implements MapProvider {
         }
         String value = contentType.replaceAll("[^A-Za-z0-9._+;= /-]", "");
         return value.length() > 80 ? value.substring(0, 80) : value;
-    }
-
-    private static int countOverpassElements(@NonNull String content) {
-        JsonObject root = JsonParser.parseString(content).getAsJsonObject();
-        return root.getAsJsonArray("elements").size();
-    }
-
-    private static int countExpandedStopAreaMembers(@NonNull String content) {
-        JsonArray elements = JsonParser.parseString(content).getAsJsonObject()
-                .getAsJsonArray("elements");
-        Set<String> returnedRefs = new HashSet<>();
-        Set<String> expectedRefs = new HashSet<>();
-        for (JsonElement element : elements) {
-            if (!element.isJsonObject()) {
-                continue;
-            }
-            JsonObject object = element.getAsJsonObject();
-            if (object.has("type") && object.has("id")) {
-                returnedRefs.add(object.get("type").getAsString()
-                        + "/" + object.get("id").getAsLong());
-            }
-            if (!isStopAreaRelation(object) || !object.has("members")
-                    || !object.get("members").isJsonArray()) {
-                continue;
-            }
-            for (JsonElement memberElement : object.getAsJsonArray("members")) {
-                if (!memberElement.isJsonObject()) {
-                    continue;
-                }
-                JsonObject member = memberElement.getAsJsonObject();
-                if (member.has("type") && member.has("ref")
-                        && isStopAreaMemberRole(member.has("role")
-                        ? member.get("role").getAsString() : "")) {
-                    expectedRefs.add(member.get("type").getAsString()
-                            + "/" + member.get("ref").getAsLong());
-                }
-            }
-        }
-        expectedRefs.retainAll(returnedRefs);
-        return expectedRefs.size();
     }
 
     private static boolean isOverpassTimeout(IOException e) {

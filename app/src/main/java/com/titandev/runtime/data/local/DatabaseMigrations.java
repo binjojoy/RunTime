@@ -40,6 +40,20 @@ public final class DatabaseMigrations {
         }
     };
 
+    /**
+     * Version 2 -> 3 adds explicit coordinate availability and source quality to stops.
+     * Existing stop coordinates remain intact and are treated as mapped.
+     */
+    public static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `stops` ADD COLUMN `hasCoordinates` "
+                    + "INTEGER NOT NULL DEFAULT 1");
+            db.execSQL("ALTER TABLE `stops` ADD COLUMN `coordinateStatus` "
+                    + "TEXT NOT NULL DEFAULT 'mapped_bus_stop'");
+        }
+    };
+
     private static void stageLegacyData(@NonNull SupportSQLiteDatabase db) {
         db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUSES + "`");
         db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUS_ROUTES + "`");

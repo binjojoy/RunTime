@@ -37,7 +37,7 @@ import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
                 StopTimeLogEntity.class,
                 TripTelemetrySampleEntity.class
         },
-        version = 2,
+        version = 3,
         exportSchema = true
 )
 @TypeConverters({RoomConverters.class})
@@ -66,7 +66,10 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             DB_NAME
-                    ).addMigrations(DatabaseMigrations.MIGRATION_1_2).build();
+                    ).addMigrations(
+                            DatabaseMigrations.MIGRATION_1_2,
+                            DatabaseMigrations.MIGRATION_2_3
+                    ).build();
                 }
             }
         }

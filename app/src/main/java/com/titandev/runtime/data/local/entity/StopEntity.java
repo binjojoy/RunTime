@@ -3,6 +3,7 @@ package com.titandev.runtime.data.local.entity;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.Entity;
+import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
 import com.titandev.runtime.domain.StopType;
@@ -33,6 +34,11 @@ public class StopEntity {
 
     public double longitude;
 
+    public boolean hasCoordinates;
+
+    @NonNull
+    public String coordinateStatus;
+
     public int defaultDwellSec;
 
     @Nullable
@@ -41,6 +47,7 @@ public class StopEntity {
     @NonNull
     public String source;
 
+    @Ignore
     public StopEntity(
             @NonNull String stopId,
             @NonNull String stopName,
@@ -52,6 +59,34 @@ public class StopEntity {
             int defaultDwellSec,
             @Nullable String knownCellIds,
             @NonNull String source) {
+        this(
+                stopId,
+                stopName,
+                stopCode,
+                stopType,
+                isFareStage,
+                latitude,
+                longitude,
+                defaultDwellSec,
+                knownCellIds,
+                source,
+                true,
+                "mapped_bus_stop");
+    }
+
+    public StopEntity(
+            @NonNull String stopId,
+            @NonNull String stopName,
+            @Nullable String stopCode,
+            @NonNull StopType stopType,
+            boolean isFareStage,
+            double latitude,
+            double longitude,
+            int defaultDwellSec,
+            @Nullable String knownCellIds,
+            @NonNull String source,
+            boolean hasCoordinates,
+            @NonNull String coordinateStatus) {
         this.stopId = stopId;
         this.stopName = stopName;
         this.stopCode = (stopType == StopType.PASSING_STOP) ? null : stopCode;
@@ -59,6 +94,8 @@ public class StopEntity {
         this.isFareStage = isFareStage;
         this.latitude = latitude;
         this.longitude = longitude;
+        this.hasCoordinates = hasCoordinates;
+        this.coordinateStatus = coordinateStatus;
         this.defaultDwellSec = defaultDwellSec;
         this.knownCellIds = knownCellIds;
         this.source = source;
