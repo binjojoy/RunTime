@@ -237,8 +237,8 @@ class MockOsmHandler(BaseHTTPRequestHandler):
                     }
                 ],
                 "waypoints": [
-                    {"name": "Runtime Mock Origin"},
-                    {"name": "Runtime Mock Destination"},
+                    {"name": "Runtime Mock Origin", "distance": 5.0},
+                    {"name": "Runtime Mock Destination", "distance": 5.0},
                 ],
             }
             self.send_json(200, payload)
@@ -278,7 +278,10 @@ class MockOsmHandler(BaseHTTPRequestHandler):
             "elements": elements,
         }
         self.send_json(200, payload)
-        log_line(f"POST {self.path} -> 200 ({label}, {len(elements)} stop(s))")
+        log_line(
+            f"POST {self.path} -> 200 ({label}, {len(elements)} stop(s), "
+            f"overpass_q_length={len(overpass_ql)})"
+        )
 
 
 def main() -> None:

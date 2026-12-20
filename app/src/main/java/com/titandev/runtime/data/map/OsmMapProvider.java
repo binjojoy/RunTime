@@ -15,6 +15,7 @@ import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.StopType;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -40,7 +41,7 @@ public final class OsmMapProvider implements MapProvider {
     public static final String OSM_ATTRIBUTION = "© OpenStreetMap contributors";
     public static final String USER_AGENT =
             "RunTime-Android/" + com.titandev.runtime.BuildConfig.VERSION_NAME
-                    + " (com.titandev.runtime; personal-offline-commute-tracker)";
+                    + " (+https://github.com/binjojoy/RunTime)";
 
     private static final String NOMINATIM_BASE =
             serviceBase("nominatim", "https://nominatim.openstreetmap.org");
@@ -49,6 +50,8 @@ public final class OsmMapProvider implements MapProvider {
     private static final long MIN_REQUEST_INTERVAL_MS = 1100L;
     private static final double BBOX_PADDING_DEG = 0.015;
     private static final double DEDUP_RADIUS_METERS = 35.0;
+    private static final double MAX_OSRM_WAYPOINT_SNAP_METERS = 250.0;
+    private static final int OVERPASS_MAX_ATTEMPTS = 3;
     private static final int MAX_SEARCH_CACHE_ENTRIES = 64;
 
     private static volatile OkHttpClient sharedClient;
@@ -176,6 +179,9 @@ public final class OsmMapProvider implements MapProvider {
                 return MapResult.success(results);
             }
         } catch (IOException e) {
+            if (isOverpassTimeout(e)) {
+                return MapResult.error(MapResult.Status.TIMEOUT, "Map service request timed out");
+            }
             return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
         } catch (Exception e) {
             return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
@@ -215,6 +221,9 @@ public final class OsmMapProvider implements MapProvider {
                 return MapResult.success(candidate);
             }
         } catch (IOException e) {
+            if (isOverpassTimeout(e)) {
+                return MapResult.error(MapResult.Status.TIMEOUT, "Map service request timed out");
+            }
             return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
         } catch (Exception e) {
             return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
@@ -264,11 +273,50 @@ public final class OsmMapProvider implements MapProvider {
                 if (routes.size() == 0) {
                     return MapResult.error(MapResult.Status.NO_ROUTE, "OSRM routes array empty");
                 }
+                if (!root.has("waypoints") || !root.get("waypoints").isJsonArray()) {
+                    return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                            "OSRM response is missing waypoint data");
+                }
+                JsonArray waypoints = root.getAsJsonArray("waypoints");
+                if (waypoints.size() < 2) {
+                    return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                            "OSRM response does not contain both endpoints");
+                }
+                for (int i = 0; i < 2; i++) {
+                    JsonObject waypoint = waypoints.get(i).getAsJsonObject();
+                    if (!waypoint.has("distance") || !waypoint.get("distance").isJsonPrimitive()) {
+                        return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                                "OSRM response is missing waypoint snap distance");
+                    }
+                    double snapDistance = waypoint.get("distance").getAsDouble();
+                    if (!Double.isFinite(snapDistance) || snapDistance < 0) {
+                        return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                                "OSRM returned an invalid waypoint snap distance");
+                    }
+                    if (snapDistance > MAX_OSRM_WAYPOINT_SNAP_METERS) {
+                        String endpoint = i == 0 ? "Origin" : "Destination";
+                        return MapResult.error(MapResult.Status.NO_ROUTE,
+                                endpoint + " location snaps " + Math.round(snapDistance)
+                                        + " m from a road; choose a location closer to the route");
+                    }
+                }
                 JsonObject primaryRoute = routes.get(0).getAsJsonObject();
+                if (!primaryRoute.has("geometry") || !primaryRoute.has("distance")
+                        || !primaryRoute.has("duration")) {
+                    return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                            "OSRM route is missing geometry, distance or duration");
+                }
                 encodedPolyline = primaryRoute.get("geometry").getAsString();
                 double distanceMeters = primaryRoute.get("distance").getAsDouble();
+                double durationSeconds = primaryRoute.get("duration").getAsDouble();
+                if (!Double.isFinite(distanceMeters) || distanceMeters <= 0
+                        || !Double.isFinite(durationSeconds) || durationSeconds <= 0
+                        || encodedPolyline == null || encodedPolyline.trim().isEmpty()) {
+                    return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                            "OSRM returned invalid route geometry, distance or duration");
+                }
                 distanceKm = distanceMeters / 1000.0;
-                durationSec = Math.round(primaryRoute.get("duration").getAsDouble());
+                durationSec = Math.round(durationSeconds);
             }
 
             List<LatLngPoint> polylinePoints = PolylineCodec.decode(encodedPolyline);
@@ -302,6 +350,9 @@ public final class OsmMapProvider implements MapProvider {
                     orderedStops,
                     OSM_ATTRIBUTION));
         } catch (IOException e) {
+            if (isOverpassTimeout(e)) {
+                return MapResult.error(MapResult.Status.TIMEOUT, "Map route request timed out");
+            }
             return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
         } catch (Exception e) {
             return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
@@ -349,10 +400,10 @@ public final class OsmMapProvider implements MapProvider {
      * bus stations / stop positions, plus public_transport stop-area relations
      * and route=bus relations.
      *
-     * <p>The {@code filter} argument is either an {@code around:...} clause or a
-     * bounding-box clause ({@code minLon,minLat,maxLon,maxLat}).</p>
+     * <p>The {@code filter} argument is either an {@code around:radius,lat,lon} clause
+     * or an Overpass {@code south,west,north,east} bounding box.</p>
      */
-    private static String buildOverpassStopQuery(String filter) {
+    public static String buildOverpassStopQuery(String filter) {
         StringBuilder sb = new StringBuilder();
         sb.append("[out:json][timeout:25];(");
         sb.append("node[\"highway\"=\"bus_stop\"](").append(filter).append(");");
@@ -362,12 +413,21 @@ public final class OsmMapProvider implements MapProvider {
         sb.append("node[\"highway\"=\"platform\"](").append(filter).append(");");
         sb.append("way[\"highway\"=\"bus_stop\"](").append(filter).append(");");
         sb.append("way[\"public_transport\"=\"platform\"](").append(filter).append(");");
+        sb.append("way[\"public_transport\"=\"stop_position\"](").append(filter).append(");");
         sb.append("way[\"amenity\"=\"bus_station\"](").append(filter).append(");");
         sb.append("way[\"highway\"=\"platform\"](").append(filter).append(");");
         sb.append("relation[\"public_transport\"=\"stop_area\"](").append(filter).append(");");
-        sb.append("relation[\"route\"=\"bus\"](").append(filter).append(");");
-        sb.append(");out center;");
+        sb.append(");>;out body center;");
         return sb.toString();
+    }
+
+    /**
+     * Constructs an Overpass bounding box in required South,West,North,East order.
+     */
+    public static String buildOverpassBoundingBoxFilter(
+            double minLat, double minLon, double maxLat, double maxLon) {
+        return String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f",
+                minLat, minLon, maxLat, maxLon);
     }
 
     private MapResult<List<OverpassStop>> queryOverpassAlongPolyline(List<LatLngPoint> polyline) {
@@ -392,7 +452,7 @@ public final class OsmMapProvider implements MapProvider {
         minLon -= BBOX_PADDING_DEG;
         maxLon += BBOX_PADDING_DEG;
 
-        String filter = String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f", minLon, minLat, maxLon, maxLat);
+        String filter = buildOverpassBoundingBoxFilter(minLat, minLon, maxLat, maxLon);
         String query = buildOverpassStopQuery(filter);
         return executeOverpassQuery(query);
     }
@@ -407,6 +467,31 @@ public final class OsmMapProvider implements MapProvider {
     @NonNull
     private MapResult<List<OverpassStop>> executeOverpassQuery(@NonNull String overpassQl) {
         String endpoint = overpassEndpoint();
+        for (int attempt = 1; attempt <= OVERPASS_MAX_ATTEMPTS; attempt++) {
+            MapResult<List<OverpassStop>> result = executeOverpassQueryOnce(endpoint, overpassQl);
+            int code = result.httpStatusCode;
+            boolean retryable = code == 502 || code == 503 || code == 504;
+            if (!retryable || attempt == OVERPASS_MAX_ATTEMPTS) {
+                return result;
+            }
+            try {
+                long delayMs = result.retryAfterSeconds > 0
+                        ? Math.min(30_000L, result.retryAfterSeconds * 1000L)
+                        : 500L * (1L << (attempt - 1));
+                Thread.sleep(delayMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return MapResult.error(MapResult.Status.TIMEOUT,
+                        "Overpass request was interrupted");
+            }
+        }
+        return MapResult.error(MapResult.Status.SERVER_ERROR, "Overpass request failed");
+    }
+
+    @NonNull
+    private MapResult<List<OverpassStop>> executeOverpassQueryOnce(
+            @NonNull String endpoint,
+            @NonNull String overpassQl) {
         FormBody formBody = new FormBody.Builder()
                 .add("data", overpassQl)
                 .build();
@@ -415,31 +500,53 @@ public final class OsmMapProvider implements MapProvider {
                 .url(endpoint)
                 .header("User-Agent", USER_AGENT)
                 .header("Accept", "application/json")
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
                 .post(formBody)
                 .build();
 
-        try (Response response = client.newCall(request).execute()) {
+        OkHttpClient overpassClient = client.newBuilder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(45, TimeUnit.SECONDS)
+                .writeTimeout(20, TimeUnit.SECONDS)
+                .callTimeout(60, TimeUnit.SECONDS)
+                .build();
+
+        try (Response response = overpassClient.newCall(request).execute()) {
+            int httpCode = response.code();
             if (!response.isSuccessful()) {
-                if (response.code() == 403 || response.code() == 429) {
-                    return MapResult.error(
-                            MapResult.Status.RATE_LIMITED,
-                            "Overpass query failed with HTTP " + response.code());
+                String retryMessage = httpCode == 429
+                        ? "Overpass rate limit reached"
+                        : "Overpass query failed";
+                MapResult.Status status = httpCode == 429 || httpCode == 403
+                        ? MapResult.Status.RATE_LIMITED
+                        : MapResult.Status.SERVER_ERROR;
+                if (httpCode == 406) {
+                    status = MapResult.Status.INVALID_RESPONSE;
+                    retryMessage = "Overpass rejected the query";
                 }
-                return MapResult.error(
-                        MapResult.Status.SERVER_ERROR,
-                        "Overpass query failed with HTTP " + response.code());
+                int retryAfterSeconds = parseRetryAfter(response.header("Retry-After"));
+                return MapResult.error(status, httpCode,
+                        retryMessage + " with HTTP " + httpCode, retryAfterSeconds);
             }
             ResponseBody body = response.body();
             if (body == null) {
-                return MapResult.error(MapResult.Status.SERVER_ERROR, "Overpass response body is null");
+                return MapResult.error(MapResult.Status.INVALID_RESPONSE, httpCode,
+                        "Overpass response body is empty");
             }
             String content;
             try {
                 content = body.string();
             } catch (IOException e) {
-                return MapResult.error(
-                        MapResult.Status.SERVER_ERROR,
-                        "Failed to read Overpass response: " + e.getMessage());
+                if (isOverpassTimeout(e)) {
+                    return MapResult.error(MapResult.Status.TIMEOUT, httpCode,
+                            "Overpass response timed out");
+                }
+                return MapResult.error(MapResult.Status.NETWORK_OFFLINE, httpCode,
+                        "Failed to read Overpass response");
+            }
+            if (content == null || content.trim().isEmpty()) {
+                return MapResult.error(MapResult.Status.INVALID_RESPONSE, httpCode,
+                        "Overpass returned an empty successful response");
             }
             JsonObject root;
             try {
@@ -449,13 +556,11 @@ public final class OsmMapProvider implements MapProvider {
                 }
                 root = element.getAsJsonObject();
             } catch (Exception e) {
-                return MapResult.error(
-                        MapResult.Status.INVALID_RESPONSE,
-                        "Malformed Overpass response: " + e.getMessage());
+                return MapResult.error(MapResult.Status.INVALID_RESPONSE, httpCode,
+                        "Malformed Overpass response");
             }
             if (!root.has("elements") || !root.get("elements").isJsonArray()) {
-                return MapResult.error(
-                        MapResult.Status.INVALID_RESPONSE,
+                return MapResult.error(MapResult.Status.INVALID_RESPONSE, httpCode,
                         "Overpass response does not contain an elements array");
             }
             JsonArray elements = root.getAsJsonArray("elements");
@@ -470,18 +575,16 @@ public final class OsmMapProvider implements MapProvider {
                         list.add(stop);
                     }
                 } catch (RuntimeException ignored) {
-                    // Skip malformed individual elements; the rest of the
-                    // response is still usable.
+                    // Skip malformed individual elements; usable elements remain.
                 }
             }
             return MapResult.success(list);
+        } catch (InterruptedIOException e) {
+            return MapResult.error(MapResult.Status.TIMEOUT, 0,
+                    "Overpass request timed out");
         } catch (IOException e) {
-            if (isOverpassTimeout(e)) {
-                return MapResult.error(MapResult.Status.TIMEOUT, "Overpass request timed out");
-            }
-            return MapResult.error(
-                    MapResult.Status.NETWORK_OFFLINE,
-                    "Overpass request failed: " + e.getMessage());
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, 0,
+                    "Overpass network request failed");
         }
     }
 
@@ -490,9 +593,21 @@ public final class OsmMapProvider implements MapProvider {
         return name.contains("SocketTimeout") || name.contains("Timeout");
     }
 
+    private static int parseRetryAfter(@Nullable String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return 0;
+        }
+        try {
+            return Math.max(0, Integer.parseInt(value.trim()));
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
     /**
      * Converts a single Overpass element into an {@link OverpassStop}.
-     * Nodes use their own coordinates; ways and relations use their center.
+     * Nodes use their own coordinates. Ways use their own geometry or center.
+     * Relations are not converted to candidates from their centroid.
      */
     private static OverpassStop parseOverpassElement(JsonObject obj) {
         long id = obj.has("id") ? obj.get("id").getAsLong() : 0L;
@@ -505,6 +620,33 @@ public final class OsmMapProvider implements MapProvider {
             lat = obj.get("lat").getAsDouble();
             lon = obj.get("lon").getAsDouble();
             hasCoords = true;
+        } else if ("way".equals(elementType)
+                && obj.has("geometry") && obj.get("geometry").isJsonArray()) {
+            JsonArray geometry = obj.getAsJsonArray("geometry");
+            double latSum = 0.0;
+            double lonSum = 0.0;
+            int coordinateCount = 0;
+            for (JsonElement pointElement : geometry) {
+                if (!pointElement.isJsonObject()) {
+                    continue;
+                }
+                JsonObject point = pointElement.getAsJsonObject();
+                if (!point.has("lat") || !point.has("lon")) {
+                    continue;
+                }
+                double pointLat = point.get("lat").getAsDouble();
+                double pointLon = point.get("lon").getAsDouble();
+                if (Double.isFinite(pointLat) && Double.isFinite(pointLon)) {
+                    latSum += pointLat;
+                    lonSum += pointLon;
+                    coordinateCount++;
+                }
+            }
+            if (coordinateCount > 0) {
+                lat = latSum / coordinateCount;
+                lon = lonSum / coordinateCount;
+                hasCoords = true;
+            }
         } else if (obj.has("center") && obj.get("center").isJsonObject()) {
             JsonObject center = obj.getAsJsonObject("center");
             if (center.has("lat") && center.has("lon")) {
@@ -513,7 +655,11 @@ public final class OsmMapProvider implements MapProvider {
                 hasCoords = true;
             }
         }
-        if (!hasCoords) {
+        if ("relation".equals(elementType)) {
+            return null;
+        }
+        if (!hasCoords || !Double.isFinite(lat) || !Double.isFinite(lon)
+                || lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0) {
             return null;
         }
 
