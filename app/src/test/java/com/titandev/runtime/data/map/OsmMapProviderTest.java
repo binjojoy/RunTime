@@ -47,6 +47,7 @@ public class OsmMapProviderTest {
         assertEquals(MapResult.Status.HTTP_NOT_ACCEPTABLE, result.status);
         assertEquals(406, result.httpStatusCode);
         assertTrue(result.errorMessage.contains("HTTP 406"));
+        assertFalse(OsmMapProvider.isRetryableOverpassFailure(result));
 
         MapResult<List<OverpassStop>> malformed = OsmMapProvider.parseOverpassResponseBody(
                 "{not-json", "application/json", 200);
@@ -85,6 +86,7 @@ public class OsmMapProviderTest {
         assertEquals("osm_node_3", result.data.get(2).stopId);
         assertEquals("osm_way_4", result.data.get(3).stopId);
         assertEquals(10.02, result.data.get(2).latitude, 0.00001);
+        assertEquals("Unnamed bus stop", result.data.get(2).name);
         assertTrue(result.data.get(2).source.contains("stop_area relation #10"));
         assertFalse(result.data.get(2).source.contains(", stop_area relation #10"));
         assertFalse(result.data.stream().anyMatch(stop ->
@@ -113,6 +115,36 @@ public class OsmMapProviderTest {
     }
 
     @Test
+    public void namedRelationProvidesHumanReadableNameForUnnamedMember() {
+        String response = "{\"elements\":["
+                + "{\"type\":\"relation\",\"id\":30,\"tags\":{"
+                + "\"public_transport\":\"stop_area\",\"name:ml\":\"മുനിസിപ്പൽ ബസ് സ്റ്റാൻഡ്\"},"
+                + "\"members\":[{\"type\":\"node\",\"ref\":31,\"role\":\"platform\"}]},"
+                + "{\"type\":\"node\",\"id\":31,\"lat\":10.0,\"lon\":76.0}]}";
+
+        MapResult<List<OverpassStop>> result = OsmMapProvider.parseOverpassResponseBody(
+                response, "application/json", 200);
+
+        assertTrue(result.isSuccess());
+        assertEquals(1, result.data.size());
+        assertEquals("മുനിസിപ്പൽ ബസ് സ്റ്റാൻഡ്", result.data.get(0).name);
+    }
+
+    @Test
+    public void multilingualNameIsPreferredToGenericIdFallback() {
+        String response = "{\"elements\":["
+                + "{\"type\":\"node\",\"id\":32,\"lat\":10.0,\"lon\":76.0,"
+                + "\"tags\":{\"highway\":\"bus_stop\",\"name:ml\":\"ബസ് സ്റ്റോപ്പ്\"}}]}";
+
+        MapResult<List<OverpassStop>> result = OsmMapProvider.parseOverpassResponseBody(
+                response, "application/json", 200);
+
+        assertTrue(result.isSuccess());
+        assertEquals("ബസ് സ്റ്റോപ്പ്", result.data.get(0).name);
+        assertFalse(result.data.get(0).name.contains("#"));
+    }
+
+    @Test
     public void htmlErrorDocumentWithHttp200IsReportedAsServerError() {
         MapResult<List<OverpassStop>> result = OsmMapProvider.parseOverpassResponseBody(
                 "<?xml version=\"1.0\"?><html><body>runtime error</body></html>",
@@ -135,6 +167,16 @@ public class OsmMapProviderTest {
 
         assertEquals(MapResult.Status.SERVER_ERROR, result.status);
         assertEquals(200, result.httpStatusCode);
+        assertTrue(OsmMapProvider.isRetryableOverpassFailure(result));
+    }
+
+    @Test
+    public void permanentOverpassParseErrorIsNotRetried() {
+        MapResult<List<OverpassStop>> result = OsmMapProvider.parseOverpassResponseBody(
+                "{not-json", "application/json", 200);
+
+        assertEquals(MapResult.Status.INVALID_RESPONSE, result.status);
+        assertFalse(OsmMapProvider.isRetryableOverpassFailure(result));
     }
 
     @Test

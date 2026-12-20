@@ -548,14 +548,13 @@ public final class OsmMapProvider implements MapProvider {
                 Log.d(TAG, "Overpass attempt=" + attempt + ", HTTP=" + code
                         + ", status=" + result.status);
             }
-            boolean retryable = code == 502 || code == 503 || code == 504;
-            if (!retryable || attempt == OVERPASS_MAX_ATTEMPTS) {
+            if (!isRetryableOverpassFailure(result) || attempt == OVERPASS_MAX_ATTEMPTS) {
                 return result;
             }
             try {
                 long delayMs = result.retryAfterSeconds > 0
                         ? Math.min(30_000L, result.retryAfterSeconds * 1000L)
-                        : 500L * (1L << (attempt - 1));
+                        : 1000L * (1L << (attempt - 1));
                 Thread.sleep(delayMs);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -564,6 +563,19 @@ public final class OsmMapProvider implements MapProvider {
             }
         }
         return MapResult.error(MapResult.Status.SERVER_ERROR, "Overpass request failed");
+    }
+
+    static boolean isRetryableOverpassFailure(@NonNull MapResult<?> result) {
+        int code = result.httpStatusCode;
+        if (code == 502 || code == 503 || code == 504) {
+            return true;
+        }
+        if (result.status != MapResult.Status.SERVER_ERROR || code != 200
+                || result.errorMessage == null) {
+            return false;
+        }
+        return result.errorMessage.startsWith("Overpass runtime error")
+                || result.errorMessage.startsWith("Overpass query timed out");
     }
 
     @NonNull
@@ -632,6 +644,11 @@ public final class OsmMapProvider implements MapProvider {
             }
             MapResult<List<OverpassStop>> parsed =
                     parseOverpassResponseBody(content, response.header("Content-Type"), httpCode);
+            int retryAfterSeconds = parseRetryAfter(response.header("Retry-After"));
+            if (parsed.status == MapResult.Status.SERVER_ERROR && retryAfterSeconds > 0) {
+                parsed = MapResult.error(parsed.status, parsed.httpStatusCode,
+                        parsed.errorMessage, retryAfterSeconds);
+            }
             logOverpassResult(request.url().host(), httpCode, response.header("Content-Type"),
                     parsed.status, parsed.errorMessage);
             if (preferences.isDevVerboseLogging() && parsed.isSuccess()) {
@@ -703,6 +720,7 @@ public final class OsmMapProvider implements MapProvider {
 
         JsonArray elements = root.getAsJsonArray("elements");
         Map<String, List<String>> relationMemberSources = new LinkedHashMap<>();
+        Map<String, List<String>> relationMemberNames = new LinkedHashMap<>();
         for (JsonElement element : elements) {
             if (!element.isJsonObject()) {
                 continue;
@@ -713,6 +731,8 @@ public final class OsmMapProvider implements MapProvider {
                 continue;
             }
             long relationId = relation.has("id") ? relation.get("id").getAsLong() : 0L;
+            JsonObject relationTags = relation.getAsJsonObject("tags");
+            String relationName = extractStopName(relationTags);
             for (JsonElement memberElement : relation.getAsJsonArray("members")) {
                 if (!memberElement.isJsonObject()) {
                     continue;
@@ -738,6 +758,16 @@ public final class OsmMapProvider implements MapProvider {
                 if (!sources.contains(source)) {
                     sources.add(source);
                 }
+                if (relationName != null) {
+                    List<String> names = relationMemberNames.get(refKey);
+                    if (names == null) {
+                        names = new ArrayList<>();
+                        relationMemberNames.put(refKey, names);
+                    }
+                    if (!names.contains(relationName)) {
+                        names.add(relationName);
+                    }
+                }
             }
         }
 
@@ -752,8 +782,9 @@ public final class OsmMapProvider implements MapProvider {
                         ? object.get("type").getAsString() + "/" + object.get("id").getAsLong()
                         : "";
                 List<String> sources = relationMemberSources.get(refKey);
+                List<String> names = relationMemberNames.get(refKey);
                 boolean relationMember = sources != null && !sources.isEmpty();
-                OverpassStop stop = parseOverpassElement(object, relationMember, sources);
+                OverpassStop stop = parseOverpassElement(object, relationMember, sources, names);
                 if (stop != null) {
                     list.add(stop);
                 }
@@ -911,7 +942,8 @@ public final class OsmMapProvider implements MapProvider {
     private static OverpassStop parseOverpassElement(
             JsonObject obj,
             boolean relationMember,
-            @Nullable List<String> relationSources) {
+            @Nullable List<String> relationSources,
+            @Nullable List<String> relationNames) {
         if (!obj.has("id") || !obj.has("type")) {
             return null;
         }
@@ -947,7 +979,13 @@ public final class OsmMapProvider implements MapProvider {
         if (!hasStopCandidateTags(tags) && !relationMember) {
             return null;
         }
-        String name = extractStopName(tags, id);
+        String name = extractStopName(tags);
+        if (name == null && relationNames != null && !relationNames.isEmpty()) {
+            name = relationNames.get(0);
+        }
+        if (name == null) {
+            name = "Unnamed bus stop";
+        }
         StopType type = classifyStopType(name, tags);
 
         String stopId = "osm_" + elementType + "_" + id;
@@ -1005,16 +1043,22 @@ public final class OsmMapProvider implements MapProvider {
         return comma > 0 ? displayName.substring(0, comma).trim() : displayName;
     }
 
-    private static String extractStopName(@Nullable JsonObject tags, long osmId) {
+    @Nullable
+    private static String extractStopName(@Nullable JsonObject tags) {
         if (tags != null) {
-            if (tags.has("name") && !tags.get("name").getAsString().trim().isEmpty()) {
-                return tags.get("name").getAsString().trim();
-            }
-            if (tags.has("name:en") && !tags.get("name:en").getAsString().trim().isEmpty()) {
-                return tags.get("name:en").getAsString().trim();
+            String[] nameTags = {
+                    "name", "name:ml", "name:en", "official_name", "short_name", "loc_name"
+            };
+            for (String tag : nameTags) {
+                if (tags.has(tag) && tags.get(tag).isJsonPrimitive()) {
+                    String value = tags.get(tag).getAsString().trim();
+                    if (!value.isEmpty()) {
+                        return value;
+                    }
+                }
             }
         }
-        return "Bus Stop #" + osmId;
+        return null;
     }
 
     private static StopType classifyStopType(String name, @Nullable JsonObject tags) {

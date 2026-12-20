@@ -35,7 +35,7 @@ public class RouteStopMatcherTest {
         List<OverpassStop> candidates = Arrays.asList(
                 stop("n2", "Hub Stop", 10.0150, 76.3000, StopType.MAJOR_HUB),
                 stop("n1", "Mid Stop", 10.0050, 76.3000, StopType.PASSING_STOP),
-                stop("n3", "Mid Stop Duplicate", 10.0050, 76.3000, StopType.PASSING_STOP),
+                stop("n3", "Mid Stop", 10.0050, 76.3000, StopType.PASSING_STOP),
                 stop("n4", "Far Stop", 10.5000, 76.3000, StopType.PASSING_STOP));
 
         List<CorridorStop> ordered = RouteStopMatcher.match(
@@ -119,7 +119,7 @@ public class RouteStopMatcherTest {
     public void matchWithStatsCountsOffRouteAndDuplicateCandidates() {
         List<OverpassStop> candidates = Arrays.asList(
                 stop("on-route", "On route", 10.0050, 76.3000, StopType.PASSING_STOP),
-                stop("duplicate", "Duplicate", 10.0050, 76.3000, StopType.PASSING_STOP),
+                stop("duplicate", "On route", 10.0050, 76.3000, StopType.PASSING_STOP),
                 stop("far", "Far", 10.5000, 76.3000, StopType.PASSING_STOP));
 
         RouteStopMatcher.MatchResult result = RouteStopMatcher.matchWithStats(
@@ -129,5 +129,33 @@ public class RouteStopMatcherTest {
         assertEquals(1, result.rejectedOffRouteCount);
         assertEquals(1, result.deduplicatedCount);
         assertEquals(3, result.orderedStops.size());
+    }
+
+    @Test
+    public void matchPreservesNearbyOppositeSideStopsAtSameRouteProgress() {
+        List<OverpassStop> candidates = Arrays.asList(
+                stop("near-side", "Central Stop", 10.0050, 76.3000, StopType.PASSING_STOP),
+                stop("far-side", "Central Stop", 10.0050, 76.3002, StopType.PASSING_STOP));
+
+        List<CorridorStop> ordered = RouteStopMatcher.match(
+                origin, destination, polyline, 2.22, 600L, candidates);
+
+        assertEquals(4, ordered.size());
+        assertEquals("Central Stop", ordered.get(1).stopName);
+        assertEquals("Central Stop", ordered.get(2).stopName);
+        assertTrue(Math.abs(ordered.get(1).longitude - ordered.get(2).longitude) > 0.0001);
+    }
+
+    @Test
+    public void matchCollapsesSameNamedCandidatesWithinTwelveMeters() {
+        List<OverpassStop> candidates = Arrays.asList(
+                stop("platform", "Main Stop", 10.0050, 76.3000, StopType.PASSING_STOP),
+                stop("stop-position", "Main Stop", 10.00501, 76.30001, StopType.PASSING_STOP));
+
+        List<CorridorStop> ordered = RouteStopMatcher.match(
+                origin, destination, polyline, 2.22, 600L, candidates);
+
+        assertEquals(3, ordered.size());
+        assertEquals("Main Stop", ordered.get(1).stopName);
     }
 }
