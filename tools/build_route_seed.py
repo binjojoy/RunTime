@@ -1095,7 +1095,7 @@ def build_route(
         offsets[0] = 0
         offsets[-1] = round(geometry.duration_seconds)
         distances = interpolate_missing_values(distances)
-        offsets = interpolate_missing_values(offsets)
+        offsets = [int(round(value)) for value in interpolate_missing_values(offsets)]
         if not all_resolved:
             missing_count = sum(
                 result.latitude is None or result.longitude is None

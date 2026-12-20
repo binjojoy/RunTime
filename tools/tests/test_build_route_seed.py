@@ -459,3 +459,43 @@ def test_coordinate_far_from_generated_path_is_marked_for_confirmation(tmp_path)
     assert middle["coordinateStatus"] == "route_geometry_conflict"
     assert middle["sourceCoordinateStatus"] == "mapped_bus_stop"
     assert any("Middle" in warning for warning in warnings)
+
+
+def test_interpolated_baseline_offsets_are_integer_seconds(tmp_path):
+    source = route([
+        stop("Start", is_main=True, stop_type="STAND"),
+        stop("First missing"),
+        stop("Second missing"),
+        stop("End", is_main=True, stop_type="STAND"),
+    ])
+    encoded = seed.encode_polyline([(0.0, 0.0), (0.0, 0.01)])
+
+    def request_get(_url, _timeout):
+        return {
+            "code": "Ok",
+            "routes": [{"geometry": encoded, "distance": 1_111.0, "duration": 101.0}],
+        }
+
+    coordinates = {
+        ("fixture", seed.canonical_name("Start")): seed.ManualCoordinate(
+            0.0, 0.0, True, "mapped_bus_station", "fixture", "", ""
+        ),
+        ("fixture", seed.canonical_name("End")): seed.ManualCoordinate(
+            0.0, 0.01, True, "mapped_bus_station", "fixture", "", ""
+        ),
+    }
+
+    record, _ = seed.build_route(
+        source,
+        [],
+        tmp_path,
+        "https://example.invalid/route/v1/driving",
+        5,
+        request_get,
+        False,
+        coordinates,
+    )
+
+    offsets = [item["mapBaselineOffsetSec"] for item in record["stops"]]
+    assert offsets == [0, 34, 67, 101]
+    assert all(type(offset) is int for offset in offsets)
