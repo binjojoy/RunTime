@@ -114,4 +114,20 @@ public class RouteStopMatcherTest {
         assertNotNull(ordered.get(0).stopId);
         assertNotNull(ordered.get(1).stopId);
     }
+
+    @Test
+    public void matchWithStatsCountsOffRouteAndDuplicateCandidates() {
+        List<OverpassStop> candidates = Arrays.asList(
+                stop("on-route", "On route", 10.0050, 76.3000, StopType.PASSING_STOP),
+                stop("duplicate", "Duplicate", 10.0050, 76.3000, StopType.PASSING_STOP),
+                stop("far", "Far", 10.5000, 76.3000, StopType.PASSING_STOP));
+
+        RouteStopMatcher.MatchResult result = RouteStopMatcher.matchWithStats(
+                origin, destination, polyline, 2.22, 600L, candidates);
+
+        assertEquals(1, result.matchedRouteStopCount);
+        assertEquals(1, result.rejectedOffRouteCount);
+        assertEquals(1, result.deduplicatedCount);
+        assertEquals(3, result.orderedStops.size());
+    }
 }

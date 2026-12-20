@@ -38,6 +38,25 @@ public final class RouteStopMatcher {
     private RouteStopMatcher() {
     }
 
+    public static final class MatchResult {
+        @NonNull
+        public final List<CorridorStop> orderedStops;
+        public final int matchedRouteStopCount;
+        public final int rejectedOffRouteCount;
+        public final int deduplicatedCount;
+
+        private MatchResult(
+                @NonNull List<CorridorStop> orderedStops,
+                int matchedRouteStopCount,
+                int rejectedOffRouteCount,
+                int deduplicatedCount) {
+            this.orderedStops = orderedStops;
+            this.matchedRouteStopCount = matchedRouteStopCount;
+            this.rejectedOffRouteCount = rejectedOffRouteCount;
+            this.deduplicatedCount = deduplicatedCount;
+        }
+    }
+
     private static final class Matched {
         final OverpassStop stop;
         final double distanceAlongKm;
@@ -67,15 +86,31 @@ public final class RouteStopMatcher {
             double totalDistanceKm,
             long totalDurationSec,
             @Nullable List<OverpassStop> candidates) {
+        return matchWithStats(origin, destination, polyline, totalDistanceKm,
+                totalDurationSec, candidates).orderedStops;
+    }
+
+    @NonNull
+    public static MatchResult matchWithStats(
+            @NonNull PlaceCandidate origin,
+            @NonNull PlaceCandidate destination,
+            @NonNull List<LatLngPoint> polyline,
+            double totalDistanceKm,
+            long totalDurationSec,
+            @Nullable List<OverpassStop> candidates) {
+        int rawCandidateCount = candidates == null ? 0 : candidates.size();
         List<OverpassStop> deduped = GeoMath.deduplicateStops(
                 candidates == null ? new ArrayList<OverpassStop>() : candidates, DEDUP_RADIUS_METERS);
+        int initialDeduplicatedCount = rawCandidateCount - deduped.size();
 
         // Project every candidate onto the route geometry and keep those that lie on it.
         List<Matched> matched = new ArrayList<>();
+        int rejectedOffRouteCount = 0;
         for (OverpassStop candidate : deduped) {
             RouteSnapper.SnapResult snap = RouteSnapper.snap(
                     candidate.getLatitude(), candidate.getLongitude(), polyline, null);
             if (snap.distanceOffRouteMeters > MAX_SNAP_DISTANCE_METERS) {
+                rejectedOffRouteCount++;
                 continue;
             }
             matched.add(new Matched(candidate, snap.distanceAlongRouteKm, snap.progressFraction));
@@ -129,7 +164,11 @@ public final class RouteStopMatcher {
             ordered.add(createSyntheticDestination(
                     destination, totalDistanceKm, totalDurationSec, ordered.size()));
         }
-        return ordered;
+        return new MatchResult(
+                ordered,
+                unique.size(),
+                rejectedOffRouteCount,
+                initialDeduplicatedCount + matched.size() - unique.size());
     }
 
     private static CorridorStop createSyntheticOrigin(PlaceCandidate origin, int sequenceOrder) {

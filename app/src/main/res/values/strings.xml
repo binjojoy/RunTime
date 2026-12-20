@@ -236,4 +236,5 @@
     <string name="add_corridor_degraded_dialog_negative">Cancel</string>
     <string name="add_corridor_error_timeout">The map service took too long to respond.</string>
     <string name="add_corridor_error_invalid_response">The map service returned invalid data.</string>
+    <string name="add_corridor_error_not_acceptable">Overpass rejected the request (HTTP 406). Check the configured endpoint and retry.</string>
 </resources>

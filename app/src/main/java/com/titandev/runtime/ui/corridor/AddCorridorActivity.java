@@ -716,13 +716,18 @@ public class AddCorridorActivity extends AppCompatActivity {
             case INVALID_RESPONSE:
                 resId = R.string.add_corridor_error_invalid_response;
                 break;
+            case HTTP_NOT_ACCEPTABLE:
+                resId = R.string.add_corridor_error_not_acceptable;
+                break;
             case INVALID_INPUT:
             default:
                 resId = R.string.add_corridor_error_invalid;
                 break;
         }
         String msg = getString(resId);
-        if (detail != null && !detail.trim().isEmpty() && status == MapResult.Status.SERVER_ERROR) {
+        if (detail != null && !detail.trim().isEmpty()
+                && (status == MapResult.Status.SERVER_ERROR
+                || status == MapResult.Status.INVALID_RESPONSE)) {
             msg = msg + " (" + detail.trim() + ")";
         }
         showErrorMessage(msg);

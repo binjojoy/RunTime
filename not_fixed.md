@@ -142,6 +142,7 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 
 ### FIX 2 verification limitations (non-UI)
 
-- No phone is attached (`adb devices` shows none), so live Overpass/OSM corridor flow verification on a device could not be performed.
-- The local mock OSM server flow was not exercised because there is no device to install and run the APK on.
+- The exact Aluva KSRTC → Thankalam Municipal Bus Stand flow was exercised on the phone. Nominatim and OSRM succeeded; `overpass.private.coffee` returned HTTP 200 with an HTML/XML runtime error, and `overpass-api.de` returned HTTP 502 (query workers at capacity). An Overpass interpreter returned valid JSON with zero elements for the supplied Kerala bbox; a complete live Aluva stop preview is therefore still unverified.
+- The new set-union/member-expansion query was accepted by a live Overpass interpreter using a Zurich test bbox (HTTP 200, JSON, 2,441 raw elements). This verifies QL syntax and output semantics, not OSM coverage for Kerala.
+- The local mock OSM flow passed on the attached phone. Fixture counts: 7 raw objects, 3 referenced stop-area members, 5 parsed stop candidates, 5 matched route stops, and 5 final ordered preview stops. The unrelated address-role node and relation centroid were excluded. No mock corridor was saved.
 - Stop codes for matched OSM stops are suggested from names via `GeoMath.suggestStopCode`; no live OSM stop-code values were available to verify against.

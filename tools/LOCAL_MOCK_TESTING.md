@@ -36,6 +36,9 @@ to use the production HTTPS endpoints.
 3. Search destination with `destination`, then pick **Runtime Mock Destination Stand**.
 4. Tap **Fetch corridor**.
    - The ordered stops preview should list origin, mid junction and destination.
+   - The corridor response also includes a stop-area relation with a platform
+     member and an unqualified address member; the platform is eligible for
+     matching, while the unrelated address node is ignored.
    - The mock server terminal prints each `GET /nominatim/search`,
      `GET /osrm/route/v1/driving/...` and `POST /overpass/api/interpreter`.
 5. Optionally tap **Add bus (optional)**, enter a bus name, choose a service

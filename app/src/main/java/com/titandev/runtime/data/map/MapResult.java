@@ -16,7 +16,8 @@ public final class MapResult<T> {
         NO_ROUTE,
         INVALID_INPUT,
         TIMEOUT,
-        INVALID_RESPONSE
+        INVALID_RESPONSE,
+        HTTP_NOT_ACCEPTABLE
     }
 
     @NonNull

@@ -91,6 +91,23 @@ OVERPASS_STOPS = [
     },
 ]
 
+OVERPASS_STOP_AREA_ELEMENTS = [
+    {
+        "type": "relation",
+        "id": 910100,
+        "tags": {"public_transport": "stop_area"},
+        "members": [
+            {"type": "node", "ref": 910002, "role": "stop"},
+            {"type": "node", "ref": 910004, "role": "platform"},
+            {"type": "way", "ref": 910005, "role": "platform"},
+            {"type": "node", "ref": 910006, "role": "address"},
+        ],
+    },
+    {"type": "node", "id": 910004, "lat": 10.0105, "lon": 76.0105},
+    {"type": "way", "id": 910005, "center": {"lat": 10.011, "lon": 76.011}},
+    {"type": "node", "id": 910006, "lat": 10.0102, "lon": 76.0102},
+]
+
 LOGGER = None
 LOG_LOCK = threading.Lock()
 
@@ -269,7 +286,16 @@ class MockOsmHandler(BaseHTTPRequestHandler):
             elements = OVERPASS_STOPS
             label = "nearby"
         else:
-            elements = OVERPASS_STOPS
+            required_query_parts = (
+                ")->.stops;",
+                ")->.stopAreas;",
+                "(.stops;.stopAreas;.stopAreas >;);out body center;",
+            )
+            if not all(part in overpass_ql for part in required_query_parts):
+                self.send_json(400, {"error": "corridor query is missing stop-area set union"})
+                log_line(f"POST {self.path} -> 400 invalid corridor query construction")
+                return
+            elements = OVERPASS_STOPS + OVERPASS_STOP_AREA_ELEMENTS
             label = "corridor"
 
         payload = {
