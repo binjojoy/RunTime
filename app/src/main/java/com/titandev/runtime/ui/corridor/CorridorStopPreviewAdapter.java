@@ -121,8 +121,18 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             binding.tvStopName.setText((position + 1) + ". " + stop.stopName);
 
             String typeLabel = formatStopType(binding.getRoot().getContext(), stop.stopType);
-            binding.tvStopMeta.setText(String.format(
-                    Locale.US, "%s • %.1f km", typeLabel, stop.distanceFromOriginKm));
+            String qualityLabel = coordinateQualityLabel(binding.getRoot().getContext(), stop);
+            if (!stop.hasCoordinates) {
+                binding.tvStopMeta.setText(binding.getRoot().getContext().getString(
+                        R.string.corridor_stop_meta_unmapped, typeLabel));
+            } else if (qualityLabel != null) {
+                binding.tvStopMeta.setText(String.format(
+                        Locale.US, "%s • %s • %.1f km",
+                        typeLabel, qualityLabel, stop.distanceFromOriginKm));
+            } else {
+                binding.tvStopMeta.setText(String.format(
+                        Locale.US, "%s • %.1f km", typeLabel, stop.distanceFromOriginKm));
+            }
 
             boolean isManual = "manual".equals(stop.source);
             if (isManual && editListener != null) {
@@ -175,6 +185,25 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
                 default:
                     return context.getString(R.string.stop_type_passing_stop);
             }
+        }
+
+        @Nullable
+        private String coordinateQualityLabel(
+                @NonNull Context context,
+                @NonNull CorridorStop stop) {
+            if ("location_conflict".equals(stop.coordinateStatus)
+                    || "route_geometry_conflict".equals(stop.coordinateStatus)) {
+                return context.getString(R.string.saved_route_stop_confirmation_needed);
+            }
+            if ("candidate_match".equals(stop.coordinateStatus)
+                    || "multiple_platform_candidate".equals(stop.coordinateStatus)) {
+                return context.getString(R.string.corridor_stop_location_candidate);
+            }
+            if ("gtfs_map_anchor".equals(stop.coordinateStatus)
+                    || stop.coordinateStatus.startsWith("approximate_")) {
+                return context.getString(R.string.corridor_stop_location_approximate);
+            }
+            return null;
         }
     }
 }

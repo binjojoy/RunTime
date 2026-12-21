@@ -1,0 +1,27 @@
+# Edit from supplied list: 'Civil Station' and 'North Paravur (stand)' merged into 'North Paravur Private Bus Stand (stand)', because the private stand is the Civil Station stop.
+# Sequence reconstructed from mapped corridor data, not verified from a live departure.
+route_id: cherai_np_via_municipal
+name: Cherai Dispensary → North Paravur Private Bus Stand (via Municipal Junction)
+bus_note: Private ordinary
+stops: 15
+
+[stops]
+1. Dispensary (main)
+2. SMHSS
+3. Bakery
+4. Karuthala (main)
+5. Cherai Beach Junction
+6. Devaswam Nada (main)
+7. Palli
+8. Cherai Bridge
+9. Perumpadanna Bridge
+10. Perumpadanna (main)
+11. Prabhus
+12. KMK Junction (main)
+13. Municipal Junction (main)
+14. Namborichante aal (main)
+15. North Paravur Private Bus Stand (stand)
+
+[hints]
+Dispensary => Crown Homeo Dispensary (OpenStreetMap name)
+North Paravur Private Bus Stand => the private stand is at the Civil Station (user-confirmed)

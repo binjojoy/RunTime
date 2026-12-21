@@ -10,8 +10,8 @@ RunTime is a native, privacy-first Android application built for commuters who v
 
 ## Key Features
 
-* **100% Local & Privacy-First:** Zero cloud backends, zero third-party telemetry, zero login requirements, and zero advertising. All routes, stops, and journey histories remain securely on your device in a local Room SQLite database.
-* **Offline-Capable Transit Engine:** Powered by embedded OpenStreetMap (OSM) tools, Nominatim geocoding, OSRM routing, and Overpass queries, functioning reliably even when cellular coverage drops.
+* **100% Local & Privacy-First:** Zero cloud backends, zero third-party telemetry, zero login requirements, and zero advertising. Saved routes, stops, and journey histories remain on your device in a local Room SQLite database.
+* **Offline route access:** User-supplied route seeds can be available without a live map lookup. Place search and live route geometry use external OpenStreetMap services and require network access; their availability is not guaranteed offline.
 * **Multi-Class Service Support:** Tailored handling across transit service tiers:
   * **ORD** (Ordinary — stops at all passing stops)
   * **FSLS** (Fare Stage Limited Stop)
@@ -28,7 +28,7 @@ RunTime is a native, privacy-first Android application built for commuters who v
 
 ## User Interface Overview
 
-> *Note: RunTime starts completely clean on first launch with zero hardcoded routes or default clutter.*
+> *Note: RunTime starts with an empty local database (zero saved routes, buses, or journeys). Explicitly approved route-seed assets may be offered as optional route choices, but are not inserted into the database until the user saves a route.*
 
 The user interface follows strict Material You 3 Expressive guidelines, supporting Light, Dark (Pitch Black), and System Appearance modes.
 

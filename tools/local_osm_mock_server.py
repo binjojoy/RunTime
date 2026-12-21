@@ -91,7 +91,25 @@ OVERPASS_STOPS = [
     },
 ]
 
+OVERPASS_STOP_AREA_ELEMENTS = [
+    {
+        "type": "relation",
+        "id": 910100,
+        "tags": {"public_transport": "stop_area"},
+        "members": [
+            {"type": "node", "ref": 910002, "role": "stop"},
+            {"type": "node", "ref": 910004, "role": "platform"},
+            {"type": "way", "ref": 910005, "role": "platform"},
+            {"type": "node", "ref": 910006, "role": "address"},
+        ],
+    },
+    {"type": "node", "id": 910004, "lat": 10.0105, "lon": 76.0105},
+    {"type": "way", "id": 910005, "center": {"lat": 10.011, "lon": 76.011}},
+    {"type": "node", "id": 910006, "lat": 10.0102, "lon": 76.0102},
+]
+
 LOGGER = None
+OVERPASS_ENRICHMENT_REMARK = ""
 LOG_LOCK = threading.Lock()
 
 
@@ -263,14 +281,47 @@ class MockOsmHandler(BaseHTTPRequestHandler):
         form = parse_qs(raw_body)
         overpass_ql = (form.get("data") or [""])[0]
 
-        if "around:" in overpass_ql:
-            # Nearby-stop queries are not required by the current UI flow, but
-            # return the synthetic stops rather than failing unexpectedly.
+        is_enrichment = 'relation["public_transport"="stop_area"]' in overpass_ql
+        if "around:" in overpass_ql and not is_enrichment:
             elements = OVERPASS_STOPS
-            label = "nearby"
+            label = "primary nearby"
+        elif is_enrichment:
+            required_query_parts = (
+                'relation["public_transport"="stop_area"]',
+                'node(r.areas:"platform")',
+                'way(r.areas:"stop_position")',
+                ");out body center;",
+            )
+            if not all(part in overpass_ql for part in required_query_parts):
+                self.send_json(400, {"error": "enrichment query is missing member-role selectors"})
+                log_line(f"POST {self.path} -> 400 invalid enrichment query construction")
+                return
+            if OVERPASS_ENRICHMENT_REMARK:
+                self.send_json(200, {
+                    "remark": OVERPASS_ENRICHMENT_REMARK,
+                    "elements": [],
+                })
+                log_line(
+                    f"POST {self.path} -> 200 (enrichment runtime remark, "
+                    f"query_length={len(overpass_ql)})"
+                )
+                return
+            elements = OVERPASS_STOP_AREA_ELEMENTS
+            label = "stop-area enrichment"
         else:
+            required_query_parts = (
+                'node["highway"="bus_stop"]',
+                'node["public_transport"="platform"]',
+                'node["public_transport"="stop_position"]',
+                'way["public_transport"="platform"]',
+                ");out body center;",
+            )
+            if not all(part in overpass_ql for part in required_query_parts):
+                self.send_json(400, {"error": "primary query is missing tagged stop selectors"})
+                log_line(f"POST {self.path} -> 400 invalid corridor query construction")
+                return
             elements = OVERPASS_STOPS
-            label = "corridor"
+            label = "primary stop discovery"
 
         payload = {
             "version": 0.6,
@@ -285,12 +336,18 @@ class MockOsmHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    global LOGGER
+    global LOGGER, OVERPASS_ENRICHMENT_REMARK
     parser = argparse.ArgumentParser(description="Local mock OSM server for RunTime")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--log-file", default="")
+    parser.add_argument(
+        "--overpass-enrichment-remark",
+        default="",
+        help="Return this HTTP 200 JSON remark for stop-area enrichment requests.",
+    )
     args = parser.parse_args()
+    OVERPASS_ENRICHMENT_REMARK = args.overpass_enrichment_remark
 
     if args.log_file:
         LOGGER = open(args.log_file, "a", encoding="utf-8")

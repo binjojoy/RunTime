@@ -1,0 +1,4 @@
+route_id: highcourt_cherai_via_vypin
+name: High Court → Cherai Dispensary (via Vypin)
+reverse_of: cherai_highcourt_via_vypin
+bus_note: Private, via Vypin

@@ -24,7 +24,9 @@ import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.tracking.LiveTrackingService;
 
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Corridor timeline screen displaying ordered stops, baseline vs predicted ETAs,
@@ -38,6 +40,7 @@ public class TimelineActivity extends AppCompatActivity {
     private TimelineViewModel viewModel;
     private TimelineStopAdapter adapter;
     private PermissionHelper permissionHelper;
+    private final Set<Integer> expandedMainStopSequences = new HashSet<>();
     @Nullable
     private String currentAlertKey;
     @Nullable
@@ -55,6 +58,15 @@ public class TimelineActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
         adapter = new TimelineStopAdapter();
+        adapter.setOnMainStopClickListener(sequenceOrder -> {
+            if (!expandedMainStopSequences.add(sequenceOrder)) {
+                expandedMainStopSequences.remove(sequenceOrder);
+            }
+            TimelineViewModel.TimelineUiState state = viewModel.getUiState().getValue();
+            if (state != null) {
+                renderTimelineStops(state);
+            }
+        });
         binding.rvTimeline.setLayoutManager(new LinearLayoutManager(this));
         binding.rvTimeline.setAdapter(adapter);
 
@@ -181,10 +193,7 @@ public class TimelineActivity extends AppCompatActivity {
         binding.chipBusSelector.setText(
                 state.busLabel.isEmpty() ? getString(R.string.timeline_default_bus) : state.busLabel);
 
-        boolean empty = state.stops.isEmpty();
-        binding.tvEmptyTimeline.setVisibility(empty ? View.VISIBLE : View.GONE);
-        binding.rvTimeline.setVisibility(empty ? View.GONE : View.VISIBLE);
-        adapter.submitList(state.stops);
+        renderTimelineStops(state);
 
         renderTrafficAlert(state);
 
@@ -207,6 +216,15 @@ public class TimelineActivity extends AppCompatActivity {
             binding.btnPrimaryTripAction.setText(R.string.timeline_start_trip);
             binding.btnPauseResume.setVisibility(View.GONE);
         }
+    }
+
+    private void renderTimelineStops(@NonNull TimelineViewModel.TimelineUiState state) {
+        java.util.List<TimelineViewModel.TimelineStopItem> visibleStops =
+                TimelineStopVisibility.filter(state.stops, expandedMainStopSequences);
+        boolean empty = visibleStops.isEmpty();
+        binding.tvEmptyTimeline.setVisibility(empty ? View.VISIBLE : View.GONE);
+        binding.rvTimeline.setVisibility(empty ? View.GONE : View.VISIBLE);
+        adapter.submitList(visibleStops);
     }
 
     private void renderTrafficAlert(@NonNull TimelineViewModel.TimelineUiState state) {

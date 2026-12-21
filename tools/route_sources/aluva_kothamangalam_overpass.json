@@ -1,0 +1,8839 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-20T12:26:30Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 1195407672,
+  "lat": 10.1015078,
+  "lon": 76.5416684,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Cherukunnam",
+    "name:ml": "ചെറുകുന്നം",
+    "network": "RTO17",
+    "place": "village",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 1195407691,
+  "lat": 10.0697318,
+  "lon": 76.6021079,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nangelipadi",
+    "name:ml": "നങ്ങേലിപ്പടി",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 1525970903,
+  "lat": 10.0730236,
+  "lon": 76.3991994,
+  "tags": {
+    "highway": "bus_stop",
+    "name": "Confident ATIK III"
+  }
+},
+{
+  "type": "node",
+  "id": 1719483659,
+  "lat": 10.0936438,
+  "lon": 76.5042864,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "ChanganChira",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 1719486902,
+  "lat": 10.0918794,
+  "lon": 76.5100934,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "peechinammukal",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 1930595751,
+  "lat": 10.0604552,
+  "lon": 76.6287507,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "കോതമംഗലം",
+    "name:en": "Kothamangalam",
+    "name:ml": "കോതമംഗലം",
+    "operator": "KSRTC",
+    "public_transport": "station",
+    "short_name": "KMG"
+  }
+},
+{
+  "type": "node",
+  "id": 3106190998,
+  "lat": 10.1206148,
+  "lon": 76.5562147,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 4021153223,
+  "lat": 10.1102298,
+  "lon": 76.3493897,
+  "tags": {
+    "name": "Aluva",
+    "name:hi": "आलुवा",
+    "name:ml": "ആലുവാ",
+    "network": "Kochi Metro",
+    "note": "Contributors are requested to not edit the \"network\" and the \"operator\" tags. (2023/11/08)",
+    "operator": "Kochi Metro Rail Limited",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "ALVA",
+    "start_date": "2017-06-19",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4270131792,
+  "lat": 10.1307559,
+  "lon": 76.3902447,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thettaly",
+    "name:ml": "തെറ്റാലി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4290205591,
+  "lat": 10.1223671,
+  "lon": 76.3668073,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Gandhipuram",
+    "name:ml": "ഗാന്ധിപുരം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4291964894,
+  "lat": 10.0811722,
+  "lon": 76.3482038,
+  "tags": {
+    "highway": "bus_stop",
+    "name": "Kunnatheri Junction",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4291964895,
+  "lat": 10.1282229,
+  "lon": 76.3725752,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kondotty",
+    "name:ml": "കൊണ്ടോട്ടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4292013891,
+  "lat": 10.1280053,
+  "lon": 76.3692844,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Purayar",
+    "name:ml": "പുറയാർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4300226389,
+  "lat": 10.1100516,
+  "lon": 76.3724534,
+  "tags": {
+    "highway": "bus_stop",
+    "name": "Thottumugham , Aluva"
+  }
+},
+{
+  "type": "node",
+  "id": 4377015759,
+  "lat": 10.1039998,
+  "lon": 76.5668501,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 4377208420,
+  "lat": 10.1212900,
+  "lon": 76.5690200,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 4419870996,
+  "lat": 10.1186635,
+  "lon": 76.3433064,
+  "tags": {
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Paravoor Kavala",
+    "name:en": "Paravoor Kavala",
+    "name:ml": "പറവൂര്‍ കവല",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 4889056845,
+  "lat": 10.1029556,
+  "lon": 76.3584376,
+  "tags": {
+    "alt_name": "Thrikkunnathu Seminary",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Aluva Police Station",
+    "name:ml": "ആലുവ പോലീസ് സ്റ്റേഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 4889056860,
+  "lat": 10.1030366,
+  "lon": 76.3557487,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thrikkunnathu Seminary",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 5217325198,
+  "lat": 10.0767076,
+  "lon": 76.6294483,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ramalloor bus stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 5524950666,
+  "lat": 10.0814506,
+  "lon": 76.3644444,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kodikuthmala",
+    "name:ml": "കൊടികുത്തുമല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830236,
+  "lat": 10.0568213,
+  "lon": 76.4568369,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vathimattom",
+    "name:ml": "വാതിമറ്റം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830237,
+  "lat": 10.0589330,
+  "lon": 76.4594366,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bank Junction",
+    "name:ml": "ബാങ്ക് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830238,
+  "lat": 10.0515189,
+  "lon": 76.4492134,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chelakkulam",
+    "name:ml": "ചേലകുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830239,
+  "lat": 10.0540438,
+  "lon": 76.4530939,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Jai Bharath College",
+    "name:ml": "ജയ് ഭാരത് കോളേജ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830250,
+  "lat": 10.0506459,
+  "lon": 76.4274615,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vilangu",
+    "name:ml": "വിലങ്ങ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830260,
+  "lat": 10.0600190,
+  "lon": 76.4196200,
+  "tags": {
+    "alt_name": "Muri Vilangu",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Murivilangu",
+    "name:ml": "മുറിവിലങ്ങ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830261,
+  "lat": 10.0568080,
+  "lon": 76.4106610,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chemmalappady Bus Stop",
+    "public_transport": "station",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830277,
+  "lat": 10.0594810,
+  "lon": 76.3953945,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-09-25",
+    "highway": "bus_stop",
+    "name": "Pukkattupady",
+    "name:ml": "പൂക്കാട്ടുപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830292,
+  "lat": 10.0492144,
+  "lon": 76.3719935,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuzhivelippady",
+    "name:ml": "കുഴിവേലിപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830299,
+  "lat": 10.0491390,
+  "lon": 76.3405265,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "HMT Machine Tools",
+    "name:ml": "എച്ച്എംടി മെഷീൻ ടൂൾസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5757830300,
+  "lat": 10.0544913,
+  "lon": 76.3550784,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "HMT Colony",
+    "name:ml": "എച്ച്എംടി കോളനി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 5936121056,
+  "lat": 10.0858880,
+  "lon": 76.4812912,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thuruthiply Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 5975126689,
+  "lat": 10.1087397,
+  "lon": 76.4582467,
+  "tags": {
+    "alt_name": "Palli padi",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palli Kavala",
+    "name:ml": "പള്ളി കവല",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6031832109,
+  "lat": 10.0872796,
+  "lon": 76.3427855,
+  "tags": {
+    "name": "Companypady",
+    "name:ml": "കമ്പനിപ്പടി",
+    "network": "Kochi Metro",
+    "note": "Contributors are requested to not edit the \"network\" and the \"operator\" tags. (2023/11/08)",
+    "operator": "Kochi Metro Rail Limited",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "CPPY",
+    "start_date": "2017-06-19",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6031832114,
+  "lat": 10.0950337,
+  "lon": 76.3465790,
+  "tags": {
+    "name": "Pulinchodu",
+    "name:ml": "പു‍ളിഞ്ചോട്",
+    "network": "Kochi Metro",
+    "note": "Contributors are requested to not edit the \"network\" and the \"operator\" tags. (2023/11/08)",
+    "operator": "Kochi Metro Rail Limited",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "PNCU",
+    "start_date": "2017-06-19",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6031832133,
+  "lat": 10.1102300,
+  "lon": 76.3493248,
+  "tags": {
+    "name": "Aluva",
+    "name:hi": "आलुवा",
+    "name:ml": "ആലുവാ",
+    "network": "Kochi Metro",
+    "note": "Contributors are requested to not edit the \"network\" and the \"operator\" tags. (2023/11/08)",
+    "operator": "Kochi Metro Rail Limited",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "ALVA",
+    "start_date": "2017-06-19",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6031832178,
+  "lat": 10.0950342,
+  "lon": 76.3465330,
+  "tags": {
+    "name": "Pulinchodu",
+    "name:ml": "പു‍ളിഞ്ചോട്",
+    "network": "Kochi Metro",
+    "note": "Contributors are requested to not edit the \"network\" and the \"operator\" tags. (2023/11/08)",
+    "operator": "Kochi Metro Rail Limited",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "PNCU",
+    "start_date": "2017-06-19",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6039119919,
+  "lat": 10.0696578,
+  "lon": 76.3856327,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "NAD Kavala",
+    "name:ml": "എൻഎഡി കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6039131398,
+  "lat": 10.0523499,
+  "lon": 76.3823012,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "KMEA",
+    "name:ml": "കെ.എം.ഇ.എ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 6043484164,
+  "lat": 10.0503396,
+  "lon": 76.3773508,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Punchayath Junction",
+    "name:ml": "പഞ്ചായത്ത് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 6043556589,
+  "lat": 10.0653482,
+  "lon": 76.3899502,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kunjattukara",
+    "name:ml": "കുഞ്ഞാട്ടുകര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 6057196627,
+  "lat": 10.0651526,
+  "lon": 76.3898808,
+  "tags": {
+    "name": "Kunjattukara Bus stop",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 6242749082,
+  "lat": 10.0873010,
+  "lon": 76.3427351,
+  "tags": {
+    "name": "Companypady",
+    "name:ml": "കമ്പനിപ്പടി",
+    "network": "Kochi Metro",
+    "note": "Contributors are requested to not edit the \"network\" and the \"operator\" tags. (2023/11/08)",
+    "operator": "Kochi Metro Rail Limited",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "ref": "CPPY",
+    "start_date": "2017-06-19",
+    "subway": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 6972502986,
+  "lat": 10.0795359,
+  "lon": 76.5842566,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Companypady",
+    "network": "RTO17",
+    "operator": "Private,ksrtc",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6972502987,
+  "lat": 10.0802567,
+  "lon": 76.5789802,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Erumalappady East",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6972502988,
+  "lat": 10.0806082,
+  "lon": 76.5756630,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Erumalappady West",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6972502989,
+  "lat": 10.0824355,
+  "lon": 76.5735602,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Erumalappady Canal",
+    "network": "RTO17",
+    "operator": "ksrtc,private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6972511458,
+  "lat": 10.0760877,
+  "lon": 76.5936883,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nellikuzhi",
+    "network": "RTO17",
+    "operator": "private,ksrtc",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6972511459,
+  "lat": 10.0725759,
+  "lon": 76.5973666,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nellikkuzhi Canal",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588898,
+  "lat": 10.0702402,
+  "lon": 76.6049618,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Rado Tyres",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588899,
+  "lat": 10.0693138,
+  "lon": 76.6067681,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Elambra Pallippadi",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588902,
+  "lat": 10.0658040,
+  "lon": 76.6182947,
+  "tags": {
+    "alt_name": "Thaluk Hospital",
+    "alt_name:ml": "താലൂക് ആശുപത്രി",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel Direction : Towards Kothamangalam town",
+    "highway": "bus_stop",
+    "name": "Govt. Hospital",
+    "name:ml": "ഗവ. ആശുപത്രി",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588903,
+  "lat": 10.0774089,
+  "lon": 76.5905544,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nellikuzhi Panchayat",
+    "network": "RTO17",
+    "operator": "Private,ksrtc",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588904,
+  "lat": 10.0899060,
+  "lon": 76.5659213,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pachupilla pady",
+    "network": "RTO17",
+    "operator": "ksrtc,private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588907,
+  "lat": 10.0986381,
+  "lon": 76.5475880,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kalmbadamthondu",
+    "network": "RTO17",
+    "operator": "private,ksrtc",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 6975588908,
+  "lat": 10.1005377,
+  "lon": 76.5400522,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Cherukunnam",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7090079390,
+  "lat": 10.1062524,
+  "lon": 76.3562001,
+  "tags": {
+    "bench": "no",
+    "bin": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "yes",
+    "name": "Aluva KSRTC Stand",
+    "name:en": "Aluva",
+    "name:ml": "ആലുവ കെ.എസ്.ആർ.ടി.സി",
+    "operator": "KSRTC",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes",
+    "short_name": "ALY"
+  }
+},
+{
+  "type": "node",
+  "id": 7387991084,
+  "lat": 10.0582740,
+  "lon": 76.6156977,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "M A College Bus Stop",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7388030029,
+  "lat": 10.0660083,
+  "lon": 76.6286197,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7413964049,
+  "lat": 10.1137435,
+  "lon": 76.3461772,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottakkattukara",
+    "name:ml": "തോട്ടക്കാട്ടുകര",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7463909910,
+  "lat": 10.0844772,
+  "lon": 76.3476457,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Darussalam Junction",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7465152253,
+  "lat": 10.1274870,
+  "lon": 76.4727935,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kanjirakkad",
+    "name:ml": "കാഞ്ഞിരക്കാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7465152254,
+  "lat": 10.1266778,
+  "lon": 76.4731791,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kanjirakkad",
+    "name:ml": "കാഞ്ഞിരക്കാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7465185328,
+  "lat": 10.1156557,
+  "lon": 76.4818259,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7465185329,
+  "lat": 10.1175072,
+  "lon": 76.4802381,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Civil Station",
+    "name:ml": "സിവിൽ സ്റ്റേഷൻ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7465185348,
+  "lat": 10.1167960,
+  "lon": 76.4759331,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kalady Junction",
+    "name:ml": "കാലടി ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7465185358,
+  "lat": 10.1137960,
+  "lon": 76.4755196,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kolancheri Kavala",
+    "name:ml": "കോലഞ്ചേരി കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7465374247,
+  "lat": 10.0886248,
+  "lon": 76.3435051,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Companypady",
+    "name:ml": "കമ്പനിപ്പടി",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7465399689,
+  "lat": 10.0882451,
+  "lon": 76.3460805,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Manthrakkal Junction",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7465555388,
+  "lat": 10.0924402,
+  "lon": 76.3448390,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Kerala State Road Transport Corporation Regional Workshop",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 7465964472,
+  "lat": 10.0633811,
+  "lon": 76.6290701,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Adimaly, Idukki, Pothanicad etc.",
+    "highway": "bus_stop",
+    "name": "Pallithazham",
+    "name:ml": "പള്ളിത്താഴം",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7465985214,
+  "lat": 10.0651233,
+  "lon": 76.6274483,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7466959759,
+  "lat": 10.1132053,
+  "lon": 76.5085817,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vattolipady Bus Stop",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7467524503,
+  "lat": 10.1308590,
+  "lon": 76.4704296,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallippady",
+    "name:ml": "പള്ളിപ്പടി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7467896054,
+  "lat": 10.0925134,
+  "lon": 76.3456958,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Garage KSRTC",
+    "name:ml": "ഗ്യാരേജ് കെഎസ്ആർടിസി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7470178156,
+  "lat": 10.0952063,
+  "lon": 76.5553893,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Odakkali Shappumpadi",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 7470468547,
+  "lat": 10.0736136,
+  "lon": 76.5080650,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palam Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7471067592,
+  "lat": 10.0647975,
+  "lon": 76.6255247,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Adimaly, Idukki, Pothanicad etc.",
+    "highway": "bus_stop",
+    "name": "Police Station",
+    "name:ml": "പോലീസ് സ്റ്റേഷൻ",
+    "network": "Private;KSRTC",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7472717779,
+  "lat": 10.1162741,
+  "lon": 76.4958240,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7472717780,
+  "lat": 10.1161094,
+  "lon": 76.4960860,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7478092681,
+  "lat": 10.1113210,
+  "lon": 76.5310248,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mudikkarai bus stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7492238746,
+  "lat": 10.0620654,
+  "lon": 76.3952404,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Wire Ropes Junction",
+    "name:ml": "വയർ റോപ്സ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7496688161,
+  "lat": 10.0892327,
+  "lon": 76.3878175,
+  "tags": {
+    "alt_name": "Rajagiri Hospital",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "GTN Junction",
+    "name:ml": "ജിഎൻടി ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7509094160,
+  "lat": 10.0851568,
+  "lon": 76.5196440,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Rayamangalam",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7511935362,
+  "lat": 10.0849587,
+  "lon": 76.6287023,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7511951464,
+  "lat": 10.0833069,
+  "lon": 76.6281538,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Library Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7511981951,
+  "lat": 10.0858154,
+  "lon": 76.6355408,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7513160787,
+  "lat": 10.0925870,
+  "lon": 76.6262206,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Padammali",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7513202354,
+  "lat": 10.0889982,
+  "lon": 76.6273927,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Karingazha",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 7519098707,
+  "lat": 10.0546604,
+  "lon": 76.6151284,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Muvattupuzha",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Sub Station",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 7921767699,
+  "lat": 10.1302717,
+  "lon": 76.3455358,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kunnumpuram",
+    "name:ml": "കുന്നുംപ്പുറം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7921952826,
+  "lat": 10.1297477,
+  "lon": 76.3517374,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Desham",
+    "name:ml": "ദേശം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 7922055453,
+  "lat": 10.1306269,
+  "lon": 76.3522423,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Desham",
+    "name:ml": "ദേശം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8278557936,
+  "lat": 10.0696609,
+  "lon": 76.6129418,
+  "tags": {
+    "bus": "yes",
+    "description": "waiting shed",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8494031883,
+  "lat": 10.1107292,
+  "lon": 76.3503832,
+  "tags": {
+    "alt_name": "Metro",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bypass",
+    "name:ml": "ബൈപ്പാസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8687950331,
+  "lat": 10.1159177,
+  "lon": 76.4541907,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "departures_board": "yes",
+    "highway": "bus_stop",
+    "name": "Mudickal",
+    "name:ml": "മുടിക്കൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8733786920,
+  "lat": 10.1070407,
+  "lon": 76.3497265,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Market Junction",
+    "name:ml": "മാർക്കറ്റ് ജംങ്ഷൻ",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8741177693,
+  "lat": 10.1144276,
+  "lon": 76.4637845,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palakkattuthazham",
+    "name:ml": "പാലക്കാട്ടുതാഴം",
+    "operator": "government",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8741177694,
+  "lat": 10.1139917,
+  "lon": 76.4645172,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palakkattuthazham",
+    "name:ml": "പാലക്കാട്ടുതാഴം",
+    "operator": "government",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8741199434,
+  "lat": 10.1160604,
+  "lon": 76.4605314,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8741199435,
+  "lat": 10.1161466,
+  "lon": 76.4606017,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8769394811,
+  "lat": 10.0695873,
+  "lon": 76.6021782,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nangelipadi",
+    "name:ml": "നങ്ങേലിപ്പടി",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8833323332,
+  "lat": 10.0644763,
+  "lon": 76.3977969,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallikutti",
+    "name:ml": "പള്ളികുറ്റി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8836562672,
+  "lat": 10.0520884,
+  "lon": 76.4296454,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "yes",
+    "highway": "bus_stop",
+    "name": "Vilangu Schoolpadi",
+    "name:ml": "വിലങ്ങ് സ്കൂൾപ്പടി",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8836562674,
+  "lat": 10.0491155,
+  "lon": 76.4250252,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ambalapady",
+    "name:ml": "അമ്പലപ്പടി",
+    "network": "RTo17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8838707635,
+  "lat": 10.1249515,
+  "lon": 76.3728310,
+  "tags": {
+    "alt_name": "Puravarikkal Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kondotty Valavu",
+    "name:ml": "കൊണ്ടോട്ടി വളവ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8838715051,
+  "lat": 10.1251739,
+  "lon": 76.3769015,
+  "tags": {
+    "alt_name": "Puravarikkal Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thuruth",
+    "name:ml": "തുരുത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8850196296,
+  "lat": 10.1168388,
+  "lon": 76.4887445,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ashram Higher Secondary School Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8859490252,
+  "lat": 10.0834323,
+  "lon": 76.4814136,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Erappu Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8864658968,
+  "lat": 10.0765530,
+  "lon": 76.4764644,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Poonoor Bus Stop",
+    "public_transport": "platform",
+    "ref": "RTO17"
+  }
+},
+{
+  "type": "node",
+  "id": 8864658969,
+  "lat": 10.0754415,
+  "lon": 76.4780051,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Poonoor School Bus Stop",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8864658970,
+  "lat": 10.0800352,
+  "lon": 76.4710469,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bethani Bus Stop",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8864666705,
+  "lat": 10.0688834,
+  "lon": 76.6127927,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Municipal Bus Stand Thankalam",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "node",
+  "id": 8867949074,
+  "lat": 10.1272478,
+  "lon": 76.4274701,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thrikkanikavu Bus Stop",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8883122023,
+  "lat": 10.0837514,
+  "lon": 76.6102900,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 8883122024,
+  "lat": 10.0836648,
+  "lon": 76.6104080,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8883578165,
+  "lat": 10.0692759,
+  "lon": 76.6128927,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction : Towards Kothamangalam.",
+    "highway": "bus_stop",
+    "name": "Thankalam",
+    "name:ml": "തങ്കളം",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8887723785,
+  "lat": 10.0661898,
+  "lon": 76.4938366,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8889761719,
+  "lat": 10.0719478,
+  "lon": 76.4870282,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8891647663,
+  "lat": 10.1225564,
+  "lon": 76.5573591,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 8891766559,
+  "lat": 10.1101188,
+  "lon": 76.5521628,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "stop_position"
+  }
+},
+{
+  "type": "node",
+  "id": 8892374517,
+  "lat": 10.0820359,
+  "lon": 76.6094383,
+  "tags": {
+    "highway": "bus_stop",
+    "survey:date": "2021-07-04"
+  }
+},
+{
+  "type": "node",
+  "id": 8900690069,
+  "lat": 10.0567747,
+  "lon": 76.5135382,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shappumpadi bus stop",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8937374829,
+  "lat": 10.1208226,
+  "lon": 76.3637560,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Railway Gate",
+    "name:ml": "റെയിൽവെ ഗേറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8937394616,
+  "lat": 10.1258576,
+  "lon": 76.3516917,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Deshom Kadav",
+    "name:ml": "ദേശം കടവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 8948819334,
+  "lat": 10.1173078,
+  "lon": 76.5902376,
+  "tags": {
+    "addr:city": "kothamangalam",
+    "addr:housenumber": "Cheranganal",
+    "addr:postcode": "686692",
+    "addr:street": "Kottappady",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "internet_access": "no",
+    "name": "Cheranganal Junction",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8948918221,
+  "lat": 10.1222722,
+  "lon": 76.5931077,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8948928337,
+  "lat": 10.1197265,
+  "lon": 76.5929545,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "cheranganal bus stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 8948932926,
+  "lat": 10.1170866,
+  "lon": 76.5833777,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kottappady Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 9014941271,
+  "lat": 10.0735396,
+  "lon": 76.4143184,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malayidamthuruth",
+    "name:ml": "മാലയിടം തുരുത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9048625822,
+  "lat": 10.0602479,
+  "lon": 76.6291446,
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "KSRTC Bus Stand",
+    "public_transport": "station",
+    "survey:date": "2021-08-30"
+  }
+},
+{
+  "type": "node",
+  "id": 9258708873,
+  "lat": 10.0813258,
+  "lon": 76.3397120,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ambattukavu",
+    "name:ml": "അമ്പാട്ടുകാവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318037198,
+  "lat": 10.1050301,
+  "lon": 76.3512495,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Karothukuzhi",
+    "name:ml": "കാരോത്തുകുഴി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318037205,
+  "lat": 10.1100490,
+  "lon": 76.3591566,
+  "tags": {
+    "alt_name": "Post Office",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Town Hall",
+    "name:ml": "ടൌൺ ഹാൾ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077918,
+  "lat": 10.0871447,
+  "lon": 76.3427965,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Companypady",
+    "name:ml": "കമ്പനിപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077919,
+  "lat": 10.0925035,
+  "lon": 76.3458999,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Garage KSRTC",
+    "name:ml": "ഗ്യാരേജ് കെഎസ്ആർടിസി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077920,
+  "lat": 10.0988230,
+  "lon": 76.3474149,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pulinchodu",
+    "name:ml": "പുളിഞ്ചോട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077921,
+  "lat": 10.1053951,
+  "lon": 76.3545426,
+  "tags": {
+    "alt_name": "Aspathri padi",
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "name": "Government Hospital",
+    "name:ml": "ഗവൺമെന്റ് ആശുപത്രി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077922,
+  "lat": 10.1068402,
+  "lon": 76.3559367,
+  "tags": {
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "yes",
+    "name": "Aluva KSRTC",
+    "name:ml": "ആലുവ കെ.എസ്.ആർ.ടി.സി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077923,
+  "lat": 10.1076107,
+  "lon": 76.3601773,
+  "tags": {
+    "bus": "yes",
+    "check_date:shelter": "2026-07-01",
+    "highway": "bus_stop",
+    "name": "Pump Junction",
+    "name:ml": "പമ്പ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077924,
+  "lat": 10.1126713,
+  "lon": 76.3533416,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bank Junction",
+    "name:ml": "ബാങ്ക് ജംങ്ഷൻ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077926,
+  "lat": 10.1085363,
+  "lon": 76.3508164,
+  "tags": {
+    "alt_name": "Aluva Private Bus Stand",
+    "bench": "yes",
+    "bin": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "yes",
+    "name": "Aluva",
+    "name:ml": "ആലുവ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318077927,
+  "lat": 10.1081750,
+  "lon": 76.3508646,
+  "tags": {
+    "alt_name": "Aluva Private Bus Stand",
+    "bench": "yes",
+    "bin": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "yes",
+    "name": "Aluva",
+    "name:ml": "ആലുവ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964492,
+  "lat": 10.1056252,
+  "lon": 76.3507601,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Karothukuzhi",
+    "name:ml": "കാരോത്തുകുഴി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964493,
+  "lat": 10.1076823,
+  "lon": 76.3569215,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-07-04",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Old Railway",
+    "name:ml": "പഴയ റെയിൽവെ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964494,
+  "lat": 10.1052287,
+  "lon": 76.3585310,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Zeenath Junction",
+    "name:ml": "സീനത്ത് ജംങ്ഷൻ",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964495,
+  "lat": 10.1113991,
+  "lon": 76.3515284,
+  "tags": {
+    "alt_name": "Aluva",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bank Junction",
+    "name:ml": "ബാങ്ക് ജംങ്ഷൻ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964496,
+  "lat": 10.1108935,
+  "lon": 76.3504150,
+  "tags": {
+    "alt_name": "Metro",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bypass",
+    "name:ml": "ബൈപ്പാസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964497,
+  "lat": 10.1138436,
+  "lon": 76.3464557,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-09-03",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Thottakkattukara",
+    "name:ml": "തോട്ടക്കാട്ടുകര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964498,
+  "lat": 10.1201148,
+  "lon": 76.3427174,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Paravoor Kavala",
+    "name:en": "Paravoor Kavala",
+    "name:ml": "പറവൂര്‍ കവല",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964499,
+  "lat": 10.1239811,
+  "lon": 76.3400506,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Seminari Padi",
+    "name:ml": "സെമിനാരി പടി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964500,
+  "lat": 10.1244643,
+  "lon": 76.3397845,
+  "tags": {
+    "bus": "yes",
+    "check_date:shelter": "2026-09-03",
+    "highway": "bus_stop",
+    "name": "Seminari Padi",
+    "name:ml": "സെമിനാരി പടി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964501,
+  "lat": 10.1300072,
+  "lon": 76.3452575,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Kunnumpuram",
+    "name:ml": "കുന്നുംപ്പുറം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9318964502,
+  "lat": 10.1300083,
+  "lon": 76.3517375,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Desham",
+    "name:ml": "ദേശം",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9319162420,
+  "lat": 10.1080187,
+  "lon": 76.3494864,
+  "tags": {
+    "alt_name": "Aluva Market",
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Seemas",
+    "name:ml": "സീമാസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206878,
+  "lat": 10.1131968,
+  "lon": 76.4738386,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Perumbavoor",
+    "name:ml": "പെരുമ്പാവൂർ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206879,
+  "lat": 10.1150569,
+  "lon": 76.4742968,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Perumbavoor",
+    "name:ml": "പെരുമ്പാവൂർ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206881,
+  "lat": 10.1144893,
+  "lon": 76.4688992,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Millu Padi",
+    "name:ml": "മില്ല് പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206882,
+  "lat": 10.1145638,
+  "lon": 76.4688198,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Millu Padi",
+    "name:ml": "മില്ല് പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206883,
+  "lat": 10.1138777,
+  "lon": 76.4636492,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palakkattuthazham",
+    "name:ml": "പാലക്കാട്ടുതാഴം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206884,
+  "lat": 10.1118927,
+  "lon": 76.4611517,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mavinchuvadu",
+    "name:ml": "മാവിൻചുവട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206885,
+  "lat": 10.1118320,
+  "lon": 76.4609125,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mavinchuvadu",
+    "name:ml": "മാവിൻചുവട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206886,
+  "lat": 10.1104412,
+  "lon": 76.4597035,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallipadi",
+    "name:ml": "പള്ളിപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206887,
+  "lat": 10.1104449,
+  "lon": 76.4595578,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallipadi",
+    "name:ml": "പള്ളിപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206888,
+  "lat": 10.1088720,
+  "lon": 76.4583674,
+  "tags": {
+    "alt_name": "Palli padi",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palli Kavala",
+    "name:ml": "പള്ളി കവല",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206890,
+  "lat": 10.1061457,
+  "lon": 76.4584441,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Millumpadi",
+    "name:ml": "മില്ലുമ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206891,
+  "lat": 10.1059727,
+  "lon": 76.4583226,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Millumpadi",
+    "name:ml": "മില്ലുമ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206892,
+  "lat": 10.1023660,
+  "lon": 76.4574224,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nedumthod",
+    "name:ml": "നെടുംതോട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206893,
+  "lat": 10.1022948,
+  "lon": 76.4572621,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nedumthod",
+    "name:ml": "നെടുംതോട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206894,
+  "lat": 10.0978151,
+  "lon": 76.4526760,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thandekadu",
+    "name:ml": "തണ്ടേക്കാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206895,
+  "lat": 10.0977617,
+  "lon": 76.4524863,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thandekadu",
+    "name:ml": "തണ്ടേക്കാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206896,
+  "lat": 10.0957739,
+  "lon": 76.4486626,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "MH kavala",
+    "name:ml": "എംഎച്ച് കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206897,
+  "lat": 10.0957491,
+  "lon": 76.4484762,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "MH kavala",
+    "name:ml": "എംഎച്ച് കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206898,
+  "lat": 10.0913958,
+  "lon": 76.4440180,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ponjassery Canal",
+    "name:ml": "പോഞ്ഞാശ്ശേരി കനാൽ",
+    "network": "RTO17",
+    "operator:type": "private",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206899,
+  "lat": 10.0913167,
+  "lon": 76.4442170,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ponjassery Canal",
+    "name:ml": "പോഞ്ഞാശ്ശേരി കനാൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206900,
+  "lat": 10.0915549,
+  "lon": 76.4420195,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ponjassery",
+    "name:ml": "പോഞ്ഞാശ്ശേരി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206901,
+  "lat": 10.0915053,
+  "lon": 76.4418298,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ponjassery Jn",
+    "name:ml": "പോഞ്ഞാശ്ശേരി",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206902,
+  "lat": 10.0911516,
+  "lon": 76.4394882,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nayarupeedika",
+    "name:ml": "നായരുപീടിക",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206903,
+  "lat": 10.0911976,
+  "lon": 76.4394122,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nayarupeedika",
+    "name:ml": "നായരുപീടിക",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206904,
+  "lat": 10.0897060,
+  "lon": 76.4362500,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pattipaara",
+    "name:ml": "പട്ടിപ്പാറ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206905,
+  "lat": 10.0897584,
+  "lon": 76.4361360,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pattipaara",
+    "name:ml": "പട്ടിപ്പാറ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206906,
+  "lat": 10.0893808,
+  "lon": 76.4334451,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Jamia",
+    "name:ml": "ജാമിയ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206907,
+  "lat": 10.0893449,
+  "lon": 76.4336993,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Jamia",
+    "name:ml": "ജാമിയ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206908,
+  "lat": 10.0882698,
+  "lon": 76.4263076,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chembarakky",
+    "name:ml": "ചെമ്പറക്കി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206909,
+  "lat": 10.0882386,
+  "lon": 76.4262359,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chembarakky",
+    "name:ml": "ചെമ്പറക്കി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206911,
+  "lat": 10.0893154,
+  "lon": 76.4202422,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Keenpuram",
+    "name:ml": "കീൻപുരം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206912,
+  "lat": 10.0895141,
+  "lon": 76.4205076,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Keenpuram",
+    "name:ml": "കീൻപുരം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206913,
+  "lat": 10.0886301,
+  "lon": 76.4163732,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vazhakkulam Post Office",
+    "name:ml": "വാഴക്കുളം പോസ്റ്റ് ഓഫീസ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206914,
+  "lat": 10.0888178,
+  "lon": 76.4162106,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vazhakkulam Post Office",
+    "name:ml": "വാഴക്കുളം പോസ്റ്റ് ഓഫീസ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323206916,
+  "lat": 10.0895932,
+  "lon": 76.4113185,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vazhakkulam",
+    "name:ml": "വാഴക്കുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217717,
+  "lat": 10.0897367,
+  "lon": 76.4110607,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vazhakkulam",
+    "name:ml": "വാഴക്കുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217718,
+  "lat": 10.0888603,
+  "lon": 76.4050277,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "MES",
+    "name:ml": "എംഇഎസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217719,
+  "lat": 10.0889029,
+  "lon": 76.4050039,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "MES",
+    "name:ml": "എംഇഎസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217720,
+  "lat": 10.0887735,
+  "lon": 76.3996438,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Sahayi Padi",
+    "name:ml": "സഹായി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217721,
+  "lat": 10.0888908,
+  "lon": 76.3994027,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Sahayi Padi",
+    "name:ml": "സഹായി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217722,
+  "lat": 10.0896346,
+  "lon": 76.3967083,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nalaam Mile",
+    "name:ml": "നാലാം മൈൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217723,
+  "lat": 10.0897425,
+  "lon": 76.3966391,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nalaam Mile",
+    "name:ml": "നാലാം മൈൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217725,
+  "lat": 10.0901815,
+  "lon": 76.3925516,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "ISRO",
+    "name:ml": "ഐ.എസ്.ആർ.ഓ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217726,
+  "lat": 10.0899535,
+  "lon": 76.3924310,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "ISRO",
+    "name:ml": "ഐ.എസ്.ആർ.ഓ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217728,
+  "lat": 10.0892995,
+  "lon": 76.3875503,
+  "tags": {
+    "alt_name": "Rajagiri Hospital",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "GTN Junction",
+    "name:ml": "ജിഎൻടി ജംങ്ഷൻ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217729,
+  "lat": 10.0869643,
+  "lon": 76.3833772,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chunangamveli",
+    "name:ml": "ചുങ്ങംവേലി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217730,
+  "lat": 10.0870513,
+  "lon": 76.3833683,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chunangamveli",
+    "name:ml": "ചുങ്ങംവേലി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217731,
+  "lat": 10.0854282,
+  "lon": 76.3792760,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nayarangadi Canal",
+    "name:ml": "നായരങ്ങാടി കനാൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217732,
+  "lat": 10.0853290,
+  "lon": 76.3785452,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nayarangadi Canal",
+    "name:ml": "നായരങ്ങാടി കനാൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217733,
+  "lat": 10.0856649,
+  "lon": 76.3765206,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Madam",
+    "name:ml": "മഠം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217734,
+  "lat": 10.0856810,
+  "lon": 76.3760329,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Madam",
+    "name:ml": "മഠം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217735,
+  "lat": 10.0850027,
+  "lon": 76.3716604,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-07-01",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Choondi",
+    "name:ml": "ചൂണ്ടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217736,
+  "lat": 10.0849366,
+  "lon": 76.3715920,
+  "tags": {
+    "bus": "yes",
+    "check_date:shelter": "2026-07-01",
+    "highway": "bus_stop",
+    "name": "Choondi",
+    "name:ml": "ചൂണ്ടി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217738,
+  "lat": 10.0875678,
+  "lon": 76.3681030,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Colony Padi",
+    "name:ml": "കോളനി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217739,
+  "lat": 10.0876258,
+  "lon": 76.3682277,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Colony Padi",
+    "name:ml": "കോളനി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217741,
+  "lat": 10.0885129,
+  "lon": 76.3648902,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Cochin Bank",
+    "name:ml": "കൊച്ചിൻ ബാങ്ക്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217742,
+  "lat": 10.0885874,
+  "lon": 76.3654059,
+  "tags": {
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Cochin Bank",
+    "name:ml": "കൊച്ചിൻ ബാങ്ക്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217743,
+  "lat": 10.0893750,
+  "lon": 76.3629539,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ashokapuram",
+    "name:ml": "അശോകപുരം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217744,
+  "lat": 10.0894222,
+  "lon": 76.3631635,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ashokapuram",
+    "name:ml": "അശോകപുരം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217746,
+  "lat": 10.0901864,
+  "lon": 76.3614207,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Carmel Hospital",
+    "name:ml": "കാർമെൽ ഹോസ്പിറ്റൽ",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217747,
+  "lat": 10.0902745,
+  "lon": 76.3615786,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Carmel Hospital",
+    "name:ml": "കാർമെൽ ഹോസ്പിറ്റൽ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217748,
+  "lat": 10.0940291,
+  "lon": 76.3597444,
+  "tags": {
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "name": "Andicompany",
+    "name:ml": "അണ്ടികമ്പനി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217749,
+  "lat": 10.0941586,
+  "lon": 76.3597622,
+  "tags": {
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "name": "Andicompany",
+    "name:ml": "അണ്ടികമ്പനി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217750,
+  "lat": 10.0960425,
+  "lon": 76.3588139,
+  "tags": {
+    "alt_name": "Little Flower Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Assisi",
+    "name:ml": "അസ്സിസി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217751,
+  "lat": 10.0967695,
+  "lon": 76.3588102,
+  "tags": {
+    "alt_name": "Little Flower Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Assisi",
+    "name:ml": "അസ്സിസി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217752,
+  "lat": 10.1000398,
+  "lon": 76.3571924,
+  "tags": {
+    "alt_name": "SP Office",
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "name": "Power House",
+    "name:ml": "പവർ ഹൌസ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217753,
+  "lat": 10.0999441,
+  "lon": 76.3576088,
+  "tags": {
+    "alt_name": "SP Office",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "name": "Power House",
+    "name:ml": "പവർ ഹൌസ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217754,
+  "lat": 10.1028995,
+  "lon": 76.3584800,
+  "tags": {
+    "alt_name": "Thrikkunnathu Seminary",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Aluva Police Station",
+    "name:ml": "ആലുവ പോലീസ് സ്റ്റേഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323217756,
+  "lat": 10.1044578,
+  "lon": 76.3588691,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Zeenath Junction",
+    "name:ml": "സീനത്ത് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323251290,
+  "lat": 10.1116170,
+  "lon": 76.4752863,
+  "tags": {
+    "alt_name": "Lakkipadi",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kaalachantha",
+    "name:ml": "കാളച്ചന്ത",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323251292,
+  "lat": 10.1134819,
+  "lon": 76.4756557,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kolancheri Kavala",
+    "name:ml": "കോലഞ്ചേരി കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323770309,
+  "lat": 10.1146718,
+  "lon": 76.4789978,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "KSRTC Market",
+    "name:ml": "കെ.എസ്.ആർ.ടി.സി മാർക്കറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323770310,
+  "lat": 10.1173641,
+  "lon": 76.4758750,
+  "tags": {
+    "alt_name": "Owshadhi junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kalady Junction",
+    "name:ml": "കാലടി ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323770311,
+  "lat": 10.1155296,
+  "lon": 76.4808840,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Govt Hospital",
+    "name:ml": "ഗവൺമെന്റ് ആശുപത്രി",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323793270,
+  "lat": 10.1309458,
+  "lon": 76.4704960,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallippady",
+    "name:ml": "പള്ളിപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323793271,
+  "lat": 10.1246930,
+  "lon": 76.4730570,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Police Quarters",
+    "name:ml": "പോലീസ് ക്വാർട്ടേഴ്സ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323793272,
+  "lat": 10.1247600,
+  "lon": 76.4731808,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Police Quarters",
+    "name:ml": "പോലീസ് ക്വാർട്ടേഴ്സ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9323793273,
+  "lat": 10.1226037,
+  "lon": 76.4733067,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kanjirakkad",
+    "name:ml": "കാഞ്ഞിരക്കാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9323793274,
+  "lat": 10.1223436,
+  "lon": 76.4732879,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kanjirakkad",
+    "name:ml": "കാഞ്ഞിരക്കാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9329379289,
+  "lat": 10.0993132,
+  "lon": 76.3473115,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Pulinchodu",
+    "name:ml": "പുളിഞ്ചോട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9333520229,
+  "lat": 10.1127353,
+  "lon": 76.3566555,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Aluva Palace",
+    "name:ml": "ആലുവ പാലസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9333520230,
+  "lat": 10.1095705,
+  "lon": 76.3518906,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Najath Hospital",
+    "name:ml": "നജാത്ത് ഹോസ്പിറ്റൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9340237051,
+  "lat": 10.1108362,
+  "lon": 76.3497003,
+  "tags": {
+    "highway": "bus_stop"
+  }
+},
+{
+  "type": "node",
+  "id": 9342601592,
+  "lat": 10.0955040,
+  "lon": 76.3465101,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pulinchodu Metro Station",
+    "name:ml": "പുളിഞ്ചോട് മെട്രോ സ്റ്റേഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9342601593,
+  "lat": 10.0954194,
+  "lon": 76.3467327,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pulinchodu Metro Station",
+    "name:ml": "പുളിഞ്ചോട് മെട്രോ സ്റ്റേഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9342601596,
+  "lat": 10.1070937,
+  "lon": 76.3560118,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-08-16",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Aluva KSRTC",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9343010599,
+  "lat": 10.1098953,
+  "lon": 76.3494739,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-09-03",
+    "highway": "bus_stop",
+    "name": "Aluva Metro Station",
+    "name:ml": "ആലുവ മെട്രോ സ്റ്റേഷൻ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272387,
+  "lat": 10.0686544,
+  "lon": 76.3422360,
+  "tags": {
+    "alt_name": "NAD Gate",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Peringazha",
+    "name:ml": "പെരിങ്ങഴ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272388,
+  "lat": 10.0685831,
+  "lon": 76.3422044,
+  "tags": {
+    "alt_name": "NAD Gate",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Peringazha",
+    "name:ml": "പെരിങ്ങഴ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272389,
+  "lat": 10.0680120,
+  "lon": 76.3457044,
+  "tags": {
+    "alt_name": "Koonammavu",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ayudha Vihar",
+    "name:ml": "ആയുധ വിഹാർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272390,
+  "lat": 10.0680906,
+  "lon": 76.3456960,
+  "tags": {
+    "alt_name": "Koonammavu",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ayudha Vihar",
+    "name:ml": "ആയുധ വിഹാർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272391,
+  "lat": 10.0670236,
+  "lon": 76.3519744,
+  "tags": {
+    "alt_name": "NAD",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shanthigiri",
+    "name:ml": "ശാന്തിഗിരി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272392,
+  "lat": 10.0669662,
+  "lon": 76.3519107,
+  "tags": {
+    "alt_name": "NAD",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shanthigiri",
+    "name:ml": "ശാന്തിഗിരി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272404,
+  "lat": 10.0665925,
+  "lon": 76.3540202,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pullalikkara",
+    "name:ml": "പുല്ലാളിക്കര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272405,
+  "lat": 10.0665106,
+  "lon": 76.3541020,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pullalikkara",
+    "name:ml": "പുല്ലാളിക്കര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272406,
+  "lat": 10.0665529,
+  "lon": 76.3563323,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "NAD Signal",
+    "name:ml": "എൻഎഡി സിഗ്നൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272407,
+  "lat": 10.0664499,
+  "lon": 76.3564208,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "NAD Signal",
+    "name:ml": "എൻഎഡി സിഗ്നൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272408,
+  "lat": 10.0651380,
+  "lon": 76.3595147,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chaleppally",
+    "name:ml": "ചാലപ്പള്ളി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272409,
+  "lat": 10.0650700,
+  "lon": 76.3595261,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chaleppally",
+    "name:ml": "ചാലപ്പള്ളി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272410,
+  "lat": 10.0639143,
+  "lon": 76.3624028,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thorappu Junction",
+    "name:ml": "തോരപ്പ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272411,
+  "lat": 10.0638961,
+  "lon": 76.3623237,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thorappu Junction",
+    "name:ml": "തോരപ്പ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272412,
+  "lat": 10.0641800,
+  "lon": 76.3636950,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuzhikkattukara",
+    "name:ml": "കുഴിക്കാട്ടുകര",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272413,
+  "lat": 10.0641457,
+  "lon": 76.3635756,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuzhikkattukara",
+    "name:ml": "കുഴിക്കാട്ടുകര",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272414,
+  "lat": 10.0672501,
+  "lon": 76.3629976,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Varnam Nagar",
+    "name:ml": "വർണ്ണം നഗർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347272415,
+  "lat": 10.0673128,
+  "lon": 76.3630673,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Varnam Nagar",
+    "name:ml": "വർണ്ണം നഗർ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361617,
+  "lat": 10.0695813,
+  "lon": 76.3635816,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "kombara",
+    "name:ml": "കൊമ്പാറ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361618,
+  "lat": 10.0695226,
+  "lon": 76.3634978,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "kombara",
+    "name:ml": "കൊമ്പാറ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361619,
+  "lat": 10.0722361,
+  "lon": 76.3638968,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Adivaram",
+    "name:ml": "അടിവാരം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361620,
+  "lat": 10.0720882,
+  "lon": 76.3639887,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Adivaram",
+    "name:ml": "അടിവാരം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361621,
+  "lat": 10.0774703,
+  "lon": 76.3639256,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Dynamic",
+    "name:ml": "ഡൈനാമിക്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361622,
+  "lat": 10.0773844,
+  "lon": 76.3640101,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Dynamic",
+    "name:ml": "ഡൈനാമിക്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361623,
+  "lat": 10.0777277,
+  "lon": 76.3652533,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Valavu",
+    "name:ml": "വളവ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361624,
+  "lat": 10.0777568,
+  "lon": 76.3655806,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Valavu",
+    "name:ml": "വളവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361625,
+  "lat": 10.0812757,
+  "lon": 76.3643333,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kodikuthmala",
+    "name:ml": "കൊടികുത്തുമല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "node",
+  "id": 9347361630,
+  "lat": 10.0882565,
+  "lon": 76.3650079,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Cochin Bank",
+    "name:ml": "കൊച്ചിൻ ബാങ്ക്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464653,
+  "lat": 10.1307379,
+  "lon": 76.3950272,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Puthiya Road",
+    "name:ml": "പുതിയ റോഡ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464654,
+  "lat": 10.1308185,
+  "lon": 76.3948542,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Puthiya Road",
+    "name:ml": "പുതിയ റോഡ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464655,
+  "lat": 10.1308106,
+  "lon": 76.3904648,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thettaly",
+    "name:ml": "തെറ്റാലി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464656,
+  "lat": 10.1269582,
+  "lon": 76.3881192,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chowara",
+    "name:ml": "ചൊവ്വര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464657,
+  "lat": 10.1270414,
+  "lon": 76.3878147,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chowara",
+    "name:ml": "ചൊവ്വര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464658,
+  "lat": 10.1255997,
+  "lon": 76.3851526,
+  "tags": {
+    "alt_name": "Pally",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chowara Kadavu",
+    "name:ml": "ചൊവ്വര കടവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464659,
+  "lat": 10.1254122,
+  "lon": 76.3847074,
+  "tags": {
+    "alt_name": "Pally",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chowara Kadavu",
+    "name:ml": "ചൊവ്വര കടവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464660,
+  "lat": 10.1247138,
+  "lon": 76.3796420,
+  "tags": {
+    "alt_name": "Thoppil Kadavu Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thoombakadavu",
+    "name:ml": "തൂമ്പാക്കടവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464661,
+  "lat": 10.1245858,
+  "lon": 76.3796675,
+  "tags": {
+    "alt_name": "Thoppil Kadavu Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thoombakadavu",
+    "name:ml": "തൂമ്പാക്കടവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464662,
+  "lat": 10.1251059,
+  "lon": 76.3766292,
+  "tags": {
+    "alt_name": "Puravarikkal Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thuruth",
+    "name:ml": "തുരുത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464663,
+  "lat": 10.1250320,
+  "lon": 76.3728566,
+  "tags": {
+    "alt_name": "Puravarikkal Junction",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kondotty Valavu",
+    "name:ml": "കൊണ്ടോട്ടി വളവ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464668,
+  "lat": 10.1280197,
+  "lon": 76.3726777,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kondotty",
+    "name:ml": "കൊണ്ടോട്ടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464669,
+  "lat": 10.1280545,
+  "lon": 76.3695857,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Purayar",
+    "name:ml": "പുറയാർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464670,
+  "lat": 10.1226866,
+  "lon": 76.3667082,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Gandhipuram",
+    "name:ml": "ഗാന്ധിപുരം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464672,
+  "lat": 10.1208579,
+  "lon": 76.3636858,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Railway Gate",
+    "name:ml": "റെയിൽവെ ഗേറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464673,
+  "lat": 10.1190383,
+  "lon": 76.3624134,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chowara Railway Gate",
+    "name:ml": "ചൊവ്വര റെയിൽവെ ഗേറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464674,
+  "lat": 10.1190890,
+  "lon": 76.3624138,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chowara Railway Gate",
+    "name:ml": "ചൊവ്വര റെയിൽവെ ഗേറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464675,
+  "lat": 10.1213799,
+  "lon": 76.3569926,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kizhakke Desham",
+    "name:ml": "കിഴക്കേ ദേശം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464676,
+  "lat": 10.1213658,
+  "lon": 76.3566114,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kizhakke Desham",
+    "name:ml": "കിഴക്കേ ദേശം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9352464677,
+  "lat": 10.1257400,
+  "lon": 76.3516519,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Deshom Kadav",
+    "name:ml": "ദേശം കടവ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9353630192,
+  "lat": 10.1076403,
+  "lon": 76.3593096,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pump Junction",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666598,
+  "lat": 10.1028476,
+  "lon": 76.3888206,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Panchayath",
+    "name:ml": "പഞ്ചായത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666599,
+  "lat": 10.1028668,
+  "lon": 76.3887585,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Panchayath",
+    "name:ml": "പഞ്ചായത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666600,
+  "lat": 10.0973491,
+  "lon": 76.3916134,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Club",
+    "name:ml": "ക്ലബ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666601,
+  "lat": 10.0973769,
+  "lon": 76.3916570,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Club",
+    "name:ml": "ക്ലബ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666602,
+  "lat": 10.0977796,
+  "lon": 76.3950500,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bosco Road",
+    "name:ml": "ബോസ്കോ റോഡ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666603,
+  "lat": 10.0978007,
+  "lon": 76.3951010,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bosco Road",
+    "name:ml": "ബോസ്കോ റോഡ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666604,
+  "lat": 10.0993416,
+  "lon": 76.3954265,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Keezhmad Pally",
+    "name:ml": "കീഴ്മാട് പള്ളി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373666605,
+  "lat": 10.0993853,
+  "lon": 76.3954013,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Keezhmad Pally",
+    "name:ml": "കീഴ്മാട് പള്ളി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681220,
+  "lat": 10.1026724,
+  "lon": 76.3909920,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Village Office",
+    "name:ml": "വില്ലേജ് ഓഫീസ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681221,
+  "lat": 10.1026783,
+  "lon": 76.3909196,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Village Office",
+    "name:ml": "വില്ലേജ് ഓഫീസ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681222,
+  "lat": 10.1030748,
+  "lon": 76.3865049,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Panchayath Junction",
+    "name:ml": "പഞ്ചായത്ത് ജംഗ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681223,
+  "lat": 10.1030342,
+  "lon": 76.3863850,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Panchayath Junction",
+    "name:ml": "പഞ്ചായത്ത് ജംഗ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681224,
+  "lat": 10.1028657,
+  "lon": 76.3841057,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ration Kada Junction",
+    "name:ml": "റേഷൻ കട ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681225,
+  "lat": 10.1027576,
+  "lon": 76.3839980,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ration Kada Junction",
+    "name:ml": "റേഷൻ കട ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681226,
+  "lat": 10.1004452,
+  "lon": 76.3843010,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mudrakaadu",
+    "name:ml": "മുദ്രകാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681227,
+  "lat": 10.1003699,
+  "lon": 76.3842396,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mudrakaadu",
+    "name:ml": "മുദ്രകാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681228,
+  "lat": 10.0987930,
+  "lon": 76.3843373,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Soceity Pady",
+    "name:ml": "സൊസൈറ്റി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681229,
+  "lat": 10.0986591,
+  "lon": 76.3843181,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Soceity Pady",
+    "name:ml": "സൊസൈറ്റി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681230,
+  "lat": 10.0963170,
+  "lon": 76.3858092,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Niveditha",
+    "name:ml": "നിവേദിത",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681231,
+  "lat": 10.0962208,
+  "lon": 76.3857659,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Niveditha",
+    "name:ml": "നിവേദിത",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681232,
+  "lat": 10.0941453,
+  "lon": 76.3866720,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kripa",
+    "name:ml": "കൃപ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681233,
+  "lat": 10.0941166,
+  "lon": 76.3867495,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kripa",
+    "name:ml": "കൃപ",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9373681234,
+  "lat": 10.0894128,
+  "lon": 76.3876727,
+  "tags": {
+    "alt_name": "Rajagiri Hospital",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "GTN Junction",
+    "name:ml": "ജിഎൻടി ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9385292339,
+  "lat": 10.1099846,
+  "lon": 76.3589442,
+  "tags": {
+    "alt_name": "Post Office",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Town Hall",
+    "name:ml": "ടൌൺ ഹാൾ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069001,
+  "lat": 10.0507288,
+  "lon": 76.3942889,
+  "tags": {
+    "alt_name": "Kayattom Junction",
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-08-09",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "North Pazhangad",
+    "name:ml": "നോർത്ത് പഴങ്ങാട്",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069002,
+  "lat": 10.0507545,
+  "lon": 76.3943674,
+  "tags": {
+    "alt_name": "Kayattom Junction",
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-08-09",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "North Pazhangad",
+    "name:ml": "നോർത്ത് പഴങ്ങാട്",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069003,
+  "lat": 10.0558141,
+  "lon": 76.3950513,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ashan Pady",
+    "name:ml": "ആശാൻ പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069004,
+  "lat": 10.0557837,
+  "lon": 76.3950131,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ashan Pady",
+    "name:ml": "ആശാൻ പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069005,
+  "lat": 10.0594025,
+  "lon": 76.3954476,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pukkattupady",
+    "name:ml": "പൂക്കാട്ടുപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069006,
+  "lat": 10.0620818,
+  "lon": 76.3953068,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Wire Ropes Junction",
+    "name:ml": "വയർ റോപ്സ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069007,
+  "lat": 10.0642886,
+  "lon": 76.3928886,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Ashari Pady",
+    "name:ml": "ആശാരി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069008,
+  "lat": 10.0642929,
+  "lon": 76.3928270,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Ashari Pady",
+    "name:ml": "ആശാരി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069009,
+  "lat": 10.0653907,
+  "lon": 76.3899866,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kunjattukara",
+    "name:ml": "കുഞ്ഞാട്ടുകര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069010,
+  "lat": 10.0696233,
+  "lon": 76.3857893,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "NAD Kavala",
+    "name:ml": "എൻഎഡി കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069011,
+  "lat": 10.0720111,
+  "lon": 76.3814617,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Edathala Panchayath",
+    "name:ml": "എടത്തല പഞ്ചായത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069012,
+  "lat": 10.0719376,
+  "lon": 76.3814300,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Edathala Panchayath",
+    "name:ml": "എടത്തല പഞ്ചായത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069013,
+  "lat": 10.0748254,
+  "lon": 76.3796125,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-08-09",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Malayil Palli",
+    "name:ml": "മലയിൽ പള്ളി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069014,
+  "lat": 10.0747422,
+  "lon": 76.3795653,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-08-09",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Malayil Palli",
+    "name:ml": "മലയിൽ പള്ളി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069015,
+  "lat": 10.0764721,
+  "lon": 76.3790026,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thaikavu Junction",
+    "name:ml": "തൈകാവ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388069016,
+  "lat": 10.0765617,
+  "lon": 76.3790511,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thaikavu Junction",
+    "name:ml": "തൈകാവ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388102317,
+  "lat": 10.0778350,
+  "lon": 76.3773145,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "SOS",
+    "name:ml": "എസ്.ഒ.എസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9388102318,
+  "lat": 10.0815652,
+  "lon": 76.3749116,
+  "tags": {
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Ettekar Pally",
+    "name:ml": "എട്ടേക്കർ പള്ളി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704609,
+  "lat": 10.0630299,
+  "lon": 76.4426833,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "PoomalaKutty",
+    "name:ml": "പൂമലക്കുറ്റി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704610,
+  "lat": 10.0631725,
+  "lon": 76.4427021,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "PoomalaKutty",
+    "name:ml": "പൂമലക്കുറ്റി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704611,
+  "lat": 10.0633045,
+  "lon": 76.4453977,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "KadhaliKunnu",
+    "name:ml": "കദളികുന്ന്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704612,
+  "lat": 10.0634339,
+  "lon": 76.4453360,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "KadhaliKunnu",
+    "name:ml": "കദളികുന്ന്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704613,
+  "lat": 10.0863908,
+  "lon": 76.4672283,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Company Pady",
+    "name:ml": "കമ്പനി പടി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704614,
+  "lat": 10.0862180,
+  "lon": 76.4673318,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Company Pady",
+    "name:ml": "കമ്പനി പടി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704615,
+  "lat": 10.0816876,
+  "lon": 76.3747618,
+  "tags": {
+    "bench": "yes",
+    "bin": "no",
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Ettekar Pally",
+    "name:ml": "എട്ടേക്കർ പള്ളി",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396704616,
+  "lat": 10.0779403,
+  "lon": 76.3770068,
+  "tags": {
+    "bus": "yes",
+    "check_date:shelter": "2026-02-28",
+    "highway": "bus_stop",
+    "name": "SOS",
+    "name:ml": "എസ്.ഒ.എസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713820,
+  "lat": 10.0505776,
+  "lon": 76.4274672,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vilangu",
+    "name:ml": "വിലങ്ങ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713821,
+  "lat": 10.0533025,
+  "lon": 76.4315637,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thaikavu",
+    "name:ml": "തൈകാവ്",
+    "network": "RTO17",
+    "operator:type": "private",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713822,
+  "lat": 10.0551109,
+  "lon": 76.4357585,
+  "tags": {
+    "alt_name": "Chirangara",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "West Chelakkulam",
+    "name:ml": "വെസ്റ്റ് ചേലക്കുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713823,
+  "lat": 10.1149559,
+  "lon": 76.4734979,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Perumbavoor Town",
+    "name:ml": "പെരുമ്പാവൂർ ടൌൺ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713824,
+  "lat": 10.1102096,
+  "lon": 76.4753956,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Lakshmi Pady",
+    "name:ml": "ലക്ഷ്മി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713826,
+  "lat": 10.1104182,
+  "lon": 76.4752132,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Lakshmi Pady",
+    "name:ml": "ലക്ഷ്മി പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713827,
+  "lat": 10.1075347,
+  "lon": 76.4754894,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pathipalam",
+    "name:ml": "പാതിപാലം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713828,
+  "lat": 10.1076033,
+  "lon": 76.4753661,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pathipalam",
+    "name:ml": "പാതിപാലം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713829,
+  "lat": 10.1053720,
+  "lon": 76.4752775,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Akashavani",
+    "name:ml": "ആകാശവാണി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713830,
+  "lat": 10.1050080,
+  "lon": 76.4750809,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Akashavani",
+    "name:ml": "ആകാശവാണി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713831,
+  "lat": 10.1015812,
+  "lon": 76.4748678,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottappadan Padi",
+    "name:ml": "തൊട്ടപ്പാടൻ പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713832,
+  "lat": 10.1016408,
+  "lon": 76.4747033,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottappadan Padi",
+    "name:ml": "തൊട്ടപ്പാടൻ പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713834,
+  "lat": 10.0975428,
+  "lon": 76.4744527,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Allapra",
+    "name:ml": "അല്ലപ്ര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713835,
+  "lat": 10.0976216,
+  "lon": 76.4743412,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Allapra",
+    "name:ml": "അല്ലപ്ര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713836,
+  "lat": 10.0954927,
+  "lon": 76.4718624,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Allapra Kurish Junction",
+    "name:ml": "അല്ലപ്ര കുരിശ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713837,
+  "lat": 10.0956169,
+  "lon": 76.4719221,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Allapra Kurish Junction",
+    "name:ml": "അല്ലപ്ര കുരിശ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713838,
+  "lat": 10.0919324,
+  "lon": 76.4696261,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Marble Junction",
+    "name:ml": "മാർബിൾ ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713839,
+  "lat": 10.0918268,
+  "lon": 76.4694236,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Marble Junction",
+    "name:ml": "മാർബിൾ ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713840,
+  "lat": 10.0834147,
+  "lon": 76.4660078,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vengola Junction",
+    "name:ml": "വെങ്ങോല ജംങ്ഷൻ",
+    "network": "RTO17",
+    "operator:type": "private",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713841,
+  "lat": 10.0835467,
+  "lon": 76.4658925,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vengola Junction",
+    "name:ml": "വെങ്ങോല ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713842,
+  "lat": 10.0805244,
+  "lon": 76.4664558,
+  "tags": {
+    "alt_name": "Vengola Panchayath",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Grama Panchayath Pady",
+    "name:ml": "ഗ്രാമപഞ്ചായത്ത് പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713843,
+  "lat": 10.0805679,
+  "lon": 76.4663082,
+  "tags": {
+    "alt_name": "Vengola Panchayath",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Grama Panchayath Pady",
+    "name:ml": "ഗ്രാമപഞ്ചായത്ത് പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713844,
+  "lat": 10.0744399,
+  "lon": 76.4642684,
+  "tags": {
+    "alt_name": "Shalom",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Onamkulam",
+    "name:ml": "ഓണംകുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713845,
+  "lat": 10.0746446,
+  "lon": 76.4643516,
+  "tags": {
+    "alt_name": "Shalom",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Onamkulam",
+    "name:ml": "ഓണംകുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713846,
+  "lat": 10.0687475,
+  "lon": 76.4633417,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Meprathupady",
+    "name:ml": "മേപ്രത്തുപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713847,
+  "lat": 10.0688161,
+  "lon": 76.4631674,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Meprathupady",
+    "name:ml": "മേപ്രത്തുപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713850,
+  "lat": 10.0603889,
+  "lon": 76.4599031,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Arakkupady",
+    "name:ml": "അറക്കപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713851,
+  "lat": 10.0604682,
+  "lon": 76.4597784,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Arakkapady",
+    "name:ml": "അറക്കപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713852,
+  "lat": 10.0611650,
+  "lon": 76.4542313,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Plavinchuvadu",
+    "name:ml": "പ്ലാവിൻചുവട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713853,
+  "lat": 10.0611538,
+  "lon": 76.4540686,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Plavinchuvadu",
+    "name:ml": "പ്ലാവിൻചുവട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713854,
+  "lat": 10.0650991,
+  "lon": 76.4475334,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Valiyakulam",
+    "name:ml": "വലിയകുളം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713855,
+  "lat": 10.0652278,
+  "lon": 76.4475871,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Valiyakulam",
+    "name:ml": "വലിയകുളം",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713856,
+  "lat": 10.0576784,
+  "lon": 76.4367162,
+  "tags": {
+    "alt_name": "Chelakulam",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kavungalparambu",
+    "name:ml": "കാവുങ്ങൽ പറമ്പ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713857,
+  "lat": 10.0578116,
+  "lon": 76.4366613,
+  "tags": {
+    "alt_name": "Chelakulam",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kavungalparambu",
+    "name:ml": "കാവുങ്ങൽ പറമ്പ്",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713858,
+  "lat": 10.0551477,
+  "lon": 76.4357298,
+  "tags": {
+    "alt_name": "Chirangara",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "West Chelakkulam;W Chelakkulam",
+    "name:ml": "വെസ്റ്റ് ചേലക്കുളം",
+    "network": "RTO17",
+    "operator:type": "private",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713859,
+  "lat": 10.0534503,
+  "lon": 76.4316495,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thaikavu",
+    "name:ml": "തൈകാവ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713860,
+  "lat": 10.0523590,
+  "lon": 76.4299911,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "yes",
+    "highway": "bus_stop",
+    "name": "Vilangu Schoolpadi",
+    "name:ml": "വിലങ്ങ് സ്കൂൾപ്പടി",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9396713861,
+  "lat": 10.0490367,
+  "lon": 76.4248744,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ambalapady",
+    "name:ml": "അമ്പലപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760096,
+  "lat": 10.0750440,
+  "lon": 76.4598951,
+  "tags": {
+    "alt_name:ml": "ഹോസ്പിറ്റൽ ജംങ്ഷൻ",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Hospital Junction",
+    "name:ml": "ആസ്പത്രി ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760097,
+  "lat": 10.0750724,
+  "lon": 76.4599454,
+  "tags": {
+    "alt_name:ml": "ഹോസ്പിറ്റൽ ജംങ്ഷൻ",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Hospital Junction",
+    "name:ml": "ആസ്പത്രി ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760098,
+  "lat": 10.0753206,
+  "lon": 76.4586660,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palayikkunnu",
+    "name:ml": "പാലായിക്കുന്ന്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760099,
+  "lat": 10.0753906,
+  "lon": 76.4586076,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palayikkunnu",
+    "name:ml": "പാലായിക്കുന്ന്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760104,
+  "lat": 10.0748235,
+  "lon": 76.4545662,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Millumpadi",
+    "name:ml": "മില്ലുമ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760105,
+  "lat": 10.0748717,
+  "lon": 76.4546004,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Millumpadi",
+    "name:ml": "മില്ലുമ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760108,
+  "lat": 10.0741170,
+  "lon": 76.4499642,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Alinchuvadu",
+    "name:ml": "ആലിഞ്ചുവട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760109,
+  "lat": 10.0741666,
+  "lon": 76.4498958,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Alinchuvadu",
+    "name:ml": "ആലിഞ്ചുവട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760112,
+  "lat": 10.0734080,
+  "lon": 76.4480679,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shalem School",
+    "name:ml": "സലേം സ്കൂൾ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760113,
+  "lat": 10.0734482,
+  "lon": 76.4480799,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shalem School",
+    "name:ml": "സലേം സ്കൂൾ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760115,
+  "lat": 10.0702686,
+  "lon": 76.4484595,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottam",
+    "name:ml": "തോട്ടം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398760116,
+  "lat": 10.0702343,
+  "lon": 76.4483562,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottam",
+    "name:ml": "തോട്ടം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832020,
+  "lat": 10.0671603,
+  "lon": 76.4477554,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Eecharan Kavala",
+    "name:ml": "ഈച്ചരൻ കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832021,
+  "lat": 10.0672158,
+  "lon": 76.4476924,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Eecharan Kavala",
+    "name:ml": "ഈച്ചരൻ കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832043,
+  "lat": 10.0632048,
+  "lon": 76.4403321,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Poomala",
+    "name:ml": "പൂമല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832044,
+  "lat": 10.0632929,
+  "lon": 76.4402742,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Poomala",
+    "name:ml": "പൂമല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832045,
+  "lat": 10.0622191,
+  "lon": 76.4376904,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Oottimattom",
+    "name:ml": "ഊട്ടിമറ്റം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832046,
+  "lat": 10.0622656,
+  "lon": 76.4376230,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Oottimattom",
+    "name:ml": "ഊട്ടിമറ്റം",
+    "network": "RTO17",
+    "operator:type": "private",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832065,
+  "lat": 10.0597313,
+  "lon": 76.4376341,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Canal Bandu",
+    "name:ml": "കനാൽ",
+    "network": "RTO17",
+    "operator:type": "private",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9398832066,
+  "lat": 10.0597749,
+  "lon": 76.4375603,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Canal Vandu",
+    "name:ml": "കനാൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200497,
+  "lat": 10.0491527,
+  "lon": 76.3719092,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuzhivelippady",
+    "name:ml": "കുഴിവേലിപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200498,
+  "lat": 10.0504152,
+  "lon": 76.3774869,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Punchayath Junction",
+    "name:ml": "പഞ്ചായത്ത് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200499,
+  "lat": 10.0524606,
+  "lon": 76.3822813,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "KMEA",
+    "name:ml": "കെ.എം.ഇ.എ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200500,
+  "lat": 10.0526997,
+  "lon": 76.3844915,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malikappady Juma Masjid",
+    "name:ml": "മല്ലികപ്പടി ജുമാ മസ്ജിദ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200501,
+  "lat": 10.0527802,
+  "lon": 76.3846108,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malikappady Juma Masjid",
+    "name:ml": "മല്ലികപ്പടി ജുമാ മസ്ജിദ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200502,
+  "lat": 10.0523867,
+  "lon": 76.3869806,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malikappady",
+    "name:ml": "മല്ലികപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200503,
+  "lat": 10.0524514,
+  "lon": 76.3868988,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malikappady",
+    "name:ml": "മല്ലികപ്പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200505,
+  "lat": 10.0574354,
+  "lon": 76.3909842,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Alancherymugal",
+    "name:ml": "ആലഞ്ചെരി മുഗൾ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200506,
+  "lat": 10.0573653,
+  "lon": 76.3910011,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Alancherymugal",
+    "name:ml": "ആലഞ്ചെരി മുഗൾ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200507,
+  "lat": 10.0592740,
+  "lon": 76.3949097,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Pukkattupady",
+    "name:ml": "പൂക്കാട്ടുപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9402200508,
+  "lat": 10.0593224,
+  "lon": 76.3949437,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "lit": "no",
+    "name": "Pukkattupady",
+    "name:ml": "പൂക്കാട്ടുപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9415126235,
+  "lat": 10.1139990,
+  "lon": 76.3422195,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kanal",
+    "name:ml": "കനാൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9415126236,
+  "lat": 10.1141305,
+  "lon": 76.3421381,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kanal",
+    "name:ml": "കനാൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9415185664,
+  "lat": 10.0662692,
+  "lon": 76.4625682,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thaikavu",
+    "name:ml": "തൈകാവ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9415185665,
+  "lat": 10.0662678,
+  "lon": 76.4626282,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thaikavu",
+    "name:ml": "തൈകാവ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419814771,
+  "lat": 10.1081438,
+  "lon": 76.3716346,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottumukham",
+    "name:ml": "തോട്ടുമുഖം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419814772,
+  "lat": 10.0936299,
+  "lon": 76.3668695,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Manaakkathazham",
+    "name:ml": "മനക്കത്താഴം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419814773,
+  "lat": 10.0953804,
+  "lon": 76.3681992,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kolattukavu Temple",
+    "name:ml": "കോലാട്ടുകാവ് അമ്പലം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419814774,
+  "lat": 10.0974600,
+  "lon": 76.3696143,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Edayapuram",
+    "name:ml": "ഇടയപുരം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419814775,
+  "lat": 10.1005578,
+  "lon": 76.3711746,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Ambattu Junction",
+    "name:ml": "അമ്പാട്ട് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419814776,
+  "lat": 10.1032575,
+  "lon": 76.3713457,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nature Kavala",
+    "name:ml": "നേച്വർ കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419988877,
+  "lat": 10.0490044,
+  "lon": 76.3406199,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "HMT Machine Tools",
+    "name:ml": "എച്ച്എംടി മെഷീൻ ടൂൾസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419988878,
+  "lat": 10.0499736,
+  "lon": 76.3459495,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Store",
+    "name:ml": "സ്റ്റോർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419988879,
+  "lat": 10.0501022,
+  "lon": 76.3458998,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Store",
+    "name:ml": "സ്റ്റോർ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419988880,
+  "lat": 10.0537812,
+  "lon": 76.3532934,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Medical College",
+    "name:ml": "മെഡിക്കൽ കോളേജ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419988881,
+  "lat": 10.0537067,
+  "lon": 76.3534369,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Medical College",
+    "name:ml": "മെഡിക്കൽ കോളേജ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419988882,
+  "lat": 10.0547056,
+  "lon": 76.3549617,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "HMT Colony",
+    "name:ml": "എച്ച്എംടി കോളനി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419991158,
+  "lat": 10.0521601,
+  "lon": 76.3502040,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kinfra",
+    "name:ml": "കിൻഫ്ര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419991159,
+  "lat": 10.0523735,
+  "lon": 76.3501651,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kinfra",
+    "name:ml": "കിൻഫ്ര",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419991160,
+  "lat": 10.0567442,
+  "lon": 76.3596260,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nuals College",
+    "name:ml": "നുഅൽസ് കോളേജ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419991161,
+  "lat": 10.0568006,
+  "lon": 76.3595366,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nuals College",
+    "name:ml": "നുഅൽസ് കോളേജ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419991162,
+  "lat": 10.0592892,
+  "lon": 76.3615070,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nuals Junction",
+    "name:ml": "നുഅൽസ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9419991163,
+  "lat": 10.0593456,
+  "lon": 76.3614176,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nuals Junction",
+    "name:ml": "നുഅൽസ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9420520000,
+  "lat": 10.0514126,
+  "lon": 76.4492435,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chelakkulam",
+    "name:ml": "ചേലകുളം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9420520001,
+  "lat": 10.0540719,
+  "lon": 76.4534397,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Jai Bharath College",
+    "name:ml": "ജയ് ഭാരത് കോളേജ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9420520002,
+  "lat": 10.0568322,
+  "lon": 76.4569464,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vathimattom",
+    "name:ml": "വാതിമറ്റം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9420520003,
+  "lat": 10.0589411,
+  "lon": 76.4595201,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bank Junction",
+    "name:ml": "ബാങ്ക് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727299,
+  "lat": 10.0621080,
+  "lon": 76.3953723,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Wire Ropes Junction",
+    "name:ml": "വയർ റോപ്സ് ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727300,
+  "lat": 10.0772577,
+  "lon": 76.4194194,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "High Mass Light",
+    "name:ml": "ഹൈ മാസ് ലൈറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727301,
+  "lat": 10.0773231,
+  "lon": 76.4194256,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "High Mass Light",
+    "name:ml": "ഹൈ മാസ് ലൈറ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727302,
+  "lat": 10.0643399,
+  "lon": 76.3977747,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallikutti",
+    "name:ml": "പള്ളികുറ്റി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727303,
+  "lat": 10.0680389,
+  "lon": 76.4061606,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bava Padi",
+    "name:ml": "ബാവ പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727304,
+  "lat": 10.0681448,
+  "lon": 76.4061256,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Bava Padi",
+    "name:ml": "ബാവ പടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727305,
+  "lat": 10.0679266,
+  "lon": 76.4082561,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Attupadi Junction",
+    "name:ml": "ആട്ടുപടി കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727306,
+  "lat": 10.0680364,
+  "lon": 76.4082276,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Attupadi Junction",
+    "name:ml": "ആട്ടുപടി കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727307,
+  "lat": 10.0706993,
+  "lon": 76.4116022,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shappumpady",
+    "name:ml": "ഷാപ്പുംപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727308,
+  "lat": 10.0708179,
+  "lon": 76.4115607,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Shappumpady",
+    "name:ml": "ഷാപ്പുംപടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727309,
+  "lat": 10.0734796,
+  "lon": 76.4144415,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malayidamthuruth",
+    "name:ml": "മാലയിടം തുരുത്ത്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727310,
+  "lat": 10.0754611,
+  "lon": 76.4150273,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malayidamthuruth Junction",
+    "name:ml": "മാലയിടംതുരുത്ത് ജംങ്ഷൻ",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727311,
+  "lat": 10.0755466,
+  "lon": 76.4149093,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Malayidamthuruth Junction",
+    "name:ml": "മാലയിടംതുരുത്ത് ജംങ്ഷൻ",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727312,
+  "lat": 10.0781469,
+  "lon": 76.4218684,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nadakavu",
+    "name:ml": "നടക്കാവ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727313,
+  "lat": 10.0781457,
+  "lon": 76.4216507,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Nadakavu",
+    "name:ml": "നടക്കാവ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727314,
+  "lat": 10.0824136,
+  "lon": 76.4238499,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Canal Junction",
+    "name:ml": "കനാൽ ജംങ്ഷൻ",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9450727315,
+  "lat": 10.0823498,
+  "lon": 76.4236801,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Canal Junction",
+    "name:ml": "കനാൽ ജംങ്ഷൻ",
+    "pole": "yes",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9527281596,
+  "lat": 10.1197436,
+  "lon": 76.3424698,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Paravoor Kavala",
+    "name:en": "Paravoor Kavala",
+    "name:ml": "പറവൂര്‍ കവല",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9565354550,
+  "lat": 10.1196283,
+  "lon": 76.3424022,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Paravoor Kavala",
+    "name:en": "Paravoor Kavala",
+    "name:ml": "പറവൂര്‍ കവല",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095496,
+  "lat": 10.1142562,
+  "lon": 76.4645172,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Palakkattuthazham",
+    "name:ml": "പാലക്കാട്ടുതാഴം",
+    "operator": "government",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095497,
+  "lat": 10.1158702,
+  "lon": 76.4491441,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vanchinadu",
+    "name:ml": "വഞ്ചിനാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095498,
+  "lat": 10.1172024,
+  "lon": 76.4437723,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mattapilly",
+    "name:ml": "മറ്റപ്പിള്ളി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095499,
+  "lat": 10.1194408,
+  "lon": 76.4343926,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Manjapetty",
+    "name:ml": "മഞ്ചപ്പെട്ടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095500,
+  "lat": 10.1135208,
+  "lon": 76.4289263,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pothiyil Junction",
+    "name:ml": "പൊതിയിൽ ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095501,
+  "lat": 10.1124356,
+  "lon": 76.4188680,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Marampilly",
+    "name:ml": "മാറമ്പള്ളി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095502,
+  "lat": 10.1122435,
+  "lon": 76.4138704,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "M.E.S",
+    "name:ml": "എം.ഇ.എസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095503,
+  "lat": 10.1133862,
+  "lon": 76.4106309,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Porokotta",
+    "name:ml": "പൊറക്കോട്ട",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095504,
+  "lat": 10.1145823,
+  "lon": 76.4082143,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Masjid Hydrosiya Chalakkal",
+    "name:ml": "മസ്ജിദ് ഹൈദ്രൊസിയ ചാലാക്കൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095505,
+  "lat": 10.1189550,
+  "lon": 76.4041802,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chalakkal",
+    "name:ml": "ചാലക്കൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095506,
+  "lat": 10.1206555,
+  "lon": 76.3998753,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chalakkal East",
+    "name:ml": "ചാലക്കൽ ഈസ്റ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095507,
+  "lat": 10.1208007,
+  "lon": 76.3953558,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Aannikaad Junction",
+    "name:ml": "ആണിക്കാട് കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095508,
+  "lat": 10.1191953,
+  "lon": 76.3913673,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuttamassery",
+    "name:ml": "കുട്ടമശ്ശേരി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095509,
+  "lat": 10.1165416,
+  "lon": 76.3785517,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mahilaalayam",
+    "name:ml": "മഹിളാലയം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095510,
+  "lat": 10.1101079,
+  "lon": 76.3724175,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottumugham",
+    "name:ml": "തോട്ടുമുഖം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570095516,
+  "lat": 10.1099930,
+  "lon": 76.3724792,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Thottumugham",
+    "name:ml": "തോട്ടുമുഖം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117517,
+  "lat": 10.1163186,
+  "lon": 76.3784753,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mahilaalayam",
+    "name:ml": "മഹിളാലയം",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117518,
+  "lat": 10.1190170,
+  "lon": 76.3916624,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuttamassery",
+    "name:ml": "കുട്ടമശ്ശേരി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117519,
+  "lat": 10.1207238,
+  "lon": 76.3954094,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Aannikaad Junction",
+    "name:ml": "ആണിക്കാട് കവല",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117520,
+  "lat": 10.1205419,
+  "lon": 76.3999101,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chalakkal East",
+    "name:ml": "ചാലക്കൽ ഈസ്റ്റ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117521,
+  "lat": 10.1175687,
+  "lon": 76.4058405,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chalakkal",
+    "name:ml": "ചാലക്കൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117522,
+  "lat": 10.1147724,
+  "lon": 76.4077502,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Masjid Hydrosiya Chalakkal",
+    "name:ml": "മസ്ജിദ് ഹൈദ്രൊസിയ ചാലാക്കൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117523,
+  "lat": 10.1133677,
+  "lon": 76.4102367,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Porokotta",
+    "name:ml": "പൊറക്കോട്ട",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117524,
+  "lat": 10.1121959,
+  "lon": 76.4138208,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "M.E.S",
+    "name:ml": "എം.ഇ.എസ്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117525,
+  "lat": 10.1123715,
+  "lon": 76.4186447,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Marampilly",
+    "name:ml": "മാറമ്പള്ളി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117526,
+  "lat": 10.1134442,
+  "lon": 76.4290282,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pothiyil Junction",
+    "name:ml": "പൊതിയിൽ ജംങ്ഷൻ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117527,
+  "lat": 10.1193273,
+  "lon": 76.4344490,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Manjapetty",
+    "name:ml": "മഞ്ചപ്പെട്ടി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117528,
+  "lat": 10.1171753,
+  "lon": 76.4434665,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mattapilly",
+    "name:ml": "മറ്റപ്പിള്ളി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117529,
+  "lat": 10.1158102,
+  "lon": 76.4491394,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vanchinadu",
+    "name:ml": "വഞ്ചിനാട്",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117530,
+  "lat": 10.1156860,
+  "lon": 76.4537179,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mudickal",
+    "name:ml": "മുടിക്കൽ",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117531,
+  "lat": 10.1139440,
+  "lon": 76.4780885,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Municipality",
+    "name:ml": "മുൻസിപ്പാലിറ്റി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 9570117532,
+  "lat": 10.1109833,
+  "lon": 76.4824431,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Perumbavoor KSRTC",
+    "name:ml": "പെരുമ്പാവൂർ കെ.എസ്.ആർ.ടി.സി",
+    "pole": "no",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10915483471,
+  "lat": 10.1111893,
+  "lon": 76.5190830,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145949396,
+  "lat": 10.1112717,
+  "lon": 76.5190268,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuruppumpady Bus stand",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145949397,
+  "lat": 10.1121403,
+  "lon": 76.5214608,
+  "tags": {
+    "bus": "yes",
+    "education": "school",
+    "highway": "bus_stop",
+    "name": "MGM School",
+    "network": "RTO17",
+    "operator": "KL-17 RTO",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145949398,
+  "lat": 10.1113003,
+  "lon": 76.5311395,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Mudikkarai",
+    "network": "RTO17",
+    "operator": "KL-17 RTO",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145949403,
+  "lat": 10.0766046,
+  "lon": 76.5724009,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "society Kuttilanji",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145949404,
+  "lat": 10.0736671,
+  "lon": 76.5709345,
+  "tags": {
+    "bus": "yes",
+    "education": "school",
+    "highway": "bus_stop",
+    "name": "Kuttilanji School",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145952605,
+  "lat": 10.0700968,
+  "lon": 76.5709168,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Alichodu",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145952606,
+  "lat": 10.0647808,
+  "lon": 76.5701213,
+  "tags": {
+    "bus": "yes",
+    "education": "school",
+    "highway": "bus_stop",
+    "name": "Poovathur",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145952607,
+  "lat": 10.0584910,
+  "lon": 76.5726037,
+  "tags": {
+    "bus": "yes",
+    "education": "school",
+    "highway": "bus_stop",
+    "name": "Cheruvattoor School",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11145952608,
+  "lat": 10.0557842,
+  "lon": 76.5729737,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Cheruvattoor  J",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11146445881,
+  "lat": 10.1132322,
+  "lon": 76.5082513,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Vattolipadi",
+    "operator": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11146461308,
+  "lat": 10.1128741,
+  "lon": 76.5166351,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuruppumpady Hospital",
+    "network": "RTO17",
+    "operator": "private,ksrtc",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11146660701,
+  "lat": 10.1020296,
+  "lon": 76.5413925,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Cherukunnam",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11146660702,
+  "lat": 10.0944948,
+  "lon": 76.5581223,
+  "tags": {
+    "bus": "yes",
+    "education": "school",
+    "highway": "bus_stop",
+    "limited": "yes",
+    "name": "Odakkali",
+    "network": "RTO17",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11147517427,
+  "lat": 10.0946473,
+  "lon": 76.5574020,
+  "tags": {
+    "bus": "yes",
+    "education": "school",
+    "highway": "bus_stop",
+    "name": "Odakkali",
+    "network": "RTO17",
+    "operator": "ksrtc,private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317664,
+  "lat": 10.0521286,
+  "lon": 76.5216629,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuzhoor Alinchuvad",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317665,
+  "lat": 10.0564166,
+  "lon": 76.5109537,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kuzhoor Temple",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317666,
+  "lat": 10.0596448,
+  "lon": 76.5085701,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "College Junction",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317667,
+  "lat": 10.0635068,
+  "lon": 76.5041883,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Karthvumpady",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317668,
+  "lat": 10.0658076,
+  "lon": 76.4950040,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Valayan Chirangara",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317669,
+  "lat": 10.0692832,
+  "lon": 76.4907207,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "AksharaNagar",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317670,
+  "lat": 10.0720368,
+  "lon": 76.4871932,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Varikad Shap",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317671,
+  "lat": 10.0737538,
+  "lon": 76.4831662,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Varikad Kanalpalam",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317672,
+  "lat": 10.0884901,
+  "lon": 76.4415492,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Painga Mukk",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317673,
+  "lat": 10.0843327,
+  "lon": 76.4423919,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Madathuppadi",
+    "network": "RTO17",
+    "operator": "Private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317674,
+  "lat": 10.0800237,
+  "lon": 76.4405428,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "chode",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317675,
+  "lat": 10.0726047,
+  "lon": 76.4392380,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "W Vengola",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317676,
+  "lat": 10.0692435,
+  "lon": 76.4383384,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pulinchode",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317677,
+  "lat": 10.0535998,
+  "lon": 76.4319217,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chelakkulam",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11163317678,
+  "lat": 10.0521618,
+  "lon": 76.4296511,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Chulli",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11167461754,
+  "lat": 10.0689814,
+  "lon": 76.6130634,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction : Towards Kothamangalam.\nOnly Private buses start services from here.\nKSRTC buses coming from Muvattupuzha will pass by.",
+    "highway": "bus_stop",
+    "name": "Thankalam Mini Bus Stand",
+    "name:ml": "തങ്കളം മിനി ബസ് സ്റ്റാൻഡ്",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11167480216,
+  "lat": 10.0577465,
+  "lon": 76.6158077,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Kothamangalam",
+    "highway": "bus_stop",
+    "name": "College Junction",
+    "name:ml": "കോളേജ് ജംഗ്ഷൻ",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11167482307,
+  "lat": 10.0545088,
+  "lon": 76.6150680,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Kothamangalam",
+    "highway": "bus_stop",
+    "name": "Sub Station",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11167486640,
+  "lat": 10.0507520,
+  "lon": 76.6167606,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Kothamangalam",
+    "highway": "bus_stop",
+    "name": "Onnam Mile",
+    "name:ml": "ഒന്നാം മൈൽ",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11167487029,
+  "lat": 10.0636134,
+  "lon": 76.6135646,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction : Towards Kothamangalam",
+    "highway": "bus_stop",
+    "name": "Chakravarthy Hostel",
+    "name:ml": "ചക്രവർത്തി ഹോസ്റ്റൽ",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11172083953,
+  "lat": 10.0564789,
+  "lon": 76.5161846,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Paruthelipady",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11172083954,
+  "lat": 10.0657217,
+  "lon": 76.4944603,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Valayan chirangara",
+    "network": "RTO17",
+    "operator:type": "private",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11273823811,
+  "lat": 10.1094731,
+  "lon": 76.3496575,
+  "tags": {
+    "air_conditioning": "yes",
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Airport Feeder Bus Stop",
+    "network": "Pavan Doot",
+    "operator": "Kochi Metro",
+    "power": "electric",
+    "public_transport": "station",
+    "trolleybus": "yes",
+    "website": "https://kochimetro.org/kmrl-launches-kochi-airport-aluva-feeder-bus-service/",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 11393836667,
+  "lat": 10.1223393,
+  "lon": 76.3668141,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "gandhipuram bus stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 11770109063,
+  "lat": 10.0493805,
+  "lon": 76.4103858,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 11770109064,
+  "lat": 10.0494160,
+  "lon": 76.4103738,
+  "tags": {
+    "bench": "no",
+    "bin": "no",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Pallithaazham",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 12475584169,
+  "lat": 10.1225591,
+  "lon": 76.3499778,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 12475584170,
+  "lat": 10.1225209,
+  "lon": 76.3499457,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13012180364,
+  "lat": 10.0728917,
+  "lon": 76.6093992,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13012180365,
+  "lat": 10.0729091,
+  "lon": 76.6095641,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13013003770,
+  "lat": 10.0819849,
+  "lon": 76.6337087,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Elavumparambu",
+    "name:ml": "ഇലവുംപറമ്പ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 13013003771,
+  "lat": 10.0819014,
+  "lon": 76.6337077,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Elavumparambu",
+    "name:ml": "ഇലവുംപറമ്പ്",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332253,
+  "lat": 10.0581390,
+  "lon": 76.6323877,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Pothanicad",
+    "highway": "bus_stop",
+    "name": "Water Supply",
+    "name:ml": "വാട്ടർ സപ്ലൈ",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332254,
+  "lat": 10.0581583,
+  "lon": 76.6323069,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Kothamangalam",
+    "highway": "bus_stop",
+    "name": "Water Supply",
+    "name:ml": "വാട്ടർ സപ്ലൈ",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332255,
+  "lat": 10.0605077,
+  "lon": 76.6330520,
+  "tags": {
+    "alt_name": "Aramanappadi",
+    "alt_name:ml": "അരമനപ്പടി",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Pothanicad, Varappetty etc.",
+    "highway": "bus_stop",
+    "name": "Kozhippilly park",
+    "name:ml": "കോഴിപ്പിള്ളി പാർക്ക്",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332256,
+  "lat": 10.0607056,
+  "lon": 76.6329667,
+  "tags": {
+    "alt_name": "Aramanappadi",
+    "alt_name:ml": "അരമനപ്പടി",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Kothamangalam Bus stand",
+    "highway": "bus_stop",
+    "name": "Kozhippilly park",
+    "name:ml": "കോഴിപ്പിള്ളി പാർക്ക്",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332257,
+  "lat": 10.0630054,
+  "lon": 76.6292588,
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Kothamangalam Town/Private Bus Stand, Perumbavoor, Aluva etc.",
+    "highway": "bus_stop",
+    "name": "Pallithazham",
+    "name:ml": "പള്ളിത്താഴം",
+    "network": "Private;KSRTC",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332258,
+  "lat": 10.0645910,
+  "lon": 76.6251445,
+  "tags": {
+    "bench": "no",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Kothamangalam private bus stand, Perumbavoor, Aluva, Kochi etc.",
+    "highway": "bus_stop",
+    "name": "Police Station",
+    "name:ml": "പോലീസ് സ്റ്റേഷൻ",
+    "network": "Private;KSRTC",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13143332259,
+  "lat": 10.0657748,
+  "lon": 76.6182357,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel Direction : Towards Perumbavoor, Aluva etc.",
+    "highway": "bus_stop",
+    "name": "Taluk Hospital / Govt. Hospital",
+    "name:ml": "താലൂക് ആശുപത്രി / ഗവ. ആശുപത്രി",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13145934886,
+  "lat": 10.0508008,
+  "lon": 76.6168519,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Muvattupuzha",
+    "highway": "bus_stop",
+    "name": "Onnam Mile",
+    "name:ml": "ഒന്നാം മൈൽ",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13145934890,
+  "lat": 10.0582838,
+  "lon": 76.6156774,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Muvattupuzha",
+    "highway": "bus_stop",
+    "name": "College Junction",
+    "name:ml": "കോളേജ് ജംഗ്ഷൻ",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13145934892,
+  "lat": 10.0689506,
+  "lon": 76.6132085,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction : Towards Perumbavoor, Aluva",
+    "highway": "bus_stop",
+    "name": "Thankalam",
+    "name:ml": "തങ്കളം",
+    "network": "Private;KSRTC",
+    "operator": "Private Bus Owners;KSRTC",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13147630320,
+  "lat": 10.0608017,
+  "lon": 76.6329504,
+  "tags": {
+    "alt_name": "Aramanappadi",
+    "alt_name:ml": "അരമനപ്പടി",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction towards Kuthukuzhi, Adimaly etc.",
+    "highway": "bus_stop",
+    "name": "Kozhippilly park",
+    "name:ml": "കോഴിപ്പിള്ളി പാർക്ക്",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13327656771,
+  "lat": 10.1086230,
+  "lon": 76.3565902,
+  "tags": {
+    "name": "Aluva",
+    "name:ml": "ആലുവാ",
+    "public_transport": "stop_position",
+    "railway": "stop",
+    "train": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13375653621,
+  "lat": 10.0563767,
+  "lon": 76.6327564,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Kothamangalam",
+    "highway": "bus_stop",
+    "name": "Kozhippilly Bridge",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13375653622,
+  "lat": 10.0564116,
+  "lon": 76.6328504,
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction: Towards Pothanicad",
+    "highway": "bus_stop",
+    "name": "Kozhippilly Bridge",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13375724402,
+  "lat": 10.0550958,
+  "lon": 76.6350789,
+  "tags": {
+    "bus": "yes",
+    "description": "Travel direction: Towards Pothanicad",
+    "highway": "bus_stop",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13375724403,
+  "lat": 10.0550535,
+  "lon": 76.6349636,
+  "tags": {
+    "bus": "yes",
+    "description": "Travel direction: Towards Kothamangalam",
+    "highway": "bus_stop",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 13389438862,
+  "lat": 10.0606744,
+  "lon": 76.6332162,
+  "tags": {
+    "alt_name": "Aramanappadi",
+    "alt_name:ml": "അരമനപ്പടി",
+    "bus": "yes",
+    "departures_board": "no",
+    "description": "Travel direction:  towards Adimaly",
+    "highway": "bus_stop",
+    "name": "Kozhippilly park",
+    "name:ml": "കോഴിപ്പിള്ളി പാർക്ക്",
+    "network": "KSRTC;Private",
+    "operator": "KSRTC;Private",
+    "public_transport": "platform",
+    "shelter": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 14422655402,
+  "lat": 10.0497622,
+  "lon": 76.5690960,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kachayipadi",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14422655403,
+  "lat": 10.0497790,
+  "lon": 76.5689865,
+  "tags": {
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Kachayipadi",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "node",
+  "id": 14498149582,
+  "lat": 10.0601124,
+  "lon": 76.4196018,
+  "tags": {
+    "alt_name": "Muri Vilangu",
+    "bus": "yes",
+    "highway": "bus_stop",
+    "name": "Murivilangu",
+    "name:ml": "മുറിവിലങ്ങ്",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 366273278,
+  "center": {
+    "lat": 10.1106433,
+    "lon": 76.4828254
+  },
+  "nodes": [
+    5871246599,
+    5871246600,
+    5871246601,
+    5871246602,
+    5871246603,
+    5871246604,
+    9570544799,
+    3702512223,
+    3702512224,
+    5871246593,
+    5871246594,
+    5871246595,
+    5871246596,
+    3702514026,
+    9570544797,
+    9570544798,
+    9570544796,
+    3702514027,
+    3702514028,
+    5871246599
+  ],
+  "tags": {
+    "alt_name": "Perumbavoor Ksrtc Bus terminal",
+    "amenity": "bus_station",
+    "bus": "yes",
+    "layer": "1",
+    "name": "Perumbavoor KSRTC Bus Stand",
+    "name:ml": "പെരുമ്പാവൂർ കെ.എസ്.ആർ.ടി.സി ബസ്സ് സ്റ്റാന്റ്",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 367392335,
+  "center": {
+    "lat": 10.0645389,
+    "lon": 76.6208333
+  },
+  "nodes": [
+    3713178194,
+    13145934894,
+    6976276586,
+    3713178196,
+    13162471668,
+    13162471669,
+    3713178193,
+    3713178194
+  ],
+  "tags": {
+    "addr:city": "Kothamangalam,Ernakulam,Kerala",
+    "addr:district": "Ernakulam",
+    "addr:postcode": "686691",
+    "addr:street": "Aluva - Munnar Road",
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Municipal Main Bus Stand",
+    "network": "Private;KSRTC",
+    "operator": "KSRTC,Private",
+    "public_transport": "station",
+    "ref": "RTO17SH080034B"
+  }
+},
+{
+  "type": "way",
+  "id": 482531256,
+  "center": {
+    "lat": 10.1078963,
+    "lon": 76.3562355
+  },
+  "nodes": [
+    4681621863,
+    4753463031,
+    4753463030,
+    4753463029,
+    4753463028,
+    4753463027,
+    4753463026,
+    4753463025,
+    4753463024,
+    4681621864,
+    4681621863
+  ],
+  "tags": {
+    "area": "yes",
+    "bench": "yes",
+    "bin": "yes",
+    "lit": "yes",
+    "name": "Platform 1",
+    "public_transport": "platform",
+    "railway": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 482531257,
+  "center": {
+    "lat": 10.1077527,
+    "lon": 76.3559123
+  },
+  "nodes": [
+    4753463042,
+    4753463041,
+    4753463040,
+    4753463039,
+    4753463038,
+    4753463037,
+    4753463036,
+    4753463035,
+    4753463034,
+    4753463033,
+    4753463032,
+    4753463042
+  ],
+  "tags": {
+    "area": "yes",
+    "bench": "yes",
+    "bin": "yes",
+    "lit": "yes",
+    "public_transport": "platform",
+    "railway": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 619511552,
+  "center": {
+    "lat": 10.1137121,
+    "lon": 76.4643768
+  },
+  "nodes": [
+    5854291619,
+    5854291620,
+    5854291622,
+    5854291623,
+    5854291619
+  ],
+  "tags": {
+    "area": "yes",
+    "bus": "yes",
+    "name": "Palakkatuthazham Private Bus Stop",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 635465219,
+  "center": {
+    "lat": 10.1110552,
+    "lon": 76.4827007
+  },
+  "nodes": [
+    5994416417,
+    5994416418,
+    5994416419,
+    5994416420,
+    5994416402,
+    5994416403,
+    5994416404,
+    5994416405,
+    5994416410,
+    5994416411,
+    5994416412,
+    5994416413,
+    5994416414,
+    5994416415,
+    5994416416,
+    5994416406,
+    5994416407,
+    5994416408,
+    5994416409,
+    5994416417
+  ],
+  "tags": {
+    "addr:city": "Perumbavoor",
+    "amenity": "bus_station",
+    "building": "yes",
+    "bus": "yes",
+    "name": "Kerala State Road Transport Corporation, Perumbavoor",
+    "public_transport": "station",
+    "wikimedia_commons": "File:Perumbavoor KSRTC Bus Terminal.jpg"
+  }
+},
+{
+  "type": "way",
+  "id": 641817282,
+  "center": {
+    "lat": 10.1081914,
+    "lon": 76.3508854
+  },
+  "nodes": [
+    6043610528,
+    9318077928,
+    9318077929,
+    10596693709,
+    10596693708,
+    6043668512,
+    6043668511,
+    7648198700,
+    10596693710,
+    7648198699,
+    9322740606,
+    9318077931,
+    6043610531,
+    9318077930,
+    6043668513,
+    6043610528
+  ],
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Aluva Private Bus Stand",
+    "name:ml": "ആലുവ പ്രൈവറ്റ് ബസ്സ് സ്റ്റാന്റ്",
+    "official_name": "Rajiv Gandhi Municipal Bus Terminus",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 787351129,
+  "center": {
+    "lat": 10.1112192,
+    "lon": 76.5190906
+  },
+  "nodes": [
+    7361651847,
+    11145949396,
+    7361651848,
+    7470140058,
+    7361651849,
+    7361651850,
+    7361651847
+  ],
+  "tags": {
+    "addr:city": "Kuruppampady",
+    "addr:postcode": "683545",
+    "amenity": "bus_station",
+    "building": "yes",
+    "bus": "yes",
+    "name": "Kuruppampady bus stand",
+    "network": "RTO17",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 798272157,
+  "center": {
+    "lat": 10.0604126,
+    "lon": 76.6295542
+  },
+  "nodes": [
+    7466207341,
+    7466207342,
+    7466207343,
+    7466207344,
+    7466207345,
+    7466207346,
+    7466207347,
+    7466207341
+  ],
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "internet_access": "no",
+    "name": "Ksrtc Bust stand Kothamangalam",
+    "operator": "Government",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 798272165,
+  "center": {
+    "lat": 10.0633859,
+    "lon": 76.6290542
+  },
+  "nodes": [
+    7466207382,
+    7466207383,
+    7466207384,
+    7466222485,
+    7466207382
+  ],
+  "tags": {
+    "area": "yes",
+    "bus": "yes",
+    "departures_board": "realtime",
+    "public_transport": "platform",
+    "surface": "paved"
+  }
+},
+{
+  "type": "way",
+  "id": 798622279,
+  "center": {
+    "lat": 10.1132352,
+    "lon": 76.4737530
+  },
+  "nodes": [
+    7469391665,
+    7469391666,
+    7469391667,
+    7469391668,
+    7469391669,
+    7469391670,
+    8361251381,
+    7469391672,
+    7469391674,
+    8361251382,
+    7469391676,
+    7469391677,
+    7469391678,
+    7469391679,
+    7469391680,
+    7469391681,
+    7469391665
+  ],
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "bus": "yes",
+    "layer": "1",
+    "name": "Private Bus Stand,Perumbavoor",
+    "name:ml": "പെരുമ്പാവൂർ പ്രൈവറ്റ് ബസ്സ് സ്റ്റാന്റ്",
+    "operator": "Private Bus Operators Association",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 798639764,
+  "center": {
+    "lat": 10.0687141,
+    "lon": 76.6125995
+  },
+  "nodes": [
+    7469532753,
+    9287795770,
+    9287795777,
+    7469532755,
+    7469532756,
+    9287795776,
+    7469532757,
+    7469532758,
+    6975588901,
+    7469532760,
+    9287795774,
+    7469532761,
+    7469532762,
+    9287795773,
+    8864666705,
+    9287795772,
+    7469532767,
+    9287795771,
+    7469532770,
+    7469532753
+  ],
+  "tags": {
+    "amenity": "bus_station",
+    "bus": "yes",
+    "name": "Muncipal Bus Stand,Thankalam",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 798770266,
+  "center": {
+    "lat": 10.0532155,
+    "lon": 76.3520082
+  },
+  "nodes": [
+    7470403977,
+    8024532635,
+    7470403978,
+    8024532633,
+    8024532634,
+    7470403979,
+    7470403980,
+    7470403977
+  ],
+  "tags": {
+    "amenity": "bus_station",
+    "building": "yes",
+    "bus": "yes",
+    "name": "Medical College Kalamassery Bus Terminal",
+    "public_transport": "station"
+  }
+},
+{
+  "type": "way",
+  "id": 798770267,
+  "center": {
+    "lat": 10.0532529,
+    "lon": 76.3520018
+  },
+  "nodes": [
+    7470403981,
+    7470403982,
+    7470403983,
+    7470403984,
+    7470410385,
+    7470410386,
+    7470403981
+  ],
+  "tags": {
+    "area": "yes",
+    "bus": "yes",
+    "public_transport": "platform",
+    "ref": "Medical College Kalamassery Bus Terminal"
+  }
+},
+{
+  "type": "way",
+  "id": 801608013,
+  "center": {
+    "lat": 10.0582911,
+    "lon": 76.6157302
+  },
+  "nodes": [
+    7497730398,
+    7387991084,
+    7497730399,
+    7497730400,
+    7497730401,
+    7497730398
+  ],
+  "tags": {
+    "area": "yes",
+    "bench": "yes",
+    "bus": "yes",
+    "public_transport": "platform",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 961303291,
+  "center": {
+    "lat": 10.1136123,
+    "lon": 76.4750889
+  },
+  "nodes": [
+    8892434971,
+    8892434972,
+    8892434973,
+    8892434974,
+    8892434971
+  ],
+  "tags": {
+    "area": "yes",
+    "bus": "yes",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 967274615,
+  "center": {
+    "lat": 10.1172334,
+    "lon": 76.5899148
+  },
+  "nodes": [
+    8948837392,
+    8948837393,
+    8948837394,
+    8948837395,
+    8948837392
+  ],
+  "tags": {
+    "area": "yes",
+    "bus": "yes",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 1171213653,
+  "center": {
+    "lat": 10.0741272,
+    "lon": 76.6021875
+  },
+  "nodes": [
+    10883596356,
+    10883596357,
+    10883596358,
+    10883596359,
+    10883596360,
+    10883596356
+  ],
+  "tags": {
+    "building": "school",
+    "bus": "yes",
+    "public_transport": "platform"
+  }
+},
+{
+  "type": "way",
+  "id": 1432023837,
+  "center": {
+    "lat": 10.0648689,
+    "lon": 76.6209340
+  },
+  "nodes": [
+    6976276586,
+    13162471656,
+    13162471657,
+    13162471658,
+    6976276586
+  ],
+  "tags": {
+    "bus": "yes",
+    "departures_board": "no",
+    "name": "Platform-2",
+    "network": "Private;KSRTC",
+    "operator": "Private;KSRTC",
+    "public_transport": "platform",
+    "ref": "2",
+    "shelter": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 1432023838,
+  "center": {
+    "lat": 10.0643170,
+    "lon": 76.6207840
+  },
+  "nodes": [
+    13162471659,
+    13162471660,
+    13162471661,
+    13162471662,
+    13162471659
+  ],
+  "tags": {
+    "bench": "yes",
+    "bus": "yes",
+    "name": "Platform-1",
+    "network": "Private;KSRTC",
+    "operator": "Private;KSRTC",
+    "public_transport": "platform",
+    "ref": "1",
+    "shelter": "yes"
+  }
+}
+
+  ]
+}

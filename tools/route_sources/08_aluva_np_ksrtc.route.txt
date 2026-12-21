@@ -1,0 +1,41 @@
+route_id: aluva_np_ksrtc
+name: Aluva KSRTC Stand → North Paravur KSRTC Bus Stand
+bus_note: Not stated by user
+stops: 35
+
+[stops]
+1. Aluva KSRTC Stand (stand)
+2. Government Hospital
+3. Karothukuzhi
+4. Najath Hospital
+5. Bank Junction (main)
+6. Bypass
+7. Aluva Metro Station (main)
+8. Seemas
+9. Thottakkattukara
+10. Paravoor Kavala (main)
+11. Seminari Padi
+12. UC College (main)
+13. Valyappanpadi
+14. Mariyapadi
+15. Palakkal
+16. Malikampeedika (main)
+17. Kottappuram (main)
+18. Alangad Junction
+19. Karumaloor (main)
+20. Purapillikavu
+21. Thattampady (main)
+22. Marottichuvadu
+23. Karichira
+24. Manakkapadi
+25. Anachal
+26. Paarappuram
+27. Mannam (main)
+28. Vedimara (main)
+29. Palluthazham
+30. Chendamangalam Junction (main)
+31. Civil Station
+32. Namborichante aal (main)
+33. Municipal Junction (main)
+34. KMK Junction (main)
+35. North Paravur KSRTC Bus Stand (stand)

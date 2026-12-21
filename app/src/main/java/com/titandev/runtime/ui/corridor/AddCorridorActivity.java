@@ -34,12 +34,14 @@ import com.titandev.runtime.data.map.FetchedCorridor;
 import com.titandev.runtime.data.map.MapProvider;
 import com.titandev.runtime.data.map.MapResult;
 import com.titandev.runtime.data.map.PlaceCandidate;
+import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.databinding.ActivityAddCorridorBinding;
 import com.titandev.runtime.databinding.DialogManualStopBinding;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopType;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,6 +63,9 @@ public class AddCorridorActivity extends AppCompatActivity {
     private PlaceCandidateAdapter originAdapter;
     private PlaceCandidateAdapter destAdapter;
     private CorridorStopPreviewAdapter stopPreviewAdapter;
+    private SavedRouteSeedPreviewAdapter savedRoutePreviewAdapter;
+    @Nullable
+    private SavedRouteSeed.Document savedRouteDocument;
 
     @Nullable
     private PlaceCandidate selectedOrigin;
@@ -101,6 +106,7 @@ public class AddCorridorActivity extends AppCompatActivity {
 
         setupPickersAndPreview();
         setupListeners();
+        loadSavedRoutes();
     }
 
     private void handleBusResult(@NonNull Bundle result) {
@@ -194,9 +200,19 @@ public class AddCorridorActivity extends AppCompatActivity {
         stopPreviewAdapter.setOnManualStopEditListener(this::showEditManualStopDialog);
         binding.rvStopsPreview.setLayoutManager(new LinearLayoutManager(this));
         binding.rvStopsPreview.setAdapter(stopPreviewAdapter);
+
+        savedRoutePreviewAdapter = new SavedRouteSeedPreviewAdapter();
+        binding.rvSavedRouteStopsPreview.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvSavedRouteStopsPreview.setAdapter(savedRoutePreviewAdapter);
     }
 
     private void setupListeners() {
+        binding.actvSavedRoute.setOnItemClickListener((parent, view, position, id) -> {
+            if (savedRouteDocument != null && savedRouteDocument.routes != null
+                    && position >= 0 && position < savedRouteDocument.routes.size()) {
+                selectSavedRoute(savedRouteDocument.routes.get(position));
+            }
+        });
         binding.btnSearchOrigin.setOnClickListener(v -> searchOrigin());
         binding.etOriginQuery.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -225,6 +241,118 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.btnAddManualStop.setOnClickListener(v -> showManualStopDialog(-1));
         binding.btnAddBus.setOnClickListener(v -> showAddBusDialog());
         binding.btnSaveCorridor.setOnClickListener(v -> saveCorridor());
+    }
+
+    private void loadSavedRoutes() {
+        executors.diskIO().execute(() -> {
+            SavedRouteSeed.Document document = null;
+            Exception failure = null;
+            try {
+                document = SavedRouteSeed.load(getAssets());
+            } catch (IOException | IllegalArgumentException exception) {
+                failure = exception;
+            }
+            final SavedRouteSeed.Document loadedDocument = document;
+            final Exception loadFailure = failure;
+            executors.mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (loadFailure != null) {
+                    Log.e(TAG, "Failed to load offline saved routes", loadFailure);
+                    showErrorMessage(getString(R.string.add_corridor_error_saved_routes));
+                    return;
+                }
+                savedRouteDocument = loadedDocument;
+                List<String> routeNames = new ArrayList<>();
+                for (SavedRouteSeed.Route route : loadedDocument.routes) {
+                    routeNames.add(route.name);
+                }
+                binding.actvSavedRoute.setAdapter(new ArrayAdapter<>(
+                        this, android.R.layout.simple_list_item_1, routeNames));
+            });
+        });
+    }
+
+    private void selectSavedRoute(@NonNull SavedRouteSeed.Route route) {
+        fetchedCorridor = null;
+        selectedOrigin = null;
+        selectedDestination = null;
+        lastFailedAction = null;
+        pendingDegradedSave = false;
+        stopPreviewAdapter.submitStops(new ArrayList<>());
+        binding.previewSection.setVisibility(View.GONE);
+        binding.rvOriginResults.setVisibility(View.GONE);
+        binding.rvDestResults.setVisibility(View.GONE);
+        updateFetchButtonState();
+        if (route.stops.size() >= 2) {
+            binding.etOriginQuery.setText(route.stops.get(0).name);
+            binding.etDestQuery.setText(route.stops.get(route.stops.size() - 1).name);
+        }
+
+        if (!route.isSaveable()) {
+            List<String> missing = route.getUnresolvedStopNames();
+            int count = missing.size();
+            StringBuilder names = new StringBuilder();
+            int displayedCount = Math.min(5, missing.size());
+            for (int i = 0; i < displayedCount; i++) {
+                if (i > 0) {
+                    names.append(", ");
+                }
+                names.append(missing.get(i));
+            }
+            if (missing.size() > displayedCount) {
+                if (names.length() > 0) {
+                    names.append(", ");
+                }
+                names.append(getString(
+                        R.string.add_corridor_saved_route_more,
+                        missing.size() - displayedCount));
+            }
+            if (names.length() == 0) {
+                names.append(getString(R.string.add_corridor_saved_route_missing_geometry));
+            }
+            savedRoutePreviewAdapter.submitStops(route.stops);
+            binding.rvStopsPreview.setVisibility(View.GONE);
+            binding.rvSavedRouteStopsPreview.setVisibility(View.VISIBLE);
+            binding.previewSection.setVisibility(View.VISIBLE);
+            setPreviewControlsEnabled(false);
+            showErrorMessage(getString(
+                    R.string.add_corridor_saved_route_missing, count, names.toString()));
+            return;
+        }
+
+        try {
+            fetchedCorridor = route.toFetchedCorridor(savedRouteDocument.attribution);
+        } catch (IllegalStateException exception) {
+            Log.e(TAG, "Saved route passed validation but could not be loaded", exception);
+            showErrorMessage(getString(R.string.add_corridor_error_saved_routes));
+            return;
+        }
+        selectedOrigin = fetchedCorridor.origin;
+        selectedDestination = fetchedCorridor.destination;
+        binding.etOriginQuery.setText(selectedOrigin.shortName);
+        binding.etDestQuery.setText(selectedDestination.shortName);
+        stopPreviewAdapter.submitStops(fetchedCorridor.orderedStops);
+        binding.rvStopsPreview.setVisibility(View.VISIBLE);
+        binding.rvSavedRouteStopsPreview.setVisibility(View.GONE);
+        binding.previewSection.setVisibility(View.VISIBLE);
+        setPreviewControlsEnabled(true);
+        updateFetchButtonState();
+        hideError();
+        List<String> unmappedStops = route.getUnresolvedStopNames();
+        if (!unmappedStops.isEmpty()) {
+            binding.btnAddManualStop.setVisibility(View.GONE);
+            showErrorMessage(getString(
+                    R.string.add_corridor_saved_route_partial,
+                    unmappedStops.size()));
+        }
+    }
+
+    private void setPreviewControlsEnabled(boolean enabled) {
+        binding.btnAddManualStop.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        binding.btnAddBus.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        binding.btnSaveCorridor.setEnabled(enabled);
     }
 
     private void searchOrigin() {
@@ -304,13 +432,24 @@ public class AddCorridorActivity extends AppCompatActivity {
                     hideError();
                     fetchedCorridor = result.data;
                     stopPreviewAdapter.submitStops(result.data.orderedStops);
+                    binding.rvStopsPreview.setVisibility(View.VISIBLE);
+                    binding.rvSavedRouteStopsPreview.setVisibility(View.GONE);
                     binding.previewSection.setVisibility(View.VISIBLE);
+                    setPreviewControlsEnabled(true);
                     if (result.data.hasIntermediateStops()) {
                         pendingDegradedSave = false;
                     } else {
                         // Explicit informed fallback: a route without intermediate
                         // stops may only be saved after the user confirms.
                         pendingDegradedSave = true;
+                    }
+                    if (result.data.stopEnrichmentWarning != null) {
+                        int warningResId = result.data.hasIntermediateStops()
+                                ? R.string.add_corridor_enrichment_partial
+                                : R.string.add_corridor_enrichment_empty;
+                        showErrorMessage(getString(warningResId,
+                                result.data.stopEnrichmentWarning));
+                    } else if (pendingDegradedSave) {
                         showErrorMessage(getString(R.string.add_corridor_degraded_no_stops));
                     }
                 } else {
@@ -323,6 +462,22 @@ public class AddCorridorActivity extends AppCompatActivity {
     private void saveCorridor() {
         if (isSaving || fetchedCorridor == null) {
             return;
+        }
+        if (fetchedCorridor.orderedStops.size() < 2
+                || !fetchedCorridor.orderedStops.get(0).hasCoordinates
+                || !fetchedCorridor.orderedStops.get(
+                        fetchedCorridor.orderedStops.size() - 1).hasCoordinates) {
+            showErrorMessage(getString(R.string.add_corridor_saved_route_missing_geometry));
+            return;
+        }
+        for (CorridorStop stop : fetchedCorridor.orderedStops) {
+            if (stop.hasCoordinates
+                    && (!Double.isFinite(stop.latitude) || !Double.isFinite(stop.longitude)
+                    || stop.latitude < -90.0 || stop.latitude > 90.0
+                    || stop.longitude < -180.0 || stop.longitude > 180.0)) {
+                showErrorMessage(getString(R.string.add_corridor_saved_route_missing_geometry));
+                return;
+            }
         }
         if (pendingDegradedSave) {
             showDegradedSaveDialog();
@@ -377,7 +532,9 @@ public class AddCorridorActivity extends AppCompatActivity {
                             cs.longitude,
                             defaultDwellForType(cs.stopType),
                             null,
-                            cs.source
+                            cs.source,
+                            cs.hasCoordinates,
+                            cs.coordinateStatus
                     ));
 
                     routeStopEntities.add(new RouteStopEntity(
@@ -716,13 +873,20 @@ public class AddCorridorActivity extends AppCompatActivity {
             case INVALID_RESPONSE:
                 resId = R.string.add_corridor_error_invalid_response;
                 break;
+            case HTTP_NOT_ACCEPTABLE:
+                resId = R.string.add_corridor_error_not_acceptable;
+                break;
             case INVALID_INPUT:
             default:
                 resId = R.string.add_corridor_error_invalid;
                 break;
         }
         String msg = getString(resId);
-        if (detail != null && !detail.trim().isEmpty() && status == MapResult.Status.SERVER_ERROR) {
+        if (detail != null && !detail.trim().isEmpty()
+                && (status == MapResult.Status.SERVER_ERROR
+                || status == MapResult.Status.INVALID_RESPONSE
+                || status == MapResult.Status.TIMEOUT
+                || status == MapResult.Status.HTTP_NOT_ACCEPTABLE)) {
             msg = msg + " (" + detail.trim() + ")";
         }
         showErrorMessage(msg);
@@ -731,6 +895,7 @@ public class AddCorridorActivity extends AppCompatActivity {
     private void showErrorMessage(@NonNull String message) {
         binding.errorBanner.setVisibility(View.VISIBLE);
         binding.tvErrorMessage.setText(message);
+        binding.btnRetry.setVisibility(lastFailedAction == null ? View.GONE : View.VISIBLE);
     }
 
     private void hideError() {

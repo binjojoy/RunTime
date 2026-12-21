@@ -28,7 +28,7 @@ PACKAGE: com.titandev.runtime
 1. Pure Java (Java 17) + Android XML Views with ViewBinding. NO Kotlin source files, NO Jetpack Compose, NO WebViews rendering HTML from `/design_ref/`.
 2. Use `/design_ref/` (unzipped `runtime_final_1.zip`) ONLY as a visual, spacing, typography, color, layout, and UX state specification.
    - CRITICAL: Every place name, stop name, bus name/number, timestamp, speed, version label (e.g. "v2.4.0"), and trip stat inside `/design_ref/` HTML files is DUMMY VISUAL SAMPLE DATA ONLY.
-   - NEVER hardcode any route, stop, bus, trip, or timestamp into app code or first-launch databases. The app MUST start completely empty on first launch (0 routes, 0 buses, 0 journeys) and fetch/create all routes, stops, and baseline durations dynamically from location/map APIs or user input.
+   - NEVER hardcode sample or invented route, stop, bus, trip, or timestamp data into app code or first-launch databases. The app MUST start with an empty database (0 routes, 0 buses, 0 journeys). Explicitly user-supplied and approved offline route seeds may be packaged as opt-in assets; they must not auto-populate the database on first launch, and unresolved coordinates must remain explicit rather than fabricated.
    - Version strings displayed in Splash/Settings must read dynamically from `BuildConfig.VERSION_NAME`; never hardcode a version string in the UI.
 3. Pin Room 2.8.5 (`annotationProcessor`) — DO NOT use Room 3.x (which targets Kotlin/KMP codegen rather than Java annotation processing).
 4. Target Android 16 (compiled against SDK 37): compileSdk 37, targetSdk 36, minSdk 24 (keep core library desugaring enabled for `java.time.*`; minSdk 26 removes the need for desugaring if targeting Android 8.0+ only).

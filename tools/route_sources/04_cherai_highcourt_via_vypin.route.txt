@@ -1,0 +1,68 @@
+# Edit from supplied list: the return leg from Vypin (Government School Pady, Panikkaru Padi, Goshree Junction repeated) was removed so no place appears twice.
+# Sequence reconstructed from mapped corridor data, not guaranteed to match every bus.
+route_id: cherai_highcourt_via_vypin
+name: Cherai Dispensary → High Court (via Vypin)
+bus_note: Private, via Vypin
+stops: 57
+
+[stops]
+1. Dispensary (main)
+2. SMHSS
+3. Bakery
+4. Karuthala (main)
+5. Cherai Beach Junction
+6. Devaswam Nada (main)
+7. Gowreeswaram
+8. Ramavarma
+9. Ayyampilly (main)
+10. Janatha
+11. Vadakekkara
+12. Palli Hospital
+13. Cheruvaippu Junction
+14. Pallathamkulangara (main)
+15. Kuzhuppilly Vadakekkara
+16. Kuzhuppilly (main)
+17. Illathupadi
+18. Vaachakkal
+19. Pazhangad (main)
+20. AEO Office
+21. KPMHS (main)
+22. Edavanakad Palli
+23. Aniyal
+24. Thayyezhuth Vazhi
+25. Nayarambalam (main)
+26. CT Office
+27. ATH
+28. Kochambalam (main)
+29. Kudungasseri
+30. Veliyatham Parambu
+31. Maanattuparambu (main)
+32. Mampilly
+33. Njarackal (main)
+34. Hospital Junction (main)
+35. Perumpilly (main)
+36. Elamkunnapuzha (main)
+37. Perumalppadi
+38. Malippuram
+39. Malippuram Paalam (main)
+40. Valappu (main)
+41. School Muttam (main)
+42. Puthuvype Village Office
+43. Puthuvype (main)
+44. Company Peedika
+45. Thekkan Malippuram
+46. Belbo Junction
+47. Murikkumpaadam (main)
+48. Sea Food
+49. Kaalamukk
+50. Goshree Junction (main)
+51. Panikkaru Padi
+52. Government School Pady
+53. Vypin (main)
+54. Vallarpadam
+55. Vallarpadam Junction (main)
+56. Bolgatty (main)
+57. High Court (stand)
+
+[hints]
+Dispensary => Crown Homeo Dispensary (OpenStreetMap name)

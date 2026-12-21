@@ -1,6 +1,7 @@
 package com.titandev.runtime.data.map;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.titandev.runtime.domain.LatLngPoint;
 
@@ -34,6 +35,9 @@ public final class FetchedCorridor {
     @NonNull
     public final String attribution;
 
+    @Nullable
+    public final String stopEnrichmentWarning;
+
     public FetchedCorridor(
             @NonNull PlaceCandidate origin,
             @NonNull PlaceCandidate destination,
@@ -43,6 +47,20 @@ public final class FetchedCorridor {
             long carBaselineDurationSec,
             @NonNull List<CorridorStop> orderedStops,
             @NonNull String attribution) {
+        this(origin, destination, polylineEncoded, polylinePoints, totalDistanceKm,
+                carBaselineDurationSec, orderedStops, attribution, null);
+    }
+
+    public FetchedCorridor(
+            @NonNull PlaceCandidate origin,
+            @NonNull PlaceCandidate destination,
+            @NonNull String polylineEncoded,
+            @NonNull List<LatLngPoint> polylinePoints,
+            double totalDistanceKm,
+            long carBaselineDurationSec,
+            @NonNull List<CorridorStop> orderedStops,
+            @NonNull String attribution,
+            @Nullable String stopEnrichmentWarning) {
         this.origin = origin;
         this.destination = destination;
         this.polylineEncoded = polylineEncoded;
@@ -51,6 +69,7 @@ public final class FetchedCorridor {
         this.carBaselineDurationSec = carBaselineDurationSec;
         this.orderedStops = Collections.unmodifiableList(orderedStops);
         this.attribution = attribution;
+        this.stopEnrichmentWarning = stopEnrichmentWarning;
     }
 
     /**

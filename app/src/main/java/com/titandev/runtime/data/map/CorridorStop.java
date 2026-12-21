@@ -28,6 +28,11 @@ public final class CorridorStop {
 
     public final double longitude;
 
+    public final boolean hasCoordinates;
+
+    @NonNull
+    public final String coordinateStatus;
+
     public final int sequenceOrder;
 
     public final double distanceFromOriginKm;
@@ -49,6 +54,36 @@ public final class CorridorStop {
             double distanceFromOriginKm,
             long mapBaselineOffsetSec,
             @NonNull String source) {
+        this(
+                stopId,
+                stopName,
+                stopCode,
+                stopType,
+                isFareStage,
+                latitude,
+                longitude,
+                sequenceOrder,
+                distanceFromOriginKm,
+                mapBaselineOffsetSec,
+                source,
+                true,
+                "mapped_bus_stop");
+    }
+
+    public CorridorStop(
+            @NonNull String stopId,
+            @NonNull String stopName,
+            @Nullable String stopCode,
+            @NonNull StopType stopType,
+            boolean isFareStage,
+            double latitude,
+            double longitude,
+            int sequenceOrder,
+            double distanceFromOriginKm,
+            long mapBaselineOffsetSec,
+            @NonNull String source,
+            boolean hasCoordinates,
+            @NonNull String coordinateStatus) {
         this.stopId = stopId;
         this.stopName = stopName;
         this.stopCode = (stopType == StopType.PASSING_STOP) ? null : stopCode;
@@ -56,6 +91,8 @@ public final class CorridorStop {
         this.isFareStage = isFareStage;
         this.latitude = latitude;
         this.longitude = longitude;
+        this.hasCoordinates = hasCoordinates;
+        this.coordinateStatus = coordinateStatus;
         this.sequenceOrder = sequenceOrder;
         this.distanceFromOriginKm = distanceFromOriginKm;
         this.mapBaselineOffsetSec = mapBaselineOffsetSec;

@@ -16,7 +16,8 @@ public final class MapResult<T> {
         NO_ROUTE,
         INVALID_INPUT,
         TIMEOUT,
-        INVALID_RESPONSE
+        INVALID_RESPONSE,
+        HTTP_NOT_ACCEPTABLE
     }
 
     @NonNull
@@ -28,22 +29,23 @@ public final class MapResult<T> {
     @Nullable
     public final String errorMessage;
 
+    @Nullable
+    public final String diagnosticMessage;
+
     public final int httpStatusCode;
     public final int retryAfterSeconds;
 
     private MapResult(@NonNull Status status, @Nullable T data, @Nullable String errorMessage, int httpStatusCode) {
-        this.status = status;
-        this.data = data;
-        this.errorMessage = errorMessage;
-        this.httpStatusCode = httpStatusCode;
-        this.retryAfterSeconds = 0;
+        this(status, data, errorMessage, httpStatusCode, 0, null);
     }
 
     private MapResult(@NonNull Status status, @Nullable T data, @Nullable String errorMessage,
-                      int httpStatusCode, int retryAfterSeconds) {
+                      int httpStatusCode, int retryAfterSeconds,
+                      @Nullable String diagnosticMessage) {
         this.status = status;
         this.data = data;
         this.errorMessage = errorMessage;
+        this.diagnosticMessage = diagnosticMessage;
         this.httpStatusCode = httpStatusCode;
         this.retryAfterSeconds = Math.max(0, retryAfterSeconds);
     }
@@ -62,7 +64,14 @@ public final class MapResult<T> {
 
     public static <T> MapResult<T> error(@NonNull Status status, int httpStatusCode,
                                          @Nullable String errorMessage, int retryAfterSeconds) {
-        return new MapResult<>(status, null, errorMessage, httpStatusCode, retryAfterSeconds);
+        return new MapResult<>(status, null, errorMessage, httpStatusCode, retryAfterSeconds, null);
+    }
+
+    public static <T> MapResult<T> error(@NonNull Status status, int httpStatusCode,
+                                         @Nullable String errorMessage, int retryAfterSeconds,
+                                         @Nullable String diagnosticMessage) {
+        return new MapResult<>(status, null, errorMessage, httpStatusCode, retryAfterSeconds,
+                diagnosticMessage);
     }
 
     public boolean isSuccess() {

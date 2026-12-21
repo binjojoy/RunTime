@@ -36,8 +36,11 @@ to use the production HTTPS endpoints.
 3. Search destination with `destination`, then pick **Runtime Mock Destination Stand**.
 4. Tap **Fetch corridor**.
    - The ordered stops preview should list origin, mid junction and destination.
-   - The mock server terminal prints each `GET /nominatim/search`,
-     `GET /osrm/route/v1/driving/...` and `POST /overpass/api/interpreter`.
+   - Overpass runs as two POSTs: primary tagged-stop discovery, then stop-area
+     relation enrichment. The enrichment response includes a platform member
+     and an unqualified address member; the platform is eligible for matching,
+     while the unrelated address node is ignored.
+   - The mock server terminal labels primary and enrichment requests separately.
 5. Optionally tap **Add bus (optional)**, enter a bus name, choose a service
    class, and tap **Save bus to corridor**.
 6. Tap **Save corridor** and return to Home.
@@ -52,6 +55,16 @@ Useful fixture searches:
 | `destination` | Runtime Mock Destination Stand |
 | `junction` or `mid` | Runtime Mock Mid Junction |
 | anything else | all three synthetic places |
+
+To simulate enrichment failing after primary discovery succeeds, start the
+server with an HTTP 200 Overpass remark:
+
+```powershell
+python -u tools\local_osm_mock_server.py --port 8080 --overpass-enrichment-remark "runtime error: database unavailable"
+```
+
+The app should retain the directly tagged primary stops and show an explicit
+warning that stop-area enrichment failed.
 
 ## Inspect phone live logs
 

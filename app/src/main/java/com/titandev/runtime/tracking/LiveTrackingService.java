@@ -160,6 +160,7 @@ public class LiveTrackingService extends Service {
 
     private List<LatLngPoint> routePolyline = Collections.emptyList();
     private List<RouteSnapper.StopNode> stopNodes = new ArrayList<>();
+    private List<Integer> stopNodeRouteIndices = new ArrayList<>();
     private List<StopEntity> orderedStops = new ArrayList<>();
     private List<RouteStopEntity> orderedRouteStops = new ArrayList<>();
     private int[] expectedDwellSec = new int[0];
@@ -512,6 +513,7 @@ public class LiveTrackingService extends Service {
 
         int count = Math.min(orderedStops.size(), orderedRouteStops.size());
         List<RouteSnapper.StopNode> nodes = new ArrayList<>(count);
+        List<Integer> mappedRouteIndices = new ArrayList<>(count);
         expectedDwellSec = new int[count];
         baselineReachMillis = new long[count];
         predictedReachMillis = new long[count];
@@ -522,11 +524,14 @@ public class LiveTrackingService extends Service {
         for (int i = 0; i < count; i++) {
             StopEntity stop = orderedStops.get(i);
             RouteStopEntity routeStop = orderedRouteStops.get(i);
-            nodes.add(new RouteSnapper.StopNode(
-                    stop.stopId,
-                    stop.latitude,
-                    stop.longitude,
-                    routeStop.distanceFromOriginKm));
+            if (stop.hasCoordinates) {
+                nodes.add(new RouteSnapper.StopNode(
+                        stop.stopId,
+                        stop.latitude,
+                        stop.longitude,
+                        routeStop.distanceFromOriginKm));
+                mappedRouteIndices.add(i);
+            }
             int dwell = profile.expectedDwellSec(stop.stopType, stop.isFareStage, stop.defaultDwellSec);
             expectedDwellSec[i] = dwell;
             boolean isTerminal = (i == 0 || i == count - 1);
@@ -550,6 +555,7 @@ public class LiveTrackingService extends Service {
         }
 
         stopNodes = nodes;
+        stopNodeRouteIndices = mappedRouteIndices;
         currentStopIndex = 0;
         sessionActive = true;
         // Persist recovery as soon as the trip exists, before the first GPS fix arrives.
@@ -840,7 +846,11 @@ public class LiveTrackingService extends Service {
         lastProgressFraction = snap.progressFraction;
         lastOffRoute = snap.offRoute;
 
-        int nearestIndex = snap.nearestStopIndex;
+        int nearestNodeIndex = snap.nearestStopIndex;
+        int nearestIndex = nearestNodeIndex >= 0
+                && nearestNodeIndex < stopNodeRouteIndices.size()
+                ? stopNodeRouteIndices.get(nearestNodeIndex)
+                : -1;
         boolean validNearest = nearestIndex >= 0 && nearestIndex < orderedStops.size();
         double distToNearest = validNearest ? snap.distanceToNearestStopMeters : Double.MAX_VALUE;
         int expectedDwell = validNearest ? expectedDwellSec[nearestIndex] : 0;
@@ -1465,6 +1475,7 @@ public class LiveTrackingService extends Service {
         predictionConfidence = 0.0;
         routePolyline = Collections.emptyList();
         stopNodes = new ArrayList<>();
+        stopNodeRouteIndices = new ArrayList<>();
         orderedStops = new ArrayList<>();
         orderedRouteStops = new ArrayList<>();
         expectedDwellSec = new int[0];

@@ -10,15 +10,18 @@ import com.titandev.runtime.domain.StopType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * Matches raw OSM stop candidates against a fetched route geometry.
  *
  * <p>Matching rules:</p>
  * <ul>
- *   <li>candidates are deduplicated by proximity (platform / stop_position / opposite
- *       side of the road are representations of the same stop);</li>
+ *   <li>same-OSM objects and nearby, same-named platform/stop-position representations
+ *       are deduplicated; route progress alone never merges separate stops;</li>
  *   <li>each candidate is projected onto the route polyline; candidates farther than
  *       {@link #MAX_SNAP_DISTANCE_METERS} from the route are rejected;</li>
  *   <li>accepted stops are sorted by route progress (distance along the route from
@@ -30,12 +33,31 @@ public final class RouteStopMatcher {
 
     /** Maximum distance (meters) a candidate may be from the route geometry. */
     public static final double MAX_SNAP_DISTANCE_METERS = 120.0;
-    /** Proximity (meters) used to merge duplicate representations of one stop. */
-    public static final double DEDUP_RADIUS_METERS = 35.0;
+    /** Maximum proximity (meters) for merging same-named stop representations. */
+    public static final double DEDUP_RADIUS_METERS = 12.0;
     /** Distance (meters) within which a candidate is considered to be the origin/destination. */
     public static final double ENDPOINT_TOLERANCE_METERS = 150.0;
 
     private RouteStopMatcher() {
+    }
+
+    public static final class MatchResult {
+        @NonNull
+        public final List<CorridorStop> orderedStops;
+        public final int matchedRouteStopCount;
+        public final int rejectedOffRouteCount;
+        public final int deduplicatedCount;
+
+        private MatchResult(
+                @NonNull List<CorridorStop> orderedStops,
+                int matchedRouteStopCount,
+                int rejectedOffRouteCount,
+                int deduplicatedCount) {
+            this.orderedStops = orderedStops;
+            this.matchedRouteStopCount = matchedRouteStopCount;
+            this.rejectedOffRouteCount = rejectedOffRouteCount;
+            this.deduplicatedCount = deduplicatedCount;
+        }
     }
 
     private static final class Matched {
@@ -67,15 +89,36 @@ public final class RouteStopMatcher {
             double totalDistanceKm,
             long totalDurationSec,
             @Nullable List<OverpassStop> candidates) {
-        List<OverpassStop> deduped = GeoMath.deduplicateStops(
-                candidates == null ? new ArrayList<OverpassStop>() : candidates, DEDUP_RADIUS_METERS);
+        return matchWithStats(origin, destination, polyline, totalDistanceKm,
+                totalDurationSec, candidates).orderedStops;
+    }
+
+    @NonNull
+    public static MatchResult matchWithStats(
+            @NonNull PlaceCandidate origin,
+            @NonNull PlaceCandidate destination,
+            @NonNull List<LatLngPoint> polyline,
+            double totalDistanceKm,
+            long totalDurationSec,
+            @Nullable List<OverpassStop> candidates) {
+        int rawCandidateCount = candidates == null ? 0 : candidates.size();
+        Map<String, OverpassStop> uniqueByOsmRef = new LinkedHashMap<>();
+        if (candidates != null) {
+            for (OverpassStop candidate : candidates) {
+                uniqueByOsmRef.putIfAbsent(candidate.stopId, candidate);
+            }
+        }
+        List<OverpassStop> uniqueCandidates = new ArrayList<>(uniqueByOsmRef.values());
+        int initialDeduplicatedCount = rawCandidateCount - uniqueCandidates.size();
 
         // Project every candidate onto the route geometry and keep those that lie on it.
         List<Matched> matched = new ArrayList<>();
-        for (OverpassStop candidate : deduped) {
+        int rejectedOffRouteCount = 0;
+        for (OverpassStop candidate : uniqueCandidates) {
             RouteSnapper.SnapResult snap = RouteSnapper.snap(
                     candidate.getLatitude(), candidate.getLongitude(), polyline, null);
             if (snap.distanceOffRouteMeters > MAX_SNAP_DISTANCE_METERS) {
+                rejectedOffRouteCount++;
                 continue;
             }
             matched.add(new Matched(candidate, snap.distanceAlongRouteKm, snap.progressFraction));
@@ -84,21 +127,27 @@ public final class RouteStopMatcher {
         // Sort by route progress, not by Overpass response order.
         matched.sort(Comparator.comparingDouble(a -> a.distanceAlongKm));
 
-        // Merge duplicate representations of the same physical stop (opposite side
-        // of the road, platform + stop_position, relation member + node, ...).
+        // Merge only co-located representations with the same mapped name. Progress
+        // alone is insufficient: distinct stops on opposite sides may share progress.
         List<Matched> unique = new ArrayList<>();
         for (Matched candidate : matched) {
-            if (!unique.isEmpty()) {
-                Matched last = unique.get(unique.size() - 1);
+            boolean duplicate = false;
+            for (int i = unique.size() - 1; i >= 0; i--) {
+                Matched existing = unique.get(i);
                 double coordDist = GeoMath.haversineMeters(
-                        last.stop.getLatitude(), last.stop.getLongitude(),
+                        existing.stop.getLatitude(), existing.stop.getLongitude(),
                         candidate.stop.getLatitude(), candidate.stop.getLongitude());
-                if (coordDist <= DEDUP_RADIUS_METERS
-                        || Math.abs(candidate.distanceAlongKm - last.distanceAlongKm) * 1000.0 <= DEDUP_RADIUS_METERS) {
+                if (coordDist > DEDUP_RADIUS_METERS) {
                     continue;
                 }
+                if (sameNormalizedName(existing.stop.getName(), candidate.stop.getName())) {
+                    duplicate = true;
+                    break;
+                }
             }
-            unique.add(candidate);
+            if (!duplicate) {
+                unique.add(candidate);
+            }
         }
 
         boolean originCovered = false;
@@ -129,7 +178,22 @@ public final class RouteStopMatcher {
             ordered.add(createSyntheticDestination(
                     destination, totalDistanceKm, totalDurationSec, ordered.size()));
         }
-        return ordered;
+        return new MatchResult(
+                ordered,
+                unique.size(),
+                rejectedOffRouteCount,
+                initialDeduplicatedCount + matched.size() - unique.size());
+    }
+
+    private static boolean sameNormalizedName(String first, String second) {
+        if (first == null || second == null) {
+            return false;
+        }
+        String normalizedFirst = first.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", "");
+        String normalizedSecond = second.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", "");
+        return !normalizedFirst.isEmpty() && normalizedFirst.equals(normalizedSecond);
     }
 
     private static CorridorStop createSyntheticOrigin(PlaceCandidate origin, int sequenceOrder) {

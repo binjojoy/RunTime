@@ -65,6 +65,27 @@
                     android:orientation="vertical"
                     android:padding="@dimen/rt_space_lg">
 
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/add_corridor_saved_route_hint"
+                        app:boxBackgroundColor="@color/rt_surface_container_low"
+                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control"
+                        app:endIconMode="dropdown_menu">
+
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/actvSavedRoute"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:inputType="none"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
                     <!-- Origin Search Row -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -278,6 +299,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/rt_space_sm"
                     android:nestedScrollingEnabled="false" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvSavedRouteStopsPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

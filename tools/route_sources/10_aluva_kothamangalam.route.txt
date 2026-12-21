@@ -1,0 +1,60 @@
+# Canonical list: the 47-stop list, plus Kuruppampady Hospital and Kuruppampady Bus Stand added by the user's instruction (49 stops).
+# The relative order of Kuruppampady Hospital / Junction / Bus Stand is NOT verified: the builder must report their order along the polyline for the user to confirm.
+route_id: aluva_kothamangalam
+name: Aluva KSRTC Stand → Kothamangalam Private Bus Stand
+bus_note: KSRTC route as described by user
+stops: 49
+
+[stops]
+1. Aluva KSRTC Stand (stand)
+2. Government Hospital
+3. Karothukuzhi
+4. Najath Hospital
+5. Bank Junction (main)
+6. Pump Junction (main)
+7. Thottumugham
+8. Mahilaalayam
+9. Kuttamassery (main)
+10. Aannikaad Junction
+11. Chalakkal East
+12. Chalakkal
+13. Masjid Hydrosiya Chalakkal
+14. Porokotta
+15. M.E.S
+16. Marampilly (main)
+17. Pothiyil Junction
+18. Manjapetty
+19. Mattapilly
+20. Vanchinadu
+21. Mudickal (main)
+22. Palakkattuthazham
+23. Millu Padi
+24. Perumbavoor (main)
+25. Kalady Junction
+26. Civil Station
+27. Govt Hospital
+28. Perumbavoor KSRTC (main)
+29. Perumbavoor Govt. Hospital Junction
+30. Ashramam School
+31. Onnam Mile
+32. Pattal
+33. Iringole Post Office
+34. Vaidyasala
+35. Vattolipady
+36. Theatre
+37. Kuruppampady Hospital
+38. Kuruppampady Junction (main)
+39. Kuruppampady Bus Stand (stand)
+40. Mudikkarai
+41. Millupady
+42. Cherukunnam (main)
+43. Odakkali (main)
+44. Irumalapady
+45. Nellikuzhi (main)
+46. Kanalpalam
+47. Nangelipady (main)
+48. Thangalam (main)
+49. Kothamangalam Private Bus Stand (stand)
+
+[hints]
+Kothamangalam Private Bus Stand => UNCONFIRMED. Possible match in cached OSM data: Municipal Bus Stand Thankalam (way/798639764, node/8864666705, about 10.0688,76.6128). Do not use the user's earlier test point 10.06454,76.62083 as a verified stand location. Report as ambiguous.
