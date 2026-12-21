@@ -27,9 +27,12 @@ The builder never calls Overpass. It requests OSRM geometry only for unambiguous
 main-stop anchors and caches each response in `tools\osrm_cache`. Use `--offline`
 to skip uncached OSRM requests. It writes the app asset
 `app\src\main\assets\saved_routes.json` and the review report
-`tools\route_seed_review.md`. Stops without verified coordinates remain unresolved
-and cannot be saved from the app. Candidate coordinates marked unconfirmed in a
-source hint are never used as stop coordinates.
+`tools\route_seed_review.md`. A route can be saved when its geometry and both
+endpoints are valid even if intermediate stops remain unresolved. Those stops stay
+in route order and are marked unmapped; coordinate-based stop detection for them
+is unavailable until coordinates are supplied. Hints alone are not coordinates:
+only reviewed coordinate selections are emitted, with approximate or unresolved
+quality retained in the asset and review report.
 
 The cached response `aluva_kothamangalam_overpass.json` is provided for local
 seed generation and is attributed to © OpenStreetMap contributors under the ODbL.
