@@ -27,6 +27,10 @@ public final class FetchedCorridor {
 
     public final double totalDistanceKm;
 
+    /**
+     * Raw OSRM route/driving duration in seconds (map baseline input, not an official bus
+     * timetable or bus ETA). Bus estimates scale this value by service class and add dwell.
+     */
     public final long carBaselineDurationSec;
 
     @NonNull

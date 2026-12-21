@@ -134,6 +134,9 @@ public class LiveTrackingService extends Service {
     private long tripId = -1L;
     private long requestedAtMillis = 0L;
     private long baselineReferenceMillis = 0L;
+    /**
+     * Raw OSRM driving baseline duration in seconds (map input, not a bus ETA).
+     */
     private long mapBaselineDurationSec = 0L;
     private String routeTitle = "";
     @NonNull
@@ -165,7 +168,14 @@ public class LiveTrackingService extends Service {
     private List<StopEntity> orderedStops = new ArrayList<>();
     private List<RouteStopEntity> orderedRouteStops = new ArrayList<>();
     private int[] expectedDwellSec = new int[0];
+    /**
+     * Raw map/OSRM driving arrival times at each stop (no service-class scaling or dwell).
+     */
     private long[] baselineReachMillis = new long[0];
+
+    /**
+     * Initial service-class expected arrival times at each stop (scaled running + dwell).
+     */
     private long[] predictedReachMillis = new long[0];
     private long[] predictedLeaveMillis = new long[0];
     private final TelemetrySampler telemetrySampler = new TelemetrySampler();

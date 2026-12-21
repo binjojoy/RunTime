@@ -109,6 +109,33 @@ public final class EtaPredictionEngine {
     }
 
     /**
+     * Computes the expected service-class journey duration in seconds from a raw map
+     * (OSRM driving) baseline: scaled running time plus expected intermediate-stop dwell.
+     * Reuses {@link #predict} so route cards and the per-stop timeline stay consistent.
+     * Returns 0 when the ordered stop baseline inputs are insufficient.
+     */
+    public static long estimateTotalBaselineDurationSec(
+            ServiceClass serviceClass,
+            List<RouteStopInput> stops) {
+        if (stops == null || stops.size() < 2) {
+            return 0L;
+        }
+        List<StopEtaPrediction> predictions = predict(
+                0L,
+                serviceClass,
+                1,
+                0,
+                stops,
+                Collections.emptyList(),
+                0L);
+        if (predictions.isEmpty()) {
+            return 0L;
+        }
+        long destinationBaselineMillis = predictions.get(predictions.size() - 1).baselineReachMillis;
+        return destinationBaselineMillis > 0L ? destinationBaselineMillis / 1000L : 0L;
+    }
+
+    /**
      * Computes per-stop ETA predictions for a trip.
      *
      * @param tripStartMillis          actual or planned departure timestamp

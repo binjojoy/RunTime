@@ -39,11 +39,12 @@ public interface TripDao {
     List<TripEntity> getTripsByRouteAndClassSync(String routeId, ServiceClass serviceClass);
 
     /**
-     * Completed journeys for ETA learning. Synthetic developer test data is excluded by default.
+     * Completed journeys for ETA learning. Synthetic developer test data and manual entries
+     * (which have no validated tracked timing) are excluded.
      */
     @Query("SELECT * FROM trips WHERE routeId = :routeId "
             + "AND journeyStatus = 'COMPLETED' AND actualCompletionMillis IS NOT NULL "
-            + "AND isSyntheticDebugData = 0 "
+            + "AND isSyntheticDebugData = 0 AND isManualEntry = 0 "
             + "ORDER BY requestedAtMillis DESC LIMIT :limit")
     List<TripEntity> getCompletedTripsByRouteSync(String routeId, int limit);
 

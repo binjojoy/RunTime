@@ -46,6 +46,10 @@ public class RouteEntity {
 
     public double totalDistanceKm;
 
+    /**
+     * Raw OSRM driving duration in seconds (map baseline input), not a bus journey ETA.
+     * Service-class estimates are derived from it through {@code ServiceClassProfile}.
+     */
     public long mapBaselineDurationSec;
 
     @Nullable

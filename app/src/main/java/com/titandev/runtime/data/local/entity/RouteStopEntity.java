@@ -40,6 +40,10 @@ public class RouteStopEntity {
 
     public double distanceFromOriginKm;
 
+    /**
+     * Raw OSRM driving duration offset from the route origin in seconds (map baseline input).
+     * Never shown directly as an expected bus arrival time.
+     */
     public long mapBaselineOffsetSec;
 
     public boolean isMainStop;

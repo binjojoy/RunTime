@@ -95,7 +95,10 @@
     <string name="home_clear_filter">Clear</string>
     <string name="home_add_corridor">Add corridor</string>
     <string name="home_no_matching_routes">No saved routes match this search.</string>
-    <string name="home_route_meta_format">%1$.1f km • %2$d min baseline</string>
+    <string name="home_route_meta_format">%1$.1f km • ~%2$d min (%3$s)</string>
+    <string name="home_route_meta_no_service_class">%1$.1f km • service class not selected</string>
+    <string name="home_route_meta_multiple_service_classes">%1$.1f km • multiple service classes</string>
+    <string name="home_route_meta_distance_only">%1$.1f km</string>
 
     <string name="add_corridor_title">Add corridor</string>
     <string name="edit_corridor_title">Edit corridor</string>
@@ -208,7 +211,7 @@
     <string name="add_bus_service_tt">Town to town</string>
     <string name="add_bus_service_sf">Super fast</string>
     <string name="add_bus_attached_format">Bus attached: %1$s (%2$s · %3$s)</string>
-    <string name="add_bus_attached_departure_format">Bus attached: %1$s (%2$s · %3$s · departs %4$s)</string>
+    <string name="add_bus_attached_departure_format">Bus attached: %1$s (%2$s · %3$s · usual departure %4$s)</string>
 
     <string name="timeline_title">Corridor timeline</string>
     <string name="timeline_stub_body">Route ID: %1$s</string>

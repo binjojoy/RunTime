@@ -186,6 +186,9 @@ public class TripEntity {
 
     public double topSpeedKmh;
 
+    /**
+     * Raw OSRM driving duration in seconds recorded for this route (map baseline input).
+     */
     public long mapBaselineDurationSec;
 
     public boolean isManualEntry;

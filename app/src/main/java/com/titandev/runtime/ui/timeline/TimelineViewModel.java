@@ -21,6 +21,7 @@ import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.domain.EtaPredictionEngine;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.HistoricalObservationValidator;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
@@ -248,11 +249,13 @@ public class TimelineViewModel extends AndroidViewModel {
                 return samples;
             }
             for (TripEntity trip : trips) {
-                if (trip == null || trip.serviceClass == null) {
+                if (trip == null || trip.serviceClass == null
+                        || trip.isManualEntry || trip.isSyntheticDebugData) {
                     continue;
                 }
                 long departureReferenceMillis = trip.getOriginDepartureReferenceMillis();
-                if (departureReferenceMillis <= 0L) {
+                long completionMillis = trip.getCompletionTimeMillis();
+                if (departureReferenceMillis <= 0L || completionMillis <= departureReferenceMillis) {
                     continue;
                 }
                 LocalDateTime departure = Instant.ofEpochMilli(departureReferenceMillis)
@@ -268,21 +271,23 @@ public class TimelineViewModel extends AndroidViewModel {
                     continue;
                 }
                 for (StopTimeLogEntity log : logs) {
-                    if (log == null || log.stopId == null || log.actualReachMillis <= 0L) {
+                    if (log == null) {
                         continue;
                     }
-                    long elapsedSec = Math.max(
-                            0L, (log.actualReachMillis - departureReferenceMillis) / 1000L);
-                    long dwellSec = log.actualLeaveMillis > log.actualReachMillis
-                            ? (log.actualLeaveMillis - log.actualReachMillis) / 1000L
-                            : 0L;
-                    samples.add(new EtaPredictionEngine.HistoricalStopSample(
-                            log.stopId,
-                            elapsedSec,
-                            dwellSec,
-                            trip.serviceClass,
-                            dayOfWeek,
-                            departureMinute));
+                    EtaPredictionEngine.HistoricalStopSample sample =
+                            HistoricalObservationValidator.toSample(
+                                    log.stopId,
+                                    departureReferenceMillis,
+                                    completionMillis,
+                                    log.actualReachMillis,
+                                    log.actualLeaveMillis,
+                                    trip.serviceClass,
+                                    dayOfWeek,
+                                    departureMinute,
+                                    log.isManuallyEdited);
+                    if (sample != null) {
+                        samples.add(sample);
+                    }
                 }
             }
         } catch (RuntimeException e) {

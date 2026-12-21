@@ -320,6 +320,7 @@ public final class OsmMapProvider implements MapProvider {
             enforceRateLimit(osrmLock, false);
             String encodedPolyline;
             double distanceKm;
+            // Raw OSRM driving duration from route/v1/driving (map baseline input, not a bus ETA).
             long durationSec;
 
             try (Response response = client.newCall(osrmRequest).execute()) {
@@ -419,6 +420,7 @@ public final class OsmMapProvider implements MapProvider {
                             "OSRM returned invalid route geometry, distance or duration");
                 }
                 distanceKm = distanceMeters / 1000.0;
+                // Keep the raw driving duration as an input; bus timing is derived later.
                 durationSec = Math.round(durationSeconds);
             }
 

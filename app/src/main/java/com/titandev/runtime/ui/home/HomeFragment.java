@@ -20,10 +20,12 @@ import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
+import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
+import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.history.HistoryFormats;
 import com.titandev.runtime.ui.history.TripDetailBottomSheet;
@@ -33,9 +35,11 @@ import com.titandev.runtime.ui.timeline.TimelineActivity;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class HomeFragment extends Fragment {
 
@@ -45,6 +49,9 @@ public class HomeFragment extends Fragment {
     private List<RouteEntity> allRoutes = Collections.emptyList();
     private Map<String, StopEntity> stopMap = Collections.emptyMap();
     private Map<String, String> busLabelsByRoute = Collections.emptyMap();
+    private Map<String, ServiceClass> serviceClassByRoute = Collections.emptyMap();
+    private Set<String> mixedServiceClassRoutes = Collections.emptySet();
+    private Map<String, List<RouteStopEntity>> routeStopsByRoute = Collections.emptyMap();
     private Map<Long, BusEntity> busesById = Collections.emptyMap();
     private Map<Long, List<String>> routeIdsByBus = Collections.emptyMap();
     private String fromFilter = "";
@@ -131,6 +138,24 @@ public class HomeFragment extends Fragment {
             stopMap = map;
             renderRoutes();
         });
+        db.routeDao().observeAllRouteStops().observe(getViewLifecycleOwner(), routeStops -> {
+            Map<String, List<RouteStopEntity>> grouped = new HashMap<>();
+            if (routeStops != null) {
+                for (RouteStopEntity routeStop : routeStops) {
+                    if (routeStop == null || routeStop.routeId == null) {
+                        continue;
+                    }
+                    List<RouteStopEntity> list = grouped.get(routeStop.routeId);
+                    if (list == null) {
+                        list = new ArrayList<>();
+                        grouped.put(routeStop.routeId, list);
+                    }
+                    list.add(routeStop);
+                }
+            }
+            routeStopsByRoute = grouped;
+            renderRoutes();
+        });
         db.busDao().observeAllBuses().observe(getViewLifecycleOwner(), buses -> {
             Map<Long, BusEntity> byId = new HashMap<>();
             if (buses != null) {
@@ -181,18 +206,30 @@ public class HomeFragment extends Fragment {
 
     private void rebuildBusLabels() {
         Map<String, String> labels = new HashMap<>();
+        Map<String, Set<ServiceClass>> classesByRoute = new HashMap<>();
         for (Map.Entry<Long, List<String>> entry : routeIdsByBus.entrySet()) {
             BusEntity bus = busesById.get(entry.getKey());
-            if (bus == null || bus.displayName == null || bus.displayName.trim().isEmpty()) {
+            if (bus == null) {
                 continue;
             }
-            String name = bus.displayName.trim();
+            String name = bus.displayName != null ? bus.displayName.trim() : "";
             List<String> routeIds = entry.getValue();
             if (routeIds == null) {
                 continue;
             }
             for (String routeId : routeIds) {
                 if (routeId == null) {
+                    continue;
+                }
+                if (bus.serviceClass != null) {
+                    Set<ServiceClass> classes = classesByRoute.get(routeId);
+                    if (classes == null) {
+                        classes = new HashSet<>();
+                        classesByRoute.put(routeId, classes);
+                    }
+                    classes.add(bus.serviceClass);
+                }
+                if (name.isEmpty()) {
                     continue;
                 }
                 String existing = labels.get(routeId);
@@ -203,7 +240,19 @@ public class HomeFragment extends Fragment {
                 }
             }
         }
+        Map<String, ServiceClass> uniqueClasses = new HashMap<>();
+        Set<String> conflictingRoutes = new HashSet<>();
+        for (Map.Entry<String, Set<ServiceClass>> entry : classesByRoute.entrySet()) {
+            Set<ServiceClass> classes = entry.getValue();
+            if (classes.size() == 1) {
+                uniqueClasses.put(entry.getKey(), classes.iterator().next());
+            } else if (classes.size() > 1) {
+                conflictingRoutes.add(entry.getKey());
+            }
+        }
         busLabelsByRoute = labels;
+        serviceClassByRoute = uniqueClasses;
+        mixedServiceClassRoutes = conflictingRoutes;
         renderRoutes();
     }
 
@@ -308,7 +357,13 @@ public class HomeFragment extends Fragment {
             }
         }
 
-        routeAdapter.submitData(filtered, stopMap, busLabelsByRoute);
+        routeAdapter.submitData(
+                filtered,
+                stopMap,
+                busLabelsByRoute,
+                serviceClassByRoute,
+                mixedServiceClassRoutes,
+                routeStopsByRoute);
 
         if (filtered.isEmpty()) {
             binding.rvRoutes.setVisibility(View.GONE);
