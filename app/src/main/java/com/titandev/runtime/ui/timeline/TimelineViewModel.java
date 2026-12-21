@@ -22,6 +22,7 @@ import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.domain.EtaPredictionEngine;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.HistoricalObservationValidator;
+import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
@@ -88,6 +89,14 @@ public class TimelineViewModel extends AndroidViewModel {
         public final long trafficSec;
         public final int currentStopIndex;
         public final long accumulatedDelaySec;
+        @NonNull
+        public final JourneyStatus journeyStatus;
+        public final boolean isVerifying;
+        @NonNull
+        public final String noticeMessage;
+        public final long noticeTimestampMillis;
+        public final boolean canConfirmDeparture;
+        public final long journeyAnchorMillis;
 
         public TimelineUiState(
                 String headerTitle,
@@ -103,7 +112,13 @@ public class TimelineViewModel extends AndroidViewModel {
                 long dwellSec,
                 long trafficSec,
                 int currentStopIndex,
-                long accumulatedDelaySec) {
+                long accumulatedDelaySec,
+                @NonNull JourneyStatus journeyStatus,
+                boolean isVerifying,
+                @NonNull String noticeMessage,
+                long noticeTimestampMillis,
+                boolean canConfirmDeparture,
+                long journeyAnchorMillis) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -118,6 +133,12 @@ public class TimelineViewModel extends AndroidViewModel {
             this.trafficSec = trafficSec;
             this.currentStopIndex = currentStopIndex;
             this.accumulatedDelaySec = accumulatedDelaySec;
+            this.journeyStatus = journeyStatus;
+            this.isVerifying = isVerifying;
+            this.noticeMessage = noticeMessage;
+            this.noticeTimestampMillis = noticeTimestampMillis;
+            this.canConfirmDeparture = canConfirmDeparture;
+            this.journeyAnchorMillis = journeyAnchorMillis;
         }
     }
 
@@ -140,13 +161,17 @@ public class TimelineViewModel extends AndroidViewModel {
     @Nullable
     private Long selectedBusId;
     private String busLabel = "";
-    private long tripStartMillis = System.currentTimeMillis();
+    private long tripStartMillis = 0L;
 
     private boolean isTracking = false;
+    private boolean isVerifying = false;
     private boolean isPaused = false;
-    private TripState liveState = TripState.MOVING;
+    private TripState liveState = TripState.WAITING;
+    private JourneyStatus journeyStatus = JourneyStatus.CANCELLED;
+    private String noticeMessage = "";
+    private long noticeTimestampMillis = 0L;
     private double speedKmh = 0.0;
-    private int currentStopIndex = 0;
+    private int currentStopIndex = -1;
     private long accumulatedDelaySec = 0L;
     private long movingSec = 0L;
     private long dwellSec = 0L;
@@ -219,24 +244,44 @@ public class TimelineViewModel extends AndroidViewModel {
                     availableBuses.addAll(busesForRoute);
                     selectedBusIndex = availableBuses.isEmpty() ? -1 : 0;
                     applySelectedBusLocked();
-                    tripStartMillis = System.currentTimeMillis();
 
                     // If a live tracking session is already running for this corridor,
                     // re-attach to its latest snapshot after Activity recreation.
-                    if (!isTracking) {
+                    if (!isTracking && !isVerifying) {
                         TrackingSessionStore.LiveSnapshot current =
                                 TrackingSessionStore.getCurrentSnapshot();
                         if (current != null
-                                && current.isTracking
+                                && !current.finalized
+                                && current.journeyStatus != null
+                                && current.journeyStatus.isRecoverable()
                                 && route != null
                                 && route.routeId.equals(current.routeId)) {
                             applySnapshotLocked(current);
+                        } else {
+                            resetIdlePreviewLocked();
                         }
                     }
                 }
                 publishState();
             });
         });
+    }
+
+    private void resetIdlePreviewLocked() {
+        isTracking = false;
+        isVerifying = false;
+        isPaused = false;
+        journeyStatus = JourneyStatus.CANCELLED;
+        liveState = TripState.WAITING;
+        tripStartMillis = 0L;
+        currentStopIndex = -1;
+        speedKmh = 0.0;
+        accumulatedDelaySec = 0L;
+        movingSec = 0L;
+        dwellSec = 0L;
+        trafficSec = 0L;
+        noticeMessage = "";
+        noticeTimestampMillis = 0L;
     }
 
     @NonNull
@@ -299,7 +344,7 @@ public class TimelineViewModel extends AndroidViewModel {
 
     public void cycleServiceClass() {
         synchronized (this) {
-            if (isTracking) {
+            if (isTracking || isVerifying) {
                 return;
             }
             ServiceClass[] values = ServiceClass.values();
@@ -310,7 +355,7 @@ public class TimelineViewModel extends AndroidViewModel {
 
     public void cycleOperator() {
         synchronized (this) {
-            if (isTracking) {
+            if (isTracking || isVerifying) {
                 return;
             }
             Operator[] values = Operator.values();
@@ -321,7 +366,7 @@ public class TimelineViewModel extends AndroidViewModel {
 
     public void cycleBus() {
         synchronized (this) {
-            if (isTracking || availableBuses.isEmpty()) {
+            if (isTracking || isVerifying || availableBuses.isEmpty()) {
                 return;
             }
             selectedBusIndex = (selectedBusIndex + 1) % availableBuses.size();
@@ -390,24 +435,32 @@ public class TimelineViewModel extends AndroidViewModel {
     }
 
     /**
-     * Resets local live trip state optimistically before TimelineActivity launches
-     * {@link LiveTrackingService} with ContextCompat.startForegroundService.
+     * Marks the trip request as pending verification before TimelineActivity launches
+     * {@link LiveTrackingService}. No tracking, movement, timer or departure state is assumed
+     * until the service confirms a fresh fix at the route origin or a recognised stop.
      */
     public boolean startLiveTrip() {
         synchronized (this) {
             if (loadedRoute == null || orderedStops.isEmpty() || orderedRouteStops.isEmpty()) {
                 return false;
             }
-            isTracking = true;
+            if (isTracking || isVerifying) {
+                return false;
+            }
+            isTracking = false;
+            isVerifying = true;
             isPaused = false;
-            liveState = TripState.MOVING;
-            tripStartMillis = System.currentTimeMillis();
-            currentStopIndex = 0;
+            journeyStatus = JourneyStatus.PENDING_LOCATION_VERIFICATION;
+            liveState = TripState.WAITING;
+            tripStartMillis = 0L;
+            currentStopIndex = -1;
             accumulatedDelaySec = 0L;
             movingSec = 0L;
             dwellSec = 0L;
             trafficSec = 0L;
             speedKmh = 0.0;
+            noticeMessage = "";
+            noticeTimestampMillis = 0L;
         }
         publishState();
         return true;
@@ -416,7 +469,8 @@ public class TimelineViewModel extends AndroidViewModel {
     public void pauseOrResumeTrip() {
         boolean targetPaused;
         synchronized (this) {
-            if (!isTracking) {
+            if (!isTracking || (journeyStatus != JourneyStatus.ACTIVE
+                    && journeyStatus != JourneyStatus.PAUSED)) {
                 return;
             }
             targetPaused = !isPaused;
@@ -431,10 +485,25 @@ public class TimelineViewModel extends AndroidViewModel {
         }
     }
 
+    public void confirmDeparture() {
+        synchronized (this) {
+            if (!isVerifying || (journeyStatus != JourneyStatus.WAITING_AT_ORIGIN
+                    && journeyStatus != JourneyStatus.WAITING_FOR_DEPARTURE)) {
+                return;
+            }
+        }
+        try {
+            Application app = getApplication();
+            app.startService(LiveTrackingService.buildConfirmDepartureIntent(app));
+        } catch (RuntimeException ignored) {
+            // Manual confirmation remains available for another tap if the service is unreachable.
+        }
+    }
+
     public void stopLiveTrip() {
         String routeId;
         synchronized (this) {
-            if (!isTracking) {
+            if (!isTracking && !isVerifying) {
                 return;
             }
             routeId = loadedRoute != null ? loadedRoute.routeId : null;
@@ -450,10 +519,7 @@ public class TimelineViewModel extends AndroidViewModel {
             }
         }
         synchronized (this) {
-            isTracking = false;
-            isPaused = false;
-            speedKmh = 0.0;
-            liveState = TripState.ARRIVED;
+            resetIdlePreviewLocked();
         }
         publishState();
     }
@@ -467,8 +533,13 @@ public class TimelineViewModel extends AndroidViewModel {
             if (loadedRoute == null || !loadedRoute.routeId.equals(snapshot.routeId)) {
                 return;
             }
-            boolean acceptFinal = snapshot.finalized && isTracking;
-            if (!snapshot.isTracking && !acceptFinal) {
+            JourneyStatus snapshotStatus = snapshot.journeyStatus != null
+                    ? snapshot.journeyStatus : JourneyStatus.INTERRUPTED;
+            if (snapshot.finalized) {
+                if (!isTracking && !isVerifying) {
+                    return;
+                }
+            } else if (!snapshotStatus.isRecoverable()) {
                 return;
             }
             applySnapshotLocked(snapshot);
@@ -480,15 +551,39 @@ public class TimelineViewModel extends AndroidViewModel {
     }
 
     private void applySnapshotLocked(@NonNull TrackingSessionStore.LiveSnapshot snapshot) {
+        JourneyStatus snapshotStatus = snapshot.journeyStatus != null
+                ? snapshot.journeyStatus : JourneyStatus.INTERRUPTED;
+        journeyStatus = snapshotStatus;
         isTracking = snapshot.isTracking;
         isPaused = snapshot.isPaused;
+        isVerifying = !snapshot.finalized
+                && !snapshot.isTracking
+                && (snapshotStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION
+                || snapshotStatus == JourneyStatus.WAITING_AT_ORIGIN
+                || snapshotStatus == JourneyStatus.WAITING_FOR_DEPARTURE);
         liveState = snapshot.tripState;
-        speedKmh = Math.max(0.0, snapshot.speedKmh);
-        currentStopIndex = Math.max(0, snapshot.currentStopIndex);
+        speedKmh = snapshot.isTracking && !snapshot.isPaused
+                ? Math.max(0.0, snapshot.speedKmh) : 0.0;
+        int maxIndex = orderedStops.size() - 1;
+        if (snapshotStatus == JourneyStatus.CANCELLED || maxIndex < 0
+                || snapshot.currentStopIndex < 0) {
+            currentStopIndex = -1;
+        } else {
+            currentStopIndex = Math.min(maxIndex, snapshot.currentStopIndex);
+        }
         accumulatedDelaySec = Math.max(0L, snapshot.accumulatedDelaySec);
         movingSec = Math.max(0L, snapshot.movingSec);
         dwellSec = Math.max(0L, snapshot.dwellSec);
         trafficSec = Math.max(0L, snapshot.trafficSec);
+        noticeMessage = snapshot.noticeMessage != null ? snapshot.noticeMessage : "";
+        noticeTimestampMillis = noticeMessage.isEmpty() ? 0L : snapshot.timestampMillis;
+        if (snapshot.originDepartureAnchorMillis > 0L
+                && snapshotStatus != JourneyStatus.CANCELLED) {
+            tripStartMillis = snapshot.originDepartureAnchorMillis;
+        } else if (snapshotStatus == JourneyStatus.CANCELLED
+                || snapshotStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION) {
+            tripStartMillis = 0L;
+        }
     }
 
     @Override
@@ -521,6 +616,9 @@ public class TimelineViewModel extends AndroidViewModel {
     private synchronized void publishState() {
         String headerTitle = buildHeaderTitle();
         List<TimelineStopItem> items = buildTimelineItems();
+        boolean canConfirm = isVerifying
+                && (journeyStatus == JourneyStatus.WAITING_AT_ORIGIN
+                || journeyStatus == JourneyStatus.WAITING_FOR_DEPARTURE);
         uiState.postValue(new TimelineUiState(
                 headerTitle,
                 serviceClass,
@@ -535,7 +633,13 @@ public class TimelineViewModel extends AndroidViewModel {
                 dwellSec,
                 trafficSec,
                 currentStopIndex,
-                accumulatedDelaySec
+                accumulatedDelaySec,
+                journeyStatus,
+                isVerifying,
+                noticeMessage,
+                noticeTimestampMillis,
+                canConfirm,
+                tripStartMillis
         ));
     }
 
@@ -575,9 +679,11 @@ public class TimelineViewModel extends AndroidViewModel {
         LocalDateTime now = LocalDateTime.now();
         int dayOfWeek = now.getDayOfWeek().getValue();
         int minuteOfDay = now.getHour() * 60 + now.getMinute();
+        long journeyAnchorMillis = tripStartMillis > 0L
+                ? tripStartMillis : System.currentTimeMillis();
 
         List<EtaPredictionEngine.StopEtaPrediction> predictions = EtaPredictionEngine.predict(
-                tripStartMillis,
+                journeyAnchorMillis,
                 serviceClass,
                 dayOfWeek,
                 minuteOfDay,
@@ -587,16 +693,31 @@ public class TimelineViewModel extends AndroidViewModel {
         );
 
         List<TimelineStopItem> items = new ArrayList<>(count);
+        int activeIndex = Math.min(Math.max(-1, currentStopIndex), count - 1);
         for (int i = 0; i < count; i++) {
             NodeStatus status;
-            if (!isTracking && liveState != TripState.ARRIVED) {
-                status = (i == 0) ? NodeStatus.CURRENT : NodeStatus.UPCOMING;
-            } else if (i < currentStopIndex) {
-                status = NodeStatus.PASSED;
-            } else if (i == currentStopIndex) {
-                status = NodeStatus.CURRENT;
+            if (isTracking || isVerifying) {
+                if (activeIndex < 0) {
+                    // Pending location verification: no stop is claimed as current yet.
+                    status = NodeStatus.UPCOMING;
+                } else if (i < activeIndex) {
+                    status = NodeStatus.PASSED;
+                } else if (i == activeIndex) {
+                    status = NodeStatus.CURRENT;
+                } else {
+                    status = NodeStatus.UPCOMING;
+                }
+            } else if (journeyStatus == JourneyStatus.COMPLETED
+                    || liveState == TripState.ARRIVED) {
+                if (activeIndex >= 0 && i < activeIndex) {
+                    status = NodeStatus.PASSED;
+                } else if (activeIndex >= 0 && i == activeIndex) {
+                    status = NodeStatus.CURRENT;
+                } else {
+                    status = NodeStatus.UPCOMING;
+                }
             } else {
-                status = NodeStatus.UPCOMING;
+                status = (i == 0) ? NodeStatus.CURRENT : NodeStatus.UPCOMING;
             }
 
             HaltReason haltReason = HaltReason.NONE;

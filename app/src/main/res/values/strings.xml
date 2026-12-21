@@ -239,6 +239,15 @@
     <string name="timeline_dismiss_alert">Dismiss traffic alert</string>
     <string name="timeline_empty_route">No stops loaded for this corridor</string>
     <string name="timeline_no_route_ready">Load a corridor with at least one stop before starting a live trip.</string>
+    <string name="timeline_verification_off_route">It seems like you\'re not travelling on this route at the moment. Live tracking is not available.</string>
+    <string name="timeline_verification_not_at_stop">Move to the route origin or a recognised stop to start live tracking.</string>
+    <string name="timeline_state_verifying">Verifying location…</string>
+    <string name="timeline_state_waiting_origin">Waiting at origin</string>
+    <string name="timeline_state_waiting_departure">Waiting for departure</string>
+    <string name="timeline_state_cancelled">Not tracking</string>
+    <string name="timeline_state_paused">Paused</string>
+    <string name="timeline_state_interrupted">Interrupted</string>
+    <string name="timeline_confirm_departure">Confirm departure</string>
 
     <!-- Phase 2D: live tracking permissions & battery hint -->
     <string name="permission_location_denied_title">Location permission needed</string>
@@ -263,6 +272,11 @@
     <string name="notification_tracking_state_traffic">Traffic block</string>
     <string name="notification_tracking_state_creeping">Creeping congestion</string>
     <string name="notification_tracking_state_arrived">Arrived</string>
+    <string name="notification_tracking_state_verifying">Verifying location</string>
+    <string name="notification_tracking_state_waiting_origin">Waiting at origin</string>
+    <string name="notification_tracking_state_waiting_departure">Waiting for departure</string>
+    <string name="notification_tracking_state_cancelled">Not tracking</string>
+    <string name="notification_tracking_state_interrupted">Interrupted</string>
     <string name="notification_tracking_paused">Paused</string>
     <string name="notification_tracking_paused_content">Recording paused · tap Resume to continue</string>
     <string name="notification_tracking_content_fmt">%1$s · %2$.1f km/h</string>

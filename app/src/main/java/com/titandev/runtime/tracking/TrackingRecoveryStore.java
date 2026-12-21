@@ -40,6 +40,20 @@ public final class TrackingRecoveryStore {
         @Nullable
         public String journeyStatus;
         public long requestedAtMillis;
+        @Nullable
+        public String boardingStopId;
+        @Nullable
+        public String routeOriginStopId;
+        @Nullable
+        public Long boardingStandReachedMillis;
+        @Nullable
+        public Long actualBoardingMillis;
+        @Nullable
+        public Long observedOriginDepartureMillis;
+        @Nullable
+        public Long inferredOriginDepartureMillis;
+        @Nullable
+        public String noticeMessage;
         public long movingSec;
         public long dwellSec;
         public long trafficSec;

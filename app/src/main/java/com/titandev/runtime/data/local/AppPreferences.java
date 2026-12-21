@@ -18,12 +18,14 @@ public final class AppPreferences {
 
     public static final int DEFAULT_STOP_RADIUS_METERS = 80;
     public static final int DEFAULT_STATIONARY_WARNING_SEC = 180;
+    public static final int DEFAULT_DEPARTURE_CONFIRM_SEC = 20;
     public static final String DEFAULT_OVERPASS_URL = "https://overpass.private.coffee/api/interpreter";
     public static final String LEGACY_DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter";
 
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_STOP_RADIUS_METERS = "stop_radius_meters";
     private static final String KEY_STATIONARY_WARNING_SEC = "stationary_warning_sec";
+    private static final String KEY_DEPARTURE_CONFIRM_SEC = "departure_confirm_sec";
     private static final String KEY_OVERPASS_MIRROR_URL = "overpass_mirror_url";
     private static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
     private static final String KEY_DEV_MODE_ENABLED = "dev_mode_enabled";
@@ -66,6 +68,18 @@ public final class AppPreferences {
 
     public void setStationaryWarningSec(int seconds) {
         prefs.edit().putInt(KEY_STATIONARY_WARNING_SEC, Math.max(30, seconds)).apply();
+    }
+
+    /**
+     * Minimum sustained forward movement duration (seconds) required before automatic departure
+     * confirmation. Manual confirmation remains available while waiting.
+     */
+    public int getDepartureConfirmSec() {
+        return Math.max(5, prefs.getInt(KEY_DEPARTURE_CONFIRM_SEC, DEFAULT_DEPARTURE_CONFIRM_SEC));
+    }
+
+    public void setDepartureConfirmSec(int seconds) {
+        prefs.edit().putInt(KEY_DEPARTURE_CONFIRM_SEC, Math.max(5, seconds)).apply();
     }
 
     public String getOverpassMirrorUrl() {

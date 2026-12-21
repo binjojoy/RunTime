@@ -8,20 +8,7 @@ After every completed fix, review this file against the current build, add any i
 
 ### FIX 1 follow-up checks (non-UI)
 
-#### 1. Pre-trip/off-route behaviour is still treated as real trip activity
-- [ ] `TrafficAndHaltAnalyzer` runs even while a trip is `PENDING_LOCATION_VERIFICATION`, `WAITING_AT_ORIGIN` or `WAITING_FOR_DEPARTURE`.
-- [ ] At home, low speed (`< 3 km/h`) is classified as `TRAFFIC_BLOCK`, adds `trafficSec`, and contributes to ETA delay.
-- [ ] There is no guard requiring the user to be active, on-route, or past origin before traffic/dwell timers start.
-- [ ] `currentStopIndex` defaults to `0`, so the origin stop (Aluva) can be associated with that false traffic state.
-- [ ] Future check: stationary at home before departure must not generate traffic delay, dwell time, or ETA impact.
-
-#### 2. Off-route/noisy GPS still feeds route progress and stop logic
-- [ ] `RouteSnapper` returns a nearest stop and snapped progress even when the GPS position is off-route.
-- [ ] `offRoute` is calculated and stored, but it does not currently block route-progress updates, stop-presence updates, traffic classification, or ETA calculations.
-- [ ] There is no accuracy threshold rejecting low-accuracy GPS fixes before state changes.
-- [ ] Future check: being at home or far from the corridor should not advance progress, change the nearest stop, or create stop/traffic events.
-
-#### 3. Recovery is still interruption-only, not true resume
+#### 1. Recovery is still interruption-only, not true resume
 - [ ] Recovery state is persisted with timers, status, speed, distance, last location, and stop index, but on next launch the only choices are:
   - keep as `INTERRUPTED`
   - mark as `CANCELLED` via “Discard”
@@ -31,51 +18,44 @@ After every completed fix, review this file against the current build, add any i
 - [ ] Database fallback only picks the first recoverable trip if multiple unfinished trips exist.
 - [ ] Future check: decide whether resume-after-process-death is required, and verify multi-unfinished-trip handling.
 
-#### 4. Live ETA is still a simple delay-adjusted estimate
+#### 2. Live ETA is still a simple delay-adjusted estimate
 - [ ] Current live prediction is essentially original expected arrival + accumulated delay.
 - [ ] It does not recalculate a fresh ETA from remaining distance, current segment, current speed, remaining stops, or updated road data.
 - [ ] Prediction confidence is hard-coded to `0.75` for live GPS adjustment; there is no calibrated confidence model.
 - [ ] This is partly deferred to Fix 4 / `0.2.2-alpha`, not a FIX 1 completion item.
 - [ ] Future check: keep baseline untouched, but verify realistic remaining-time updates under real movement and delays.
 
-#### 5. Boarding and departure detection is still heuristic
-- [ ] A waiting trip becomes `ACTIVE` mainly when speed reaches `8 km/h`.
-- [ ] There is no real confirmation that the user boarded a bus or that the moving vehicle is the selected bus/route.
-- [ ] Starting far from origin can place the trip into `WAITING_FOR_DEPARTURE` immediately and infer origin departure from baseline offsets.
-- [ ] Walking, cycling, or another vehicle near the corridor could trigger active/departure state.
-- [ ] Future check: this belongs largely to Fix 5–6 / tracking-state work; test false activation cases.
-
-#### 6. Arrival confirmation has no exit/vehicle-exit check
+#### 3. Arrival confirmation has no exit/vehicle-exit check
 - [ ] `inVehicleExited` is always passed as `false` to `TrafficAndHaltAnalyzer`; ActivityRecognition exit logic is not integrated.
 - [ ] Arrival is confirmed by being inside the destination stop radius and stationary for `15` seconds.
 - [ ] A bus stopping near the destination, or the user lingering nearby, can complete the trip without actual disembarking confirmation.
 - [ ] Future check: verify false-arrival scenarios and whether ActivityRecognition or another exit signal should be part of arrival confirmation.
 
-#### 7. Dwell and traffic estimation remains generic
+#### 4. Dwell and traffic estimation remains generic
 - [ ] Expected dwell uses service-class defaults plus a `15` second grace buffer, not actual stop-specific or learned dwell timing.
 - [ ] Excess stationary time at stops is classified as traffic delay.
 - [ ] Traffic blocks are inferred only from low-speed/stationary GPS, not from real traffic data.
 - [ ] Future check: validate stop dwell versus traffic classification at major stops and congested sections.
 
-#### 8. Multi-route bus linking is only partially completed
+#### 5. Multi-route bus linking is only partially completed
 - [ ] `BusRouteEntity` and `bus_routes` DAO/schema support multiple routes per bus.
 - [ ] Corridor save can create a link for a newly created bus.
 - [ ] There is still no complete runtime workflow/tests for attaching an existing bus to additional routes, editing links, or verifying multi-route conflict behaviour.
 - [ ] Future check: verify schema/DAO operations with one bus linked to multiple routes and ensure HOME/Timeline/ETA/history consumers use the join table consistently.
 
-#### 9. Telemetry lifecycle is incomplete
+#### 6. Telemetry lifecycle is incomplete
 - [ ] Sampled telemetry is stored, but there is no retention policy, size cap, pruning job, or automatic cleanup.
 - [ ] `deleteSamplesForTrip` exists but is not wired into normal cancellation/discard cleanup; cancelled/mock trips can leave telemetry samples behind.
 - [ ] Telemetry samples are not yet used by ETA learning or history calculations; they are storage-only.
 - [ ] Future check: define retention/cleanup, ensure discard/cancel cleanup if desired, and confirm how telemetry will be consumed.
 
-#### 10. Synthetic/mock data tagging is not end-to-end
+#### 7. Synthetic/mock data tagging is not end-to-end
 - [ ] `isSyntheticDebugData` exists and ETA learning excludes flagged trips.
 - [ ] There is no current runtime path that sets the flag to `true`.
 - [ ] Mock routes, stops, buses, and trips created through normal mock-server flows are therefore not automatically marked synthetic; cleanup still depends on manual DB backup/restore.
 - [ ] Future check: add a reliable debug/test tagging or isolated-profile workflow before relying on automated mock-data cleanup.
 
-#### 11. v1 → v2 migration has not been replayed from a fresh legacy fixture
+#### 8. v1 → v2 migration has not been replayed from a fresh legacy fixture
 - [ ] Non-destructive migration code exists and the upgraded device DB showed schema version 2 with valid Room schema identity.
 - [ ] It was not re-run from a fresh real v1 dataset in the latest verification pass.
 - [ ] Future check: test upgrading from an actual `0.1.0-alpha` database containing:
@@ -85,7 +65,7 @@ After every completed fix, review this file against the current build, add any i
   - existing routes/stops
 - [ ] Verify all rows survive and only incomplete legacy trips become `INTERRUPTED`.
 
-#### 12. Movement/location verification remains pending
+#### 9. Movement/location verification remains pending
 - [ ] `WAITING_AT_ORIGIN → ACTIVE → COMPLETED`
 - [ ] Actual departure/arrival timestamps
 - [ ] Baseline versus live ETA updates during movement
@@ -96,17 +76,24 @@ After every completed fix, review this file against the current build, add any i
 - [ ] Off-route and route-rejoin behavior
 - [ ] Future check: use real travel or a mock-location setup and verify logs, DB rows, timestamps, and telemetry samples on device.
 
-#### 13. FIX 3 follow-up checks (non-UI)
+#### 10. FIX 3 follow-up checks (non-UI)
 - [ ] Manual-stop search/projection, full stop controls and saved-route editing pass the host build and unit tests, but the full manual phone checklist and connected instrumentation tests were not recorded before release.
 - [ ] Editing a saved route does not offer route-name renaming; it preserves the existing route name and edits ordered stops only.
 - [ ] There is no guard preventing a saved route from being edited while a trip on that route is active; live tracking keeps its in-memory corridor snapshot until restarted.
 - [ ] Stop-code rules enforce trim/uppercase and PASSING_STOP = null (including SQLite triggers), but do not enforce code uniqueness across stops or a fixed list of valid codes.
 - [ ] Live OSM place-search results for manual stop placement and the saved-route edit flow need mock-server/device verification (no live network claim is made).
 
-#### 14. FIX 4 follow-up checks (non-UI)
+#### 11. FIX 4 follow-up checks (non-UI)
 - [ ] Host `assembleDebug`/`testDebugUnitTest` and device verification for the new saved-route card states (`~min (Class)` only with one attached bus class; distance-only/no-class/multiple-class states) have not been run yet.
 - [ ] Real-device verification of historical learning with at least three completed same-route/same-service-class trips in the weekday/weekend and departure window is still pending; no machine-learning accuracy claim is made.
-- [ ] Live prediction remains the existing initial service-class baseline plus accumulated-delay estimate (tracked under item 4 above); Fix 4 did not change the protected ETA/baseline calculations.
+- [ ] Live prediction remains the existing initial service-class baseline plus accumulated-delay estimate (tracked under item 2 above); Fix 4 did not change the protected ETA/baseline calculations.
+
+#### 12. FIX 5 follow-up checks (non-UI)
+- [ ] Host `assembleDebug`/`testDebugUnitTest` and device/mock-location verification for the four boarding scenarios (at origin, at a recognised intermediate stop, away from route, walking near the stand) have not been run yet.
+- [ ] Activity Recognition transition flow and true in-vehicle/boarding/disembark confirmation are still not implemented (activity-recognition work is owned by Fix #8); the manual Confirm departure fallback is the only non-GPS departure confirmation.
+- [ ] Sustained forward movement can show that the device is moving along the route in the travel direction, but cannot prove the moving vehicle is the selected bus or distinguish a fast cyclist/other vehicle above the configurable speed threshold; there is no vehicle-identity sensor.
+- [ ] Automatic departure confirmation requires fresh, accurate GPS fixes with usable speed or derived displacement/bearing; persistent GPS loss keeps the trip waiting until fixes return or the user manually confirms.
+- [ ] Unmapped stops (`hasCoordinates = false`) remain in stop order and ETA output but can never be automatic geo-matched boarding points; only mapped origin/intermediate stops can be recognised.
 
 ### runtime_version_0.2.pdf — Missing Functions & Features Checklist
 
@@ -144,6 +131,7 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 
 ## Fixed
 
+- **Fix 5 evidence-based boarding, route verification and mid-route join**: Live tracking now starts in `PENDING_LOCATION_VERIFICATION` with no optimistic `MOVING` state, speed, timers, stop progress or ETA anchor; only fresh fixes with usable accuracy are considered. The first valid fix is classified against mapped stops and route geometry as origin, recognised intermediate stop, elsewhere along the route, outside the corridor, opposite direction or invalid; off-route/elsewhere/opposite-direction cancels the pending trip (excluded from completed history) and shows the exact off-route notice with retry available. At origin or a recognised intermediate stop the trip enters the existing waiting statuses, records stand/boarding stop and stand-reached time, and waits without running the traffic/halt analyzer or timers. Departure becomes `ACTIVE` only after sustained, forward, direction-consistent movement over the configurable minimum duration (default 20 s: speed ≥8 km/h, ≥50 m displacement, ≥60 m along-route progress) or manual fallback confirmation; walking around the stand never activates tracking. Origin departure sets `observedOriginDepartureMillis`; intermediate boarding sets `actualBoardingMillis` and `inferredOriginDepartureMillis` from the stop baseline offset, rebinds baseline/live predictions to the confirmed reference, and resolves the stop index from verified position while preserving unmapped stops in order. Unmapped stops (`hasCoordinates=false`) never participate in geo-matching; stop index no longer defaults to 0 before verification. Added pure-Java `BoardingVerifier` and unit tests for all four scenarios, stale/low-accuracy rejection, destination rejection, opposite direction, unmapped-stop exclusion, walking rejection, minimum duration and backward reset. Host build/unit tests and device/mock-location verification pending developer run.
 - **Fix 4 service-class ETA presentation and history validation**: Saved-route cards no longer show raw OSRM driving duration as a bus journey time; they show a service-class estimate (`~min (Class)`) only when exactly one attached bus class is known and ordered stop baseline offsets/distances are valid, otherwise distance with an honest not-selected or multiple-class state. Raw OSRM fields remain map-baseline inputs with clarified source comments; all six `ServiceClassProfile` factors/dwells and the `EtaPredictionEngine.predict()` formula are unchanged. Historical learning keeps completed-trip/synthetic filtering and now also excludes manual entries, manually edited stop logs, and observations outside the departure-to-completion window (negative pre-departure elapsed is rejected instead of clamped to 0). Added unit tests for service-class factor preservation (34.11 min raw driving -> ~55 min ORD running), per-stop baseline/dwell coherence, route estimate vs destination baseline, insufficient-history fallback, baseline preservation under live delay/history, and historical observation validation. Host build/unit tests and device verification pending developer run.
 - **Fix 3 manual-stop placement, ordered-stop controls and route editing**: Added explicit place-search selection for manual stops with corridor projection/off-route (>120 m) rejection, order-conflict checks against neighbors, and no midpoint/endpoint/0,0 coordinate fallback. Unresolved stops stay `hasCoordinates=false` with `0.0` placeholders and are never snapped or treated as real coordinates. Added complete ordered-stop controls (add at position, edit name/type/code/location, remove, drag handle plus move up/down) with sequence/distance/projection/baseline-offset recalculation using the existing model. Added saved-route edit entry from Home, loading existing route and ordered `route_stops` into the editor, and transactional persistence that preserves route IDs, other routes, buses, trips, stop logs and telemetry; shared/referenced stops are cloned rather than mutating global stops, and removed stops are never deleted. PASSING_STOP codes are normalized to null in domain constructors and save logic, legacy rows are normalized in Room migration 3→4, and SQLite triggers reject future PASSING_STOP codes; `stop_time_logs` gains nullable stop name/code/type snapshot columns for new logs. Host `assembleDebug` and all 66 unit tests pass, instrumentation test sources compile, and Room schema `4.json` is exported; full manual device verification of the new flows remains pending.
 - **Fix 2 Overpass retrieval repair**: Corrected the Overpass bounding box to South,West,North,East; removed unrelated bus-route relations from stop discovery; expanded stop-area relation members; added private.coffee as the migratable built-in default; preserved custom endpoints; added Overpass-specific timeouts, typed HTTP/status handling, transient backoff and OSRM waypoint snap validation.

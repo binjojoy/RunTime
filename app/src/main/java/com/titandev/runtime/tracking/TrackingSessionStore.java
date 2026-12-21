@@ -44,6 +44,62 @@ public final class TrackingSessionStore {
         public final JourneyStatus journeyStatus;
         public final boolean finalized;
         public final long timestampMillis;
+        /**
+         * Explicit verification/cancellation notice for the timeline (empty when none).
+         */
+        @NonNull
+        public final String noticeMessage;
+        /**
+         * Actual/inferred route-origin departure anchor for ETA display, or 0 before confirmation.
+         */
+        public final long originDepartureAnchorMillis;
+
+        public LiveSnapshot(
+                @Nullable String routeId,
+                boolean isTracking,
+                boolean isPaused,
+                @NonNull TripState tripState,
+                double speedKmh,
+                int currentStopIndex,
+                long accumulatedDelaySec,
+                long movingSec,
+                long dwellSec,
+                long trafficSec,
+                long currentHaltDurationSec,
+                boolean stationaryWarningActive,
+                @NonNull HaltReason activeHaltReason,
+                boolean offRoute,
+                double topSpeedKmh,
+                double distanceKm,
+                long tripId,
+                @NonNull JourneyStatus journeyStatus,
+                boolean finalized,
+                long timestampMillis,
+                @NonNull String noticeMessage,
+                long originDepartureAnchorMillis) {
+            this.routeId = routeId;
+            this.isTracking = isTracking;
+            this.isPaused = isPaused;
+            this.tripState = tripState;
+            this.speedKmh = speedKmh;
+            this.currentStopIndex = currentStopIndex;
+            this.accumulatedDelaySec = accumulatedDelaySec;
+            this.movingSec = movingSec;
+            this.dwellSec = dwellSec;
+            this.trafficSec = trafficSec;
+            this.currentHaltDurationSec = currentHaltDurationSec;
+            this.stationaryWarningActive = stationaryWarningActive;
+            this.activeHaltReason = activeHaltReason;
+            this.offRoute = offRoute;
+            this.topSpeedKmh = topSpeedKmh;
+            this.distanceKm = distanceKm;
+            this.tripId = tripId;
+            this.journeyStatus = journeyStatus;
+            this.finalized = finalized;
+            this.timestampMillis = timestampMillis;
+            this.noticeMessage = noticeMessage;
+            this.originDepartureAnchorMillis = originDepartureAnchorMillis;
+        }
 
         public LiveSnapshot(
                 @Nullable String routeId,
@@ -66,26 +122,10 @@ public final class TrackingSessionStore {
                 @NonNull JourneyStatus journeyStatus,
                 boolean finalized,
                 long timestampMillis) {
-            this.routeId = routeId;
-            this.isTracking = isTracking;
-            this.isPaused = isPaused;
-            this.tripState = tripState;
-            this.speedKmh = speedKmh;
-            this.currentStopIndex = currentStopIndex;
-            this.accumulatedDelaySec = accumulatedDelaySec;
-            this.movingSec = movingSec;
-            this.dwellSec = dwellSec;
-            this.trafficSec = trafficSec;
-            this.currentHaltDurationSec = currentHaltDurationSec;
-            this.stationaryWarningActive = stationaryWarningActive;
-            this.activeHaltReason = activeHaltReason;
-            this.offRoute = offRoute;
-            this.topSpeedKmh = topSpeedKmh;
-            this.distanceKm = distanceKm;
-            this.tripId = tripId;
-            this.journeyStatus = journeyStatus;
-            this.finalized = finalized;
-            this.timestampMillis = timestampMillis;
+            this(routeId, isTracking, isPaused, tripState, speedKmh, currentStopIndex,
+                    accumulatedDelaySec, movingSec, dwellSec, trafficSec, currentHaltDurationSec,
+                    stationaryWarningActive, activeHaltReason, offRoute, topSpeedKmh, distanceKm,
+                    tripId, journeyStatus, finalized, timestampMillis, "", 0L);
         }
     }
 

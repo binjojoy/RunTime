@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
@@ -109,7 +110,7 @@ public class MainActivity extends AppCompatActivity {
      */
     private void checkPendingRecovery() {
         TrackingSessionStore.LiveSnapshot current = TrackingSessionStore.getCurrentSnapshot();
-        if (current != null && current.isTracking) {
+        if (isLiveSessionActive(current)) {
             return;
         }
         TrackingRecoveryStore.RecoveryState pending =
@@ -141,13 +142,20 @@ public class MainActivity extends AppCompatActivity {
                 }
                 TrackingSessionStore.LiveSnapshot live =
                         TrackingSessionStore.getCurrentSnapshot();
-                if (live != null && live.isTracking) {
+                if (isLiveSessionActive(live)) {
                     return;
                 }
                 TrackingRecoveryStore.save(MainActivity.this, stateForUi);
                 showRecoveryDialog(stateForUi);
             });
         });
+    }
+
+    private boolean isLiveSessionActive(@Nullable TrackingSessionStore.LiveSnapshot snapshot) {
+        return snapshot != null
+                && !snapshot.finalized
+                && snapshot.journeyStatus != null
+                && snapshot.journeyStatus.isRecoverable();
     }
 
     private void showRecoveryDialog(@NonNull TrackingRecoveryStore.RecoveryState pending) {

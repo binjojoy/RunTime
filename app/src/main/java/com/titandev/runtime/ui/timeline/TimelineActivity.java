@@ -19,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.ActivityTimelineBinding;
+import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.permission.PermissionHelper;
@@ -45,6 +46,7 @@ public class TimelineActivity extends AppCompatActivity {
     private String currentAlertKey;
     @Nullable
     private String dismissedAlertKey;
+    private long lastShownNoticeTimestampMillis = -1L;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -95,7 +97,7 @@ public class TimelineActivity extends AppCompatActivity {
 
         binding.btnPrimaryTripAction.setOnClickListener(v -> {
             TimelineViewModel.TimelineUiState state = viewModel.getUiState().getValue();
-            if (state != null && state.isTracking) {
+            if (state != null && (state.isTracking || state.isVerifying)) {
                 viewModel.stopLiveTrip();
             } else {
                 permissionHelper.requestTrackingPermissions();
@@ -103,6 +105,7 @@ public class TimelineActivity extends AppCompatActivity {
         });
 
         binding.btnPauseResume.setOnClickListener(v -> viewModel.pauseOrResumeTrip());
+        binding.btnConfirmDeparture.setOnClickListener(v -> viewModel.confirmDeparture());
 
         String routeId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
         viewModel.loadRoute(routeId);
@@ -135,7 +138,7 @@ public class TimelineActivity extends AppCompatActivity {
             return;
         }
         TimelineViewModel.TimelineUiState state = viewModel.getUiState().getValue();
-        if (state != null && state.isTracking) {
+        if (state != null && (state.isTracking || state.isVerifying)) {
             return;
         }
         if (!viewModel.canStartLiveTrip()) {
@@ -197,8 +200,8 @@ public class TimelineActivity extends AppCompatActivity {
 
         renderTrafficAlert(state);
 
-        binding.tvLiveState.setText(tripStateLabelRes(state.liveState));
-        applyLiveStateStyle(state.liveState);
+        binding.tvLiveState.setText(liveStateLabelRes(state));
+        applyLiveStateStyle(state);
         binding.tvSpeedKmh.setText(getString(R.string.timeline_speed_fmt, state.speedKmh));
         binding.tvTimers.setText(getString(
                 R.string.timeline_timers_fmt,
@@ -207,14 +210,50 @@ public class TimelineActivity extends AppCompatActivity {
                 formatDuration(state.trafficSec)
         ));
 
-        if (state.isTracking) {
+        if (state.isTracking || state.isVerifying) {
             binding.btnPrimaryTripAction.setText(R.string.timeline_stop_trip);
+        } else {
+            binding.btnPrimaryTripAction.setText(R.string.timeline_start_trip);
+        }
+        if (state.isTracking) {
             binding.btnPauseResume.setVisibility(View.VISIBLE);
             binding.btnPauseResume.setText(
                     state.isPaused ? R.string.timeline_resume : R.string.timeline_pause);
         } else {
-            binding.btnPrimaryTripAction.setText(R.string.timeline_start_trip);
             binding.btnPauseResume.setVisibility(View.GONE);
+        }
+        binding.btnConfirmDeparture.setVisibility(
+                state.canConfirmDeparture ? View.VISIBLE : View.GONE);
+
+        if (!state.noticeMessage.isEmpty()
+                && state.noticeTimestampMillis > 0L
+                && state.noticeTimestampMillis != lastShownNoticeTimestampMillis) {
+            lastShownNoticeTimestampMillis = state.noticeTimestampMillis;
+            Snackbar.make(binding.getRoot(), state.noticeMessage, Snackbar.LENGTH_LONG).show();
+        }
+    }
+
+    private int liveStateLabelRes(@NonNull TimelineViewModel.TimelineUiState state) {
+        if (state.isTracking) {
+            if (state.isPaused || state.journeyStatus == JourneyStatus.PAUSED) {
+                return R.string.timeline_state_paused;
+            }
+            return tripStateLabelRes(state.liveState);
+        }
+        switch (state.journeyStatus) {
+            case PENDING_LOCATION_VERIFICATION:
+                return R.string.timeline_state_verifying;
+            case WAITING_AT_ORIGIN:
+                return R.string.timeline_state_waiting_origin;
+            case WAITING_FOR_DEPARTURE:
+                return R.string.timeline_state_waiting_departure;
+            case INTERRUPTED:
+                return R.string.timeline_state_interrupted;
+            case COMPLETED:
+                return R.string.timeline_state_arrived;
+            case CANCELLED:
+            default:
+                return R.string.timeline_state_cancelled;
         }
     }
 
@@ -261,10 +300,17 @@ public class TimelineActivity extends AppCompatActivity {
         }
     }
 
-    private void applyLiveStateStyle(@NonNull TripState tripState) {
+    private void applyLiveStateStyle(@NonNull TimelineViewModel.TimelineUiState state) {
         int backgroundRes;
         int textColorRes;
-        if (tripState == TripState.TRAFFIC_BLOCK) {
+        TripState tripState = state.liveState;
+        if (!state.isTracking) {
+            backgroundRes = R.drawable.bg_tag_secondary;
+            textColorRes = R.color.rt_on_secondary_container;
+        } else if (state.isPaused || state.journeyStatus == JourneyStatus.PAUSED) {
+            backgroundRes = R.drawable.bg_tag_secondary;
+            textColorRes = R.color.rt_on_secondary_container;
+        } else if (tripState == TripState.TRAFFIC_BLOCK) {
             backgroundRes = R.drawable.bg_tag_alert;
             textColorRes = R.color.rt_on_error;
         } else if (tripState == TripState.BOARDING_DWELL) {
@@ -286,6 +332,8 @@ public class TimelineActivity extends AppCompatActivity {
 
     private int tripStateLabelRes(@NonNull TripState tripState) {
         switch (tripState) {
+            case WAITING:
+                return R.string.timeline_state_waiting_departure;
             case MOVING:
                 return R.string.timeline_state_moving;
             case BOARDING_DWELL:
