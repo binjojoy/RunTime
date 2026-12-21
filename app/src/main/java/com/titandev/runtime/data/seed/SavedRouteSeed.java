@@ -11,6 +11,7 @@ import com.titandev.runtime.data.map.CorridorStop;
 import com.titandev.runtime.data.map.FetchedCorridor;
 import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.domain.LatLngPoint;
+import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.StopType;
 
@@ -147,9 +148,7 @@ public final class SavedRouteSeed {
         private static boolean hasValidCoordinates(@Nullable Stop stop) {
             return stop != null
                     && stop.latitude != null && stop.longitude != null
-                    && Double.isFinite(stop.latitude) && Double.isFinite(stop.longitude)
-                    && stop.latitude >= -90.0 && stop.latitude <= 90.0
-                    && stop.longitude >= -180.0 && stop.longitude <= 180.0;
+                    && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude);
         }
 
         @NonNull
@@ -158,19 +157,87 @@ public final class SavedRouteSeed {
                 throw new IllegalStateException(
                         "Saved route needs mapped endpoints and valid route geometry.");
             }
+            return buildCorridor(attribution);
+        }
+
+        /**
+         * Builds a corridor for the saved-route edit workflow. Geometry must be valid, but
+         * endpoints or intermediate stops may still be unresolved so the developer can assign
+         * a real location while editing. Unresolved stops keep {@code hasCoordinates=false}
+         * and {@code 0.0} placeholder coordinates; placeholders are never treated as mapped.
+         */
+        @NonNull
+        public FetchedCorridor toEditableCorridor(@Nullable String attribution) {
+            if (stops == null || stops.size() < 2) {
+                throw new IllegalStateException("Saved route is missing ordered stops.");
+            }
+            if (!geometryComplete || isBlank(routePolylineEncoded)
+                    || totalDistanceKm == null || !Double.isFinite(totalDistanceKm)
+                    || totalDistanceKm <= 0.0 || mapBaselineDurationSec == null
+                    || mapBaselineDurationSec < 0) {
+                throw new IllegalStateException("Saved route is missing valid geometry.");
+            }
+            Set<String> stopIds = new HashSet<>();
+            for (int index = 0; index < stops.size(); index++) {
+                Stop stop = stops.get(index);
+                if (stop == null || isBlank(stop.stopId) || isBlank(stop.name)
+                        || stop.sequenceOrder != index || !stopIds.add(stop.stopId)
+                        || stop.distanceFromOriginKm == null
+                        || !Double.isFinite(stop.distanceFromOriginKm)
+                        || stop.mapBaselineOffsetSec == null
+                        || (stop.latitude == null) != (stop.longitude == null)
+                        || (stop.latitude != null && !hasValidCoordinates(stop))) {
+                    throw new IllegalStateException(
+                            "Saved route contains an invalid stop at position " + index + ".");
+                }
+                try {
+                    StopType.valueOf(stop.stopType);
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException(
+                            "Saved route contains an invalid stop type at position " + index + ".");
+                }
+            }
+            return buildCorridor(attribution);
+        }
+
+        @NonNull
+        private FetchedCorridor buildCorridor(@Nullable String attribution) {
+            List<LatLngPoint> points = PolylineCodec.decode(routePolylineEncoded);
+            if (points.size() < 2) {
+                throw new IllegalStateException("Saved route geometry is invalid.");
+            }
             Stop first = stops.get(0);
             Stop last = stops.get(stops.size() - 1);
             StopType firstType = StopType.valueOf(first.stopType);
             StopType lastType = StopType.valueOf(last.stopType);
             PlaceCandidate origin = new PlaceCandidate(
-                    first.stopId, first.name, first.name, first.latitude, first.longitude,
-                    firstType, null);
+                    first.stopId,
+                    first.name,
+                    first.name,
+                    first.latitude == null ? 0.0 : first.latitude,
+                    first.longitude == null ? 0.0 : first.longitude,
+                    firstType,
+                    null);
             PlaceCandidate destination = new PlaceCandidate(
-                    last.stopId, last.name, last.name, last.latitude, last.longitude,
-                    lastType, null);
+                    last.stopId,
+                    last.name,
+                    last.name,
+                    last.latitude == null ? 0.0 : last.latitude,
+                    last.longitude == null ? 0.0 : last.longitude,
+                    lastType,
+                    null);
 
             List<CorridorStop> corridorStops = new ArrayList<>(stops.size());
             for (Stop stop : stops) {
+                boolean hasCoordinates = hasValidCoordinates(stop);
+                String status = stop.coordinateStatus;
+                if (!hasCoordinates) {
+                    if (isBlank(status) || "mapped_bus_stop".equals(status)) {
+                        status = "unresolved";
+                    }
+                } else if (isBlank(status)) {
+                    status = "mapped_bus_stop";
+                }
                 corridorStops.add(new CorridorStop(
                         stop.stopId,
                         stop.name,
@@ -183,16 +250,14 @@ public final class SavedRouteSeed {
                         stop.distanceFromOriginKm,
                         stop.mapBaselineOffsetSec,
                         stop.source == null ? "saved route seed" : stop.source,
-                        hasValidCoordinates(stop),
-                        stop.coordinateStatus == null
-                                ? (hasValidCoordinates(stop) ? "mapped_bus_stop" : "unresolved")
-                                : stop.coordinateStatus));
+                        hasCoordinates,
+                        status));
             }
             return new FetchedCorridor(
                     origin,
                     destination,
                     routePolylineEncoded,
-                    PolylineCodec.decode(routePolylineEncoded),
+                    points,
                     totalDistanceKm,
                     mapBaselineDurationSec,
                     corridorStops,

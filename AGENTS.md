@@ -4,6 +4,10 @@ ROLE: Senior Native Android Engineer (Java + XML)
 PROJECT: RunTime (versioning governed by `versioning_instructions.md`)
 PACKAGE: com.titandev.runtime
 
+## Per-fix workflow — mandatory
+
+Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checklist, report format, developer preferences) and the **"Mandatory repository reconciliation rules"** section of `genral_fix_instructions.md`. The agent never runs Gradle and never commits; the developer does. The "Important reconciliations applied" section is background context, summarised in `fix-workflow.md`, and is not a work list.
+
 ## Version management — mandatory
 
 1. Read and follow the root-level `versioning_instructions.md` before starting any fix, milestone, or new development session.

@@ -69,6 +69,11 @@ public class HomeFragment extends Fragment {
             intent.putExtra(TimelineActivity.EXTRA_ROUTE_ID, route.routeId);
             startActivity(intent);
         });
+        routeAdapter.setOnRouteEditClickListener(route -> {
+            Intent intent = new Intent(requireContext(), AddCorridorActivity.class);
+            intent.putExtra(AddCorridorActivity.EXTRA_ROUTE_ID, route.routeId);
+            startActivity(intent);
+        });
 
         binding.rvRoutes.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvRoutes.setAdapter(routeAdapter);

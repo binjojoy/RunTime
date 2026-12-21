@@ -59,6 +59,7 @@ import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.RouteSnapper;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
+import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.TelemetrySampler;
 import com.titandev.runtime.domain.TrafficAndHaltAnalyzer;
 import com.titandev.runtime.domain.TripState;
@@ -1177,7 +1178,10 @@ public class LiveTrackingService extends Service {
                 segmentTrafficSec,
                 HaltReason.NONE,
                 cellId,
-                false
+                false,
+                stop.stopName,
+                StopCodeRules.normalizeCode(stop.stopCode, stop.stopType),
+                stop.stopType != null ? stop.stopType.name() : null
         );
 
         StopLogHandle handle = new StopLogHandle();
@@ -1245,7 +1249,10 @@ public class LiveTrackingService extends Service {
                 source.segmentTrafficDelaySec,
                 source.haltReason,
                 source.observedCellId,
-                source.isManuallyEdited
+                source.isManuallyEdited,
+                source.stopNameSnapshot,
+                source.stopCodeSnapshot,
+                source.stopTypeSnapshot
         );
         copy.logId = source.logId;
         return copy;

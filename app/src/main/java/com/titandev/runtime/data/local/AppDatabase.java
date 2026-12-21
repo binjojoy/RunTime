@@ -2,10 +2,12 @@ package com.titandev.runtime.data.local;
 
 import android.content.Context;
 
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.titandev.runtime.data.local.dao.BusDao;
 import com.titandev.runtime.data.local.dao.RouteDao;
@@ -37,7 +39,7 @@ import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
                 StopTimeLogEntity.class,
                 TripTelemetrySampleEntity.class
         },
-        version = 3,
+        version = 4,
         exportSchema = true
 )
 @TypeConverters({RoomConverters.class})
@@ -66,9 +68,16 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             DB_NAME
-                    ).addMigrations(
+                    ).addCallback(new RoomDatabase.Callback() {
+                        @Override
+                        public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                            super.onCreate(db);
+                            DatabaseMigrations.installStopCodeTriggers(db);
+                        }
+                    }).addMigrations(
                             DatabaseMigrations.MIGRATION_1_2,
-                            DatabaseMigrations.MIGRATION_2_3
+                            DatabaseMigrations.MIGRATION_2_3,
+                            DatabaseMigrations.MIGRATION_3_4
                     ).build();
                 }
             }

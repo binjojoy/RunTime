@@ -36,24 +36,19 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="@font/dm_sans_medium"
-                    android:maxLines="1"
+                    android:maxLines="2"
                     android:textColor="@color/rt_on_surface"
                     android:textSize="15sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEditStop"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:minHeight="0dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="0dp"
-                    android:text="@string/manual_stop_edit"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
+                <ImageView
+                    android:id="@+id/ivDragHandle"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/stop_reorder_handle"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_swap_vert"
+                    android:tint="@color/rt_on_surface_variant" />
             </LinearLayout>
 
             <TextView
@@ -65,12 +60,77 @@
                 android:fontFeatureSettings="tnum"
                 android:textColor="@color/rt_on_surface_variant"
                 android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEditStop"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:minHeight="32dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="0dp"
+                    android:text="@string/manual_stop_edit"
+                    android:textAllCaps="false"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMoveUpStop"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:minHeight="32dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="0dp"
+                    android:text="@string/stop_move_up"
+                    android:textAllCaps="false"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMoveDownStop"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:minHeight="32dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="0dp"
+                    android:text="@string/stop_move_down"
+                    android:textAllCaps="false"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDeleteStop"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:minHeight="32dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="@dimen/rt_space_sm"
+                    android:paddingVertical="0dp"
+                    android:text="@string/stop_delete_action"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rt_error"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilStopCode"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-            android:layout_width="116dp"
+            android:layout_width="104dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/rt_space_sm"
             android:hint="@string/add_corridor_stop_code_hint"

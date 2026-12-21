@@ -50,6 +50,7 @@
 
             <!-- Route setup card -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/routeSetupCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"

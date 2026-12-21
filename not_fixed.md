@@ -96,6 +96,13 @@ After every completed fix, review this file against the current build, add any i
 - [ ] Off-route and route-rejoin behavior
 - [ ] Future check: use real travel or a mock-location setup and verify logs, DB rows, timestamps, and telemetry samples on device.
 
+#### 13. FIX 3 follow-up checks (non-UI)
+- [ ] Manual-stop search/projection, full stop controls and saved-route editing pass the host build and unit tests, but the full manual phone checklist and connected instrumentation tests were not recorded before release.
+- [ ] Editing a saved route does not offer route-name renaming; it preserves the existing route name and edits ordered stops only.
+- [ ] There is no guard preventing a saved route from being edited while a trip on that route is active; live tracking keeps its in-memory corridor snapshot until restarted.
+- [ ] Stop-code rules enforce trim/uppercase and PASSING_STOP = null (including SQLite triggers), but do not enforce code uniqueness across stops or a fixed list of valid codes.
+- [ ] Live OSM place-search results for manual stop placement and the saved-route edit flow need mock-server/device verification (no live network claim is made).
+
 ### runtime_version_0.2.pdf — Missing Functions & Features Checklist
 
 Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline. No status audit has been performed against this checklist yet.
@@ -132,6 +139,7 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 
 ## Fixed
 
+- **Fix 3 manual-stop placement, ordered-stop controls and route editing**: Added explicit place-search selection for manual stops with corridor projection/off-route (>120 m) rejection, order-conflict checks against neighbors, and no midpoint/endpoint/0,0 coordinate fallback. Unresolved stops stay `hasCoordinates=false` with `0.0` placeholders and are never snapped or treated as real coordinates. Added complete ordered-stop controls (add at position, edit name/type/code/location, remove, drag handle plus move up/down) with sequence/distance/projection/baseline-offset recalculation using the existing model. Added saved-route edit entry from Home, loading existing route and ordered `route_stops` into the editor, and transactional persistence that preserves route IDs, other routes, buses, trips, stop logs and telemetry; shared/referenced stops are cloned rather than mutating global stops, and removed stops are never deleted. PASSING_STOP codes are normalized to null in domain constructors and save logic, legacy rows are normalized in Room migration 3→4, and SQLite triggers reject future PASSING_STOP codes; `stop_time_logs` gains nullable stop name/code/type snapshot columns for new logs. Host `assembleDebug` and all 66 unit tests pass, instrumentation test sources compile, and Room schema `4.json` is exported; full manual device verification of the new flows remains pending.
 - **Fix 2 Overpass retrieval repair**: Corrected the Overpass bounding box to South,West,North,East; removed unrelated bus-route relations from stop discovery; expanded stop-area relation members; added private.coffee as the migratable built-in default; preserved custom endpoints; added Overpass-specific timeouts, typed HTTP/status handling, transient backoff and OSRM waypoint snap validation.
 - **Two-stage OSM stop discovery (FIX 2)**: Primary discovery requests only explicitly tagged stop nodes and ways. A separate query fetches stop-area relations and only their relevant stop/platform members; relation centroids and unrelated member nodes are not candidates.
 - **Typed Overpass failure handling (FIX 2)**: Overpass transport/parse failures (offline, timeout, rate limit, server error, malformed JSON, missing elements) are returned as typed `MapResult` errors (`TIMEOUT`, `INVALID_RESPONSE`, etc.) instead of being silently swallowed into an empty stop list.

@@ -1,0 +1,318 @@
+package com.titandev.runtime.data.local;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.room.Room;
+import androidx.room.RoomDatabase;
+import androidx.sqlite.db.SupportSQLiteDatabase;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.titandev.runtime.data.local.entity.BusEntity;
+import com.titandev.runtime.data.local.entity.BusRouteEntity;
+import com.titandev.runtime.data.local.entity.RouteEntity;
+import com.titandev.runtime.data.local.entity.RouteStopEntity;
+import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
+import com.titandev.runtime.data.local.entity.TripEntity;
+import com.titandev.runtime.data.local.model.StopTimeLogRow;
+import com.titandev.runtime.domain.EtaEstimateSource;
+import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyStatus;
+import com.titandev.runtime.domain.Operator;
+import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.StopType;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+@RunWith(AndroidJUnit4.class)
+public class CorridorSaveRepositoryTest {
+
+    private AppDatabase database;
+
+    @Before
+    public void setUp() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        database = Room.inMemoryDatabaseBuilder(context, AppDatabase.class)
+                .allowMainThreadQueries()
+                .addCallback(new RoomDatabase.Callback() {
+                    @Override
+                    public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                        super.onCreate(db);
+                        DatabaseMigrations.installStopCodeTriggers(db);
+                    }
+                })
+                .build();
+    }
+
+    @After
+    public void tearDown() {
+        database.close();
+    }
+
+    @Test
+    public void editRoutePreservesOtherRoutesTripsLogsAndClonesSharedStops() {
+        StopEntity shared = stop("s1", "Shared Stand", "S1", StopType.STAND, true,
+                10.0, 76.3, 90, "seed");
+        StopEntity second = stop("s2", "Second Stop", null, StopType.PASSING_STOP, false,
+                10.01, 76.3, 25, "seed");
+        StopEntity third = stop("s3", "Third Stop", "S3", StopType.MAJOR_HUB, false,
+                10.02, 76.3, 45, "seed");
+        database.stopDao().upsertAll(Arrays.asList(shared, second, third));
+
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeA", "Route A", "s1", "s3", 2.2, 300L, "polyA", "OSM", 1000L));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeB", "Route B", "s1", "s3", 2.2, 300L, "polyB", "OSM", 1000L));
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeA", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeA", "s2", 1, 1.1, 150L, false),
+                new RouteStopEntity("routeA", "s3", 2, 2.2, 300L, true)));
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeB", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeB", "s3", 1, 2.2, 300L, true)));
+
+        long busId = database.busDao().insert(new BusEntity(
+                "Bus 1", "KL01", Operator.KSRTC, ServiceClass.ORD, 420, null));
+        database.busDao().insertBusRoute(new BusRouteEntity(busId, "routeA"));
+
+        long tripId = database.tripDao().insert(new TripEntity(
+                "routeA",
+                busId,
+                Operator.KSRTC,
+                ServiceClass.ORD,
+                "s1",
+                "s3",
+                "s1",
+                null,
+                JourneyStatus.COMPLETED,
+                1_000L,
+                null,
+                null,
+                null,
+                null,
+                9_000L,
+                8_000L,
+                9_600L,
+                9_300L,
+                9_000L,
+                null,
+                EtaEstimateSource.SERVICE_CLASS_BASELINE,
+                0.5,
+                2,
+                30L,
+                10L,
+                0L,
+                25.0,
+                40.0,
+                300L,
+                false,
+                false));
+        StopTimeLogEntity log = new StopTimeLogEntity(
+                tripId,
+                "s1",
+                1_000L,
+                2_000L,
+                null,
+                null,
+                null,
+                1_000L,
+                2_000L,
+                0L,
+                0L,
+                HaltReason.NONE,
+                null,
+                false,
+                "Shared Stand",
+                "S1",
+                "STAND");
+        long logId = database.stopTimeLogDao().insert(log);
+
+        CorridorSaveRepository.SaveResult result = CorridorSaveRepository.save(
+                database,
+                new CorridorSaveRepository.SaveRequest(
+                        "routeA",
+                        "Route A updated",
+                        "polyA-edited",
+                        2.5,
+                        360L,
+                        "OSM",
+                        2_000L,
+                        Arrays.asList(
+                                new CorridorSaveRepository.StopDraft(
+                                        "s1",
+                                        "Renamed Stand",
+                                        "NEW",
+                                        StopType.STAND,
+                                        true,
+                                        10.0005,
+                                        76.3005,
+                                        true,
+                                        "manual_place_projected",
+                                        "manual",
+                                        0.05,
+                                        10L),
+                                new CorridorSaveRepository.StopDraft(
+                                        "manual_new",
+                                        "Brand New Stop",
+                                        "IGNORED",
+                                        StopType.PASSING_STOP,
+                                        false,
+                                        10.015,
+                                        76.3,
+                                        true,
+                                        "manual_place_projected",
+                                        "manual",
+                                        2.5,
+                                        360L)),
+                        null));
+
+        assertEquals("routeA", result.routeId);
+        assertEquals(2, result.stopCount);
+        assertEquals(1, result.clonedStopCount);
+
+        RouteEntity updatedA = database.routeDao().getRouteByIdSync("routeA");
+        assertNotNull(updatedA);
+        assertEquals("Route A updated", updatedA.routeName);
+        assertEquals(2.5, updatedA.totalDistanceKm, 1e-9);
+        assertEquals(360L, updatedA.mapBaselineDurationSec);
+        assertEquals("polyA-edited", updatedA.routePolylineEncoded);
+        assertNotEquals("s1", updatedA.originStopId);
+        assertEquals("manual_new", updatedA.destinationStopId);
+
+        List<RouteStopEntity> routeAStops = database.routeDao().getRouteStopsSync("routeA");
+        assertEquals(2, routeAStops.size());
+        assertEquals(updatedA.originStopId, routeAStops.get(0).stopId);
+        assertEquals(0, routeAStops.get(0).sequenceOrder);
+        assertEquals(0.05, routeAStops.get(0).distanceFromOriginKm, 1e-9);
+        assertEquals(10L, routeAStops.get(0).mapBaselineOffsetSec);
+        assertTrue(routeAStops.get(0).isMainStop);
+        assertEquals("manual_new", routeAStops.get(1).stopId);
+        assertEquals(1, routeAStops.get(1).sequenceOrder);
+        assertEquals(2.5, routeAStops.get(1).distanceFromOriginKm, 1e-9);
+        assertEquals(360L, routeAStops.get(1).mapBaselineOffsetSec);
+        assertFalse(routeAStops.get(1).isMainStop);
+
+        RouteEntity unchangedB = database.routeDao().getRouteByIdSync("routeB");
+        assertNotNull(unchangedB);
+        assertEquals("Route B", unchangedB.routeName);
+        assertEquals("s1", unchangedB.originStopId);
+        assertEquals("s3", unchangedB.destinationStopId);
+        List<RouteStopEntity> routeBStops = database.routeDao().getRouteStopsSync("routeB");
+        assertEquals(2, routeBStops.size());
+        assertEquals("s1", routeBStops.get(0).stopId);
+        assertEquals("s3", routeBStops.get(1).stopId);
+
+        StopEntity sharedAfter = database.stopDao().getByIdSync("s1");
+        assertNotNull(sharedAfter);
+        assertEquals("Shared Stand", sharedAfter.stopName);
+        assertEquals("S1", sharedAfter.stopCode);
+        assertEquals(10.0, sharedAfter.latitude, 0.0);
+        assertEquals(76.3, sharedAfter.longitude, 0.0);
+        assertEquals("seed", sharedAfter.source);
+
+        StopEntity cloned = database.stopDao().getByIdSync(updatedA.originStopId);
+        assertNotNull(cloned);
+        assertEquals("Renamed Stand", cloned.stopName);
+        assertEquals("NEW", cloned.stopCode);
+        assertEquals(StopType.STAND, cloned.stopType);
+        assertEquals(10.0005, cloned.latitude, 0.0);
+        assertEquals(76.3005, cloned.longitude, 0.0);
+        assertTrue(cloned.hasCoordinates);
+        assertEquals("manual_place_projected", cloned.coordinateStatus);
+        assertEquals("manual", cloned.source);
+
+        StopEntity manual = database.stopDao().getByIdSync("manual_new");
+        assertNotNull(manual);
+        assertEquals("Brand New Stop", manual.stopName);
+        assertNull(manual.stopCode);
+        assertEquals(StopType.PASSING_STOP, manual.stopType);
+        assertTrue(manual.hasCoordinates);
+
+        assertNotNull(database.stopDao().getByIdSync("s2"));
+        assertNotNull(database.stopDao().getByIdSync("s3"));
+
+        TripEntity tripAfter = database.tripDao().getByIdSync(tripId);
+        assertNotNull(tripAfter);
+        assertEquals("routeA", tripAfter.routeId);
+        assertEquals("s1", tripAfter.startStopId);
+        assertEquals("s3", tripAfter.endStopId);
+        assertEquals(1, database.tripDao().countSync());
+
+        List<StopTimeLogEntity> logs = database.stopTimeLogDao().getLogsForTripSync(tripId);
+        assertEquals(1, logs.size());
+        assertEquals(logId, logs.get(0).logId);
+        assertEquals("s1", logs.get(0).stopId);
+        assertEquals(1_000L, logs.get(0).actualReachMillis);
+        assertEquals("Shared Stand", logs.get(0).stopNameSnapshot);
+        assertEquals("S1", logs.get(0).stopCodeSnapshot);
+        assertEquals("STAND", logs.get(0).stopTypeSnapshot);
+
+        List<StopTimeLogRow> rows = database.stopTimeLogDao().getLogRowsForTripSync(tripId);
+        assertEquals(1, rows.size());
+        assertEquals("Shared Stand", rows.get(0).stopName);
+        assertEquals("S1", rows.get(0).stopCode);
+
+        List<BusEntity> busesA = database.busDao().getBusesByRouteSync("routeA");
+        assertEquals(1, busesA.size());
+        assertEquals(busId, busesA.get(0).busId);
+        assertTrue(database.busDao().getBusesByRouteSync("routeB").isEmpty());
+    }
+
+    @Test
+    public void rejectsDuplicateStopIdsBeforeWriting() {
+        database.stopDao().upsert(stop("only", "Only Stop", null, StopType.STAND, true,
+                10.0, 76.3, 90, "seed"));
+
+        try {
+            CorridorSaveRepository.save(
+                    database,
+                    new CorridorSaveRepository.SaveRequest(
+                            "routeX",
+                            "Route X",
+                            "poly",
+                            1.0,
+                            100L,
+                            "OSM",
+                            1_000L,
+                            Arrays.asList(
+                                    new CorridorSaveRepository.StopDraft(
+                                            "only", "Only Stop", null, StopType.STAND, true,
+                                            10.0, 76.3, true, "mapped_bus_stop", "seed",
+                                            0.0, 0L),
+                                    new CorridorSaveRepository.StopDraft(
+                                            "only", "Duplicate", null, StopType.PASSING_STOP,
+                                            false, 10.01, 76.3, true, "mapped_bus_stop",
+                                            "seed", 1.0, 100L)),
+                            null));
+            fail("Duplicate stop ids must be rejected.");
+        } catch (IllegalArgumentException expected) {
+            assertNotNull(expected.getMessage());
+        }
+
+        assertNull(database.routeDao().getRouteByIdSync("routeX"));
+        assertEquals(1, database.stopDao().countSync());
+    }
+
+    private static StopEntity stop(String id, String name, String code, StopType type,
+                                   boolean fareStage, double latitude, double longitude,
+                                   int dwellSec, String source) {
+        return new StopEntity(id, name, code, type, fareStage, latitude, longitude,
+                dwellSec, null, source, true, "mapped_bus_stop");
+    }
+}

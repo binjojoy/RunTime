@@ -86,6 +86,20 @@ public class StopTimeLogEntity {
 
     public boolean isManuallyEdited;
 
+    /**
+     * Label snapshot captured when the log was recorded, so later stop edits or route edits do
+     * not rewrite historical trip labels. Null for legacy rows created before v4; readers fall
+     * back to the live stop row for those rows.
+     */
+    @Nullable
+    public String stopNameSnapshot;
+
+    @Nullable
+    public String stopCodeSnapshot;
+
+    @Nullable
+    public String stopTypeSnapshot;
+
     public StopTimeLogEntity(
             long tripId,
             @NonNull String stopId,
@@ -100,7 +114,10 @@ public class StopTimeLogEntity {
             long segmentTrafficDelaySec,
             @NonNull HaltReason haltReason,
             @Nullable String observedCellId,
-            boolean isManuallyEdited) {
+            boolean isManuallyEdited,
+            @Nullable String stopNameSnapshot,
+            @Nullable String stopCodeSnapshot,
+            @Nullable String stopTypeSnapshot) {
         this.tripId = tripId;
         this.stopId = stopId;
         this.predictedReachMillis = predictedReachMillis;
@@ -115,5 +132,8 @@ public class StopTimeLogEntity {
         this.haltReason = haltReason;
         this.observedCellId = observedCellId;
         this.isManuallyEdited = isManuallyEdited;
+        this.stopNameSnapshot = stopNameSnapshot;
+        this.stopCodeSnapshot = stopCodeSnapshot;
+        this.stopTypeSnapshot = stopTypeSnapshot;
     }
 }

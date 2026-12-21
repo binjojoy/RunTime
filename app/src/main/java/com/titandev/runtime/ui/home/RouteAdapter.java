@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.titandev.runtime.R;
@@ -24,6 +25,17 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
 
     public interface OnRouteClickListener {
         void onRouteClick(@NonNull RouteEntity route);
+    }
+
+    public interface OnRouteEditClickListener {
+        void onRouteEditClick(@NonNull RouteEntity route);
+    }
+
+    @Nullable
+    private OnRouteEditClickListener editListener;
+
+    public void setOnRouteEditClickListener(@Nullable OnRouteEditClickListener listener) {
+        this.editListener = listener;
     }
 
     private final List<RouteEntity> routes = new ArrayList<>();
@@ -107,6 +119,11 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
             }
 
             binding.getRoot().setOnClickListener(v -> listener.onRouteClick(route));
+            binding.btnEditRoute.setOnClickListener(v -> {
+                if (editListener != null) {
+                    editListener.onRouteEditClick(route);
+                }
+            });
         }
 
         private String formatStopLabel(StopEntity stop) {

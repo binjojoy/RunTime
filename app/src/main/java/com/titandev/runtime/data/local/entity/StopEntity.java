@@ -6,6 +6,7 @@ import androidx.room.Entity;
 import androidx.room.Ignore;
 import androidx.room.PrimaryKey;
 
+import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.StopType;
 
 /**
@@ -89,7 +90,7 @@ public class StopEntity {
             @NonNull String coordinateStatus) {
         this.stopId = stopId;
         this.stopName = stopName;
-        this.stopCode = (stopType == StopType.PASSING_STOP) ? null : stopCode;
+        this.stopCode = StopCodeRules.normalizeCode(stopCode, stopType);
         this.stopType = stopType;
         this.isFareStage = isFareStage;
         this.latitude = latitude;

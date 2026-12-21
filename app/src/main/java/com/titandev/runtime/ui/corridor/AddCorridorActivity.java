@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -16,7 +17,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -24,8 +27,9 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
+import com.titandev.runtime.data.local.CorridorSaveRepository;
+import com.titandev.runtime.data.local.StoredRouteCorridor;
 import com.titandev.runtime.data.local.entity.BusEntity;
-import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
@@ -37,21 +41,31 @@ import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.databinding.ActivityAddCorridorBinding;
 import com.titandev.runtime.databinding.DialogManualStopBinding;
+import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.StopType;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Corridor creation activity: explicit Nominatim place search, OSRM/Overpass corridor fetch,
- * stopCode editing (STAND/MAJOR_HUB only), manual stop / BusEntity attachment, and Room save.
+ * Corridor creation and saved-route editing activity: explicit Nominatim place search,
+ * OSRM/Overpass corridor fetch, manual stop placement with real selected locations, complete
+ * stop editing/reorder/delete, stopCode enforcement (STAND/MAJOR_HUB only), BusEntity
+ * attachment, and transactional Room save.
  */
 public class AddCorridorActivity extends AppCompatActivity {
+
+    public static final String EXTRA_ROUTE_ID = "extra_route_id";
 
     private static final String TAG = "AddCorridorActivity";
 
@@ -75,11 +89,24 @@ public class AddCorridorActivity extends AppCompatActivity {
     private FetchedCorridor fetchedCorridor;
     @Nullable
     private BusEntity pendingBus;
+    @Nullable
+    private String editRouteId;
+    @Nullable
+    private RouteEntity editingRoute;
 
     @Nullable
     private Runnable lastFailedAction;
     private boolean isSaving = false;
     private boolean pendingDegradedSave = false;
+
+    private static final class ManualLocationSelection {
+        double latitude;
+        double longitude;
+        @NonNull
+        String label = "";
+        boolean hasSelection = false;
+        boolean locationChanged = false;
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -104,9 +131,22 @@ public class AddCorridorActivity extends AppCompatActivity {
         getSupportFragmentManager().setFragmentResultListener(
                 AddBusBottomSheet.RESULT_KEY, this, (requestKey, result) -> handleBusResult(result));
 
+        String requestedRouteId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
+        if (requestedRouteId != null && !requestedRouteId.trim().isEmpty()) {
+            editRouteId = requestedRouteId.trim();
+        }
+
         setupPickersAndPreview();
         setupListeners();
-        loadSavedRoutes();
+        if (editRouteId != null) {
+            binding.toolbar.setTitle(R.string.edit_corridor_title);
+            binding.routeSetupCard.setVisibility(View.GONE);
+            binding.btnSaveCorridor.setText(R.string.edit_corridor_save_button);
+            setPreviewControlsEnabled(false);
+            loadRouteForEdit(editRouteId);
+        } else {
+            loadSavedRoutes();
+        }
     }
 
     private void handleBusResult(@NonNull Bundle result) {
@@ -197,7 +237,71 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.rvDestResults.setAdapter(destAdapter);
 
         stopPreviewAdapter = new CorridorStopPreviewAdapter();
-        stopPreviewAdapter.setOnManualStopEditListener(this::showEditManualStopDialog);
+        final ItemTouchHelper itemTouchHelper = new ItemTouchHelper(
+                new ItemTouchHelper.SimpleCallback(
+                        ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+                    @Override
+                    public boolean isLongPressDragEnabled() {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean onMove(@NonNull RecyclerView recyclerView,
+                                          @NonNull RecyclerView.ViewHolder viewHolder,
+                                          @NonNull RecyclerView.ViewHolder target) {
+                        int fromPosition = viewHolder.getBindingAdapterPosition();
+                        int toPosition = target.getBindingAdapterPosition();
+                        if (fromPosition == RecyclerView.NO_POSITION
+                                || toPosition == RecyclerView.NO_POSITION) {
+                            return false;
+                        }
+                        stopPreviewAdapter.moveStop(fromPosition, toPosition);
+                        return true;
+                    }
+
+                    @Override
+                    public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                        // Swipe-to-delete is intentionally not used; deletes go through the
+                        // explicit Remove action to avoid accidental route changes.
+                    }
+
+                    @Override
+                    public void clearView(@NonNull RecyclerView recyclerView,
+                                          @NonNull RecyclerView.ViewHolder viewHolder) {
+                        super.clearView(recyclerView, viewHolder);
+                        recalculatePreviewStops();
+                    }
+                });
+        itemTouchHelper.attachToRecyclerView(binding.rvStopsPreview);
+        stopPreviewAdapter.setOnStopActionListener(new CorridorStopPreviewAdapter.OnStopActionListener() {
+            @Override
+            public void onEditStop(int position) {
+                showManualStopDialog(position);
+            }
+
+            @Override
+            public void onDeleteStop(int position) {
+                if (stopPreviewAdapter.getItemCount() <= 2) {
+                    Snackbar.make(binding.getRoot(),
+                            R.string.stop_delete_min_two,
+                            Snackbar.LENGTH_SHORT).show();
+                    return;
+                }
+                stopPreviewAdapter.removeStop(position);
+                recalculatePreviewStops();
+            }
+
+            @Override
+            public void onMoveStop(int fromPosition, int toPosition) {
+                stopPreviewAdapter.moveStop(fromPosition, toPosition);
+                recalculatePreviewStops();
+            }
+
+            @Override
+            public void onStartDrag(@NonNull RecyclerView.ViewHolder holder) {
+                itemTouchHelper.startDrag(holder);
+            }
+        });
         binding.rvStopsPreview.setLayoutManager(new LinearLayoutManager(this));
         binding.rvStopsPreview.setAdapter(stopPreviewAdapter);
 
@@ -274,6 +378,84 @@ public class AddCorridorActivity extends AppCompatActivity {
         });
     }
 
+    private void loadRouteForEdit(@NonNull String routeId) {
+        showLoading(getString(R.string.edit_corridor_loading));
+        executors.diskIO().execute(() -> {
+            RouteEntity route = null;
+            FetchedCorridor corridor = null;
+            Exception failure = null;
+            try {
+                route = database.routeDao().getRouteByIdSync(routeId);
+                if (route == null) {
+                    throw new IllegalStateException("Saved route not found: " + routeId);
+                }
+                List<RouteStopEntity> routeStops = database.routeDao().getRouteStopsSync(routeId);
+                Map<String, StopEntity> stopsById = new HashMap<>();
+                if (routeStops != null) {
+                    for (RouteStopEntity routeStop : routeStops) {
+                        if (routeStop == null || routeStop.stopId == null) {
+                            continue;
+                        }
+                        StopEntity stop = database.stopDao().getByIdSync(routeStop.stopId);
+                        if (stop != null) {
+                            stopsById.put(stop.stopId, stop);
+                        }
+                    }
+                }
+                corridor = StoredRouteCorridor.build(route, routeStops, stopsById);
+            } catch (Exception exception) {
+                failure = exception;
+            }
+            final RouteEntity loadedRoute = route;
+            final FetchedCorridor loadedCorridor = corridor;
+            final Exception loadFailure = failure;
+            executors.mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                hideLoading();
+                if (loadFailure != null || loadedRoute == null || loadedCorridor == null) {
+                    Log.e(TAG, "Failed to load saved route for editing", loadFailure);
+                    binding.previewSection.setVisibility(View.GONE);
+                    setPreviewControlsEnabled(false);
+                    showErrorMessage(getString(R.string.edit_corridor_load_failed));
+                    return;
+                }
+                applyLoadedRoute(loadedRoute, loadedCorridor);
+            });
+        });
+    }
+
+    private void applyLoadedRoute(@NonNull RouteEntity route, @NonNull FetchedCorridor corridor) {
+        editingRoute = route;
+        fetchedCorridor = corridor;
+        pendingBus = null;
+        pendingDegradedSave = false;
+        selectedOrigin = corridor.origin;
+        selectedDestination = corridor.destination;
+        binding.etOriginQuery.setText(selectedOrigin.shortName);
+        binding.etDestQuery.setText(selectedDestination.shortName);
+        binding.btnSaveCorridor.setText(R.string.edit_corridor_save_button);
+        stopPreviewAdapter.submitStops(corridor.orderedStops);
+        binding.rvStopsPreview.setVisibility(View.VISIBLE);
+        binding.rvSavedRouteStopsPreview.setVisibility(View.GONE);
+        binding.previewSection.setVisibility(View.VISIBLE);
+        setPreviewControlsEnabled(true);
+        updateFetchButtonState();
+        hideError();
+        int unresolvedCount = 0;
+        for (CorridorStop stop : corridor.orderedStops) {
+            if (!stop.hasCoordinates) {
+                unresolvedCount++;
+            }
+        }
+        if (unresolvedCount > 0) {
+            Snackbar.make(binding.getRoot(),
+                    getString(R.string.edit_corridor_unresolved_warning, unresolvedCount),
+                    Snackbar.LENGTH_LONG).show();
+        }
+    }
+
     private void selectSavedRoute(@NonNull SavedRouteSeed.Route route) {
         fetchedCorridor = null;
         selectedOrigin = null;
@@ -285,50 +467,27 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.rvOriginResults.setVisibility(View.GONE);
         binding.rvDestResults.setVisibility(View.GONE);
         updateFetchButtonState();
-        if (route.stops.size() >= 2) {
+        if (route.stops != null && route.stops.size() >= 2) {
             binding.etOriginQuery.setText(route.stops.get(0).name);
             binding.etDestQuery.setText(route.stops.get(route.stops.size() - 1).name);
         }
 
-        if (!route.isSaveable()) {
-            List<String> missing = route.getUnresolvedStopNames();
-            int count = missing.size();
-            StringBuilder names = new StringBuilder();
-            int displayedCount = Math.min(5, missing.size());
-            for (int i = 0; i < displayedCount; i++) {
-                if (i > 0) {
-                    names.append(", ");
-                }
-                names.append(missing.get(i));
+        String attribution = savedRouteDocument != null ? savedRouteDocument.attribution : null;
+        try {
+            fetchedCorridor = route.toEditableCorridor(attribution);
+        } catch (IllegalStateException | IllegalArgumentException exception) {
+            Log.w(TAG, "Saved route cannot be loaded into the editor", exception);
+            if (route.stops != null) {
+                savedRoutePreviewAdapter.submitStops(route.stops);
             }
-            if (missing.size() > displayedCount) {
-                if (names.length() > 0) {
-                    names.append(", ");
-                }
-                names.append(getString(
-                        R.string.add_corridor_saved_route_more,
-                        missing.size() - displayedCount));
-            }
-            if (names.length() == 0) {
-                names.append(getString(R.string.add_corridor_saved_route_missing_geometry));
-            }
-            savedRoutePreviewAdapter.submitStops(route.stops);
             binding.rvStopsPreview.setVisibility(View.GONE);
             binding.rvSavedRouteStopsPreview.setVisibility(View.VISIBLE);
             binding.previewSection.setVisibility(View.VISIBLE);
             setPreviewControlsEnabled(false);
-            showErrorMessage(getString(
-                    R.string.add_corridor_saved_route_missing, count, names.toString()));
+            showErrorMessage(getString(R.string.add_corridor_saved_route_missing_geometry));
             return;
         }
 
-        try {
-            fetchedCorridor = route.toFetchedCorridor(savedRouteDocument.attribution);
-        } catch (IllegalStateException exception) {
-            Log.e(TAG, "Saved route passed validation but could not be loaded", exception);
-            showErrorMessage(getString(R.string.add_corridor_error_saved_routes));
-            return;
-        }
         selectedOrigin = fetchedCorridor.origin;
         selectedDestination = fetchedCorridor.destination;
         binding.etOriginQuery.setText(selectedOrigin.shortName);
@@ -342,7 +501,6 @@ public class AddCorridorActivity extends AppCompatActivity {
         hideError();
         List<String> unmappedStops = route.getUnresolvedStopNames();
         if (!unmappedStops.isEmpty()) {
-            binding.btnAddManualStop.setVisibility(View.GONE);
             showErrorMessage(getString(
                     R.string.add_corridor_saved_route_partial,
                     unmappedStops.size()));
@@ -459,127 +617,121 @@ public class AddCorridorActivity extends AppCompatActivity {
         });
     }
 
+    private void recalculatePreviewStops() {
+        if (fetchedCorridor == null || stopPreviewAdapter == null) {
+            return;
+        }
+        stopPreviewAdapter.recalculateStops(
+                fetchedCorridor.polylinePoints,
+                fetchedCorridor.totalDistanceKm,
+                fetchedCorridor.carBaselineDurationSec);
+    }
+
+    @Nullable
+    private String validateStopsForSave(@NonNull List<CorridorStop> stops) {
+        if (stops.size() < 2) {
+            return getString(R.string.add_corridor_error_two_stops);
+        }
+        Set<String> stopIds = new HashSet<>();
+        for (CorridorStop stop : stops) {
+            if (stop.stopId == null || stop.stopId.trim().isEmpty()
+                    || !stopIds.add(stop.stopId.trim())) {
+                return getString(R.string.add_corridor_error_duplicate_stops);
+            }
+            if (stop.stopName == null || stop.stopName.trim().isEmpty()) {
+                return getString(R.string.add_corridor_error_stop_name);
+            }
+            if (stop.stopType == null) {
+                return getString(R.string.add_corridor_error_save);
+            }
+            if (stop.hasCoordinates
+                    && !ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude)) {
+                return getString(R.string.add_corridor_error_invalid_coordinates);
+            }
+        }
+        CorridorStop first = stops.get(0);
+        CorridorStop last = stops.get(stops.size() - 1);
+        if (!first.hasCoordinates || !last.hasCoordinates) {
+            return getString(R.string.add_corridor_error_endpoints_unmapped);
+        }
+        return null;
+    }
+
     private void saveCorridor() {
         if (isSaving || fetchedCorridor == null) {
             return;
         }
-        if (fetchedCorridor.orderedStops.size() < 2
-                || !fetchedCorridor.orderedStops.get(0).hasCoordinates
-                || !fetchedCorridor.orderedStops.get(
-                        fetchedCorridor.orderedStops.size() - 1).hasCoordinates) {
+        List<CorridorStop> effectiveStops = stopPreviewAdapter.getEffectiveStops();
+        String validationError = validateStopsForSave(effectiveStops);
+        if (validationError != null) {
+            showErrorMessage(validationError);
+            return;
+        }
+        if (fetchedCorridor.polylineEncoded == null
+                || fetchedCorridor.polylineEncoded.trim().isEmpty()
+                || fetchedCorridor.polylinePoints == null
+                || fetchedCorridor.polylinePoints.size() < 2) {
             showErrorMessage(getString(R.string.add_corridor_saved_route_missing_geometry));
             return;
         }
-        for (CorridorStop stop : fetchedCorridor.orderedStops) {
-            if (stop.hasCoordinates
-                    && (!Double.isFinite(stop.latitude) || !Double.isFinite(stop.longitude)
-                    || stop.latitude < -90.0 || stop.latitude > 90.0
-                    || stop.longitude < -180.0 || stop.longitude > 180.0)) {
-                showErrorMessage(getString(R.string.add_corridor_saved_route_missing_geometry));
-                return;
-            }
-        }
-        if (pendingDegradedSave) {
+        if (editRouteId == null && pendingDegradedSave) {
             showDegradedSaveDialog();
             return;
         }
         lastFailedAction = this::saveCorridor;
-        List<CorridorStopPreviewAdapter.EditableStop> previewItems = stopPreviewAdapter.getItems();
-        if (previewItems.isEmpty()) {
-            showErrorMessage(getString(R.string.add_corridor_error_empty_stops));
-            return;
-        }
+
+        final FetchedCorridor corridor = fetchedCorridor;
+        final List<CorridorStop> stopsSnapshot = new ArrayList<>(effectiveStops);
+        final BusEntity busToSave = pendingBus;
+        final String routeId = editRouteId != null ? editRouteId : UUID.randomUUID().toString();
+        final String routeName = editingRoute != null
+                && editingRoute.routeName != null && !editingRoute.routeName.trim().isEmpty()
+                ? editingRoute.routeName
+                : corridor.origin.shortName + " - " + corridor.destination.shortName;
+        final String mapProviderSource = editingRoute != null
+                && editingRoute.mapProviderSource != null
+                && !editingRoute.mapProviderSource.trim().isEmpty()
+                ? editingRoute.mapProviderSource
+                : corridor.attribution;
+        final long lastSyncedMillis = editingRoute != null
+                ? editingRoute.lastSyncedMillis : System.currentTimeMillis();
 
         isSaving = true;
         binding.btnSaveCorridor.setEnabled(false);
         binding.btnSaveCorridor.setText(R.string.add_corridor_saving);
         hideError();
 
-        final FetchedCorridor corridor = fetchedCorridor;
-        final List<CorridorStopPreviewAdapter.EditableStop> itemsSnapshot = new ArrayList<>(previewItems);
-        final BusEntity busToSave = pendingBus;
-
         executors.diskIO().execute(() -> {
             try {
-                String routeId = UUID.randomUUID().toString();
-                String routeName = corridor.origin.shortName + " - " + corridor.destination.shortName;
-
-                // Keep one row per stop id. Duplicate stop ids in the preview would otherwise
-                // violate both the stops primary key and the route_stops composite key.
-                LinkedHashMap<String, StopEntity> uniqueStops = new LinkedHashMap<>();
-                List<RouteStopEntity> routeStopEntities = new ArrayList<>(itemsSnapshot.size());
-
-                for (int i = 0; i < itemsSnapshot.size(); i++) {
-                    CorridorStopPreviewAdapter.EditableStop item = itemsSnapshot.get(i);
-                    CorridorStop cs = item.stop;
-                    if (cs.stopId == null || cs.stopId.trim().isEmpty()) {
-                        throw new IllegalStateException("Stop id is missing at index " + i);
-                    }
-                    String stopId = cs.stopId.trim();
-                    if (uniqueStops.containsKey(stopId)) {
-                        Log.w(TAG, "Skipping duplicate stop id " + stopId + " at index " + i);
-                        continue;
-                    }
-                    String finalCode = (cs.stopType == StopType.PASSING_STOP) ? null : item.editedStopCode;
-
-                    uniqueStops.put(stopId, new StopEntity(
-                            stopId,
-                            cs.stopName,
-                            finalCode,
+                List<CorridorSaveRepository.StopDraft> drafts =
+                        new ArrayList<>(stopsSnapshot.size());
+                for (CorridorStop cs : stopsSnapshot) {
+                    drafts.add(new CorridorSaveRepository.StopDraft(
+                            cs.stopId.trim(),
+                            cs.stopName.trim(),
+                            StopCodeRules.normalizeCode(cs.stopCode, cs.stopType),
                             cs.stopType,
                             cs.isFareStage,
                             cs.latitude,
                             cs.longitude,
-                            defaultDwellForType(cs.stopType),
-                            null,
-                            cs.source,
                             cs.hasCoordinates,
-                            cs.coordinateStatus
-                    ));
-
-                    routeStopEntities.add(new RouteStopEntity(
-                            routeId,
-                            stopId,
-                            routeStopEntities.size(),
-                            Math.max(0.0, cs.distanceFromOriginKm),
-                            Math.max(0L, cs.mapBaselineOffsetSec),
-                            cs.stopType != StopType.PASSING_STOP
-                    ));
+                            cs.coordinateStatus,
+                            cs.source,
+                            cs.distanceFromOriginKm,
+                            cs.mapBaselineOffsetSec));
                 }
-
-                if (uniqueStops.isEmpty()) {
-                    throw new IllegalStateException("Corridor has no valid stops");
-                }
-
-                List<StopEntity> stopEntities = new ArrayList<>(uniqueStops.values());
-                StopEntity originStop = stopEntities.get(0);
-                StopEntity destinationStop = stopEntities.get(stopEntities.size() - 1);
-
-                RouteEntity routeEntity = new RouteEntity(
-                        routeId,
-                        routeName,
-                        originStop.stopId,
-                        destinationStop.stopId,
-                        Math.max(0.0, corridor.totalDistanceKm),
-                        Math.max(0L, corridor.carBaselineDurationSec),
-                        corridor.polylineEncoded,
-                        corridor.attribution,
-                        System.currentTimeMillis()
-                );
-
-                database.runInTransaction(() -> {
-                    // Foreign-key order: stops first, route second, join rows third, bus last.
-                    // @Upsert updates existing rows without DELETE, so RESTRICT FKs from trips
-                    // or other routes are never tripped while re-saving a shared stop.
-                    database.stopDao().upsertAll(stopEntities);
-                    database.routeDao().upsertRoute(routeEntity);
-                    database.routeDao().upsertRouteStops(routeStopEntities);
-                    if (busToSave != null) {
-                        long newBusId = database.busDao().insert(busToSave);
-                        database.busDao().insertBusRoute(new BusRouteEntity(newBusId, routeId));
-                    }
-                });
-
+                CorridorSaveRepository.SaveRequest request =
+                        new CorridorSaveRepository.SaveRequest(
+                                routeId,
+                                routeName,
+                                corridor.polylineEncoded,
+                                corridor.totalDistanceKm,
+                                corridor.carBaselineDurationSec,
+                                mapProviderSource,
+                                lastSyncedMillis,
+                                drafts,
+                                busToSave);
+                CorridorSaveRepository.save(database, request);
                 executors.mainThread().execute(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
@@ -612,32 +764,21 @@ public class AddCorridorActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    private int saveButtonLabelRes() {
+        return editRouteId != null
+                ? R.string.edit_corridor_save_button : R.string.add_corridor_save_button;
+    }
+
     private void onSaveFailed(@NonNull String message) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
         isSaving = false;
         binding.btnSaveCorridor.setEnabled(true);
-        binding.btnSaveCorridor.setText(R.string.add_corridor_save_button);
+        binding.btnSaveCorridor.setText(saveButtonLabelRes());
         lastFailedAction = this::saveCorridor;
         showErrorMessage(message);
         Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
-    }
-
-    private int defaultDwellForType(@NonNull StopType type) {
-        switch (type) {
-            case STAND:
-                return 90;
-            case MAJOR_HUB:
-                return 45;
-            case PASSING_STOP:
-            default:
-                return 25;
-        }
-    }
-
-    private void showEditManualStopDialog(int position) {
-        showManualStopDialog(position);
     }
 
     private void showManualStopDialog(int editPosition) {
@@ -645,10 +786,14 @@ public class AddCorridorActivity extends AppCompatActivity {
             return;
         }
         final List<CorridorStopPreviewAdapter.EditableStop> currentItems =
-                new ArrayList<>(stopPreviewAdapter.getItems());
+                new ArrayList<>();
+        for (CorridorStop effective : stopPreviewAdapter.getEffectiveStops()) {
+            currentItems.add(new CorridorStopPreviewAdapter.EditableStop(effective));
+        }
         final boolean isEdit = editPosition >= 0 && editPosition < currentItems.size();
         final CorridorStop existing = isEdit ? currentItems.get(editPosition).stop : null;
-        final DialogManualStopBinding dialogBinding = DialogManualStopBinding.inflate(getLayoutInflater());
+        final DialogManualStopBinding dialogBinding =
+                DialogManualStopBinding.inflate(getLayoutInflater());
 
         if (existing != null) {
             dialogBinding.etManualStopName.setText(existing.stopName);
@@ -703,12 +848,125 @@ public class AddCorridorActivity extends AppCompatActivity {
             dialogBinding.spManualStopPosition.setVisibility(View.GONE);
         }
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        final ManualLocationSelection selection = new ManualLocationSelection();
+        if (existing != null && existing.hasCoordinates
+                && ManualStopPlacement.isValidCoordinate(existing.latitude, existing.longitude)) {
+            selection.latitude = existing.latitude;
+            selection.longitude = existing.longitude;
+            selection.label = existing.stopName != null && !existing.stopName.trim().isEmpty()
+                    ? existing.stopName : getString(R.string.corridor_stop_location_selected);
+            selection.hasSelection = true;
+            selection.locationChanged = false;
+        }
+        renderManualStopLocation(dialogBinding.tvManualStopLocation, selection);
+
+        final PlaceCandidateAdapter manualStopSearchAdapter = new PlaceCandidateAdapter(candidate -> {
+            selection.latitude = candidate.latitude;
+            selection.longitude = candidate.longitude;
+            selection.label = candidate.shortName != null && !candidate.shortName.trim().isEmpty()
+                    ? candidate.shortName.trim() : candidate.displayName;
+            selection.hasSelection = true;
+            selection.locationChanged = true;
+            renderManualStopLocation(dialogBinding.tvManualStopLocation, selection);
+            dialogBinding.tvManualStopSearchStatus.setVisibility(View.GONE);
+            dialogBinding.rvManualStopSearchResults.setVisibility(View.GONE);
+            if (dialogBinding.etManualStopName.getText() == null
+                    || dialogBinding.etManualStopName.getText().toString().trim().isEmpty()) {
+                dialogBinding.etManualStopName.setText(selection.label);
+                dialogBinding.tilManualStopName.setError(null);
+            }
+        });
+        dialogBinding.rvManualStopSearchResults.setLayoutManager(new LinearLayoutManager(this));
+        dialogBinding.rvManualStopSearchResults.setAdapter(manualStopSearchAdapter);
+
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(isEdit ? R.string.manual_stop_edit_title : R.string.manual_stop_dialog_title)
                 .setView(dialogBinding.getRoot())
                 .setPositiveButton(isEdit ? R.string.manual_stop_save : R.string.manual_stop_add, null)
                 .setNegativeButton(R.string.manual_stop_cancel, null)
                 .create();
+
+        final boolean[] searching = {false};
+        final Runnable runSearch = () -> {
+            if (searching[0]) {
+                return;
+            }
+            String query = dialogBinding.etManualStopSearch.getText() != null
+                    ? dialogBinding.etManualStopSearch.getText().toString().trim()
+                    : "";
+            if (query.isEmpty()) {
+                setManualStopDialogMessage(dialogBinding,
+                        getString(R.string.manual_stop_search_query_required), true);
+                return;
+            }
+            searching[0] = true;
+            dialogBinding.btnSearchManualStop.setEnabled(false);
+            setManualStopDialogMessage(dialogBinding,
+                    getString(R.string.manual_stop_searching), false);
+
+            int insertionIndex = isEdit
+                    ? editPosition
+                    : resolveInsertionIndex(
+                            dialogBinding.spManualStopPosition.getSelectedItemPosition(),
+                            currentItems.size());
+            Double biasLat = null;
+            Double biasLon = null;
+            CorridorStop previous = insertionIndex > 0 && insertionIndex - 1 < currentItems.size()
+                    ? currentItems.get(insertionIndex - 1).stop : null;
+            CorridorStop next = insertionIndex >= 0 && insertionIndex < currentItems.size()
+                    ? currentItems.get(insertionIndex).stop : null;
+            if (previous != null && previous.hasCoordinates
+                    && ManualStopPlacement.isValidCoordinate(previous.latitude, previous.longitude)) {
+                biasLat = previous.latitude;
+                biasLon = previous.longitude;
+            } else if (next != null && next.hasCoordinates
+                    && ManualStopPlacement.isValidCoordinate(next.latitude, next.longitude)) {
+                biasLat = next.latitude;
+                biasLon = next.longitude;
+            }
+            final Double finalBiasLat = biasLat;
+            final Double finalBiasLon = biasLon;
+            executors.networkIO().execute(() -> {
+                MapResult<List<PlaceCandidate>> result =
+                        mapProvider.searchPlaces(query, finalBiasLat, finalBiasLon);
+                executors.mainThread().execute(() -> {
+                    searching[0] = false;
+                    if (!dialog.isShowing() || isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    dialogBinding.btnSearchManualStop.setEnabled(true);
+                    if (result.isSuccess() && result.data != null) {
+                        if (result.data.isEmpty()) {
+                            manualStopSearchAdapter.submitList(Collections.emptyList());
+                            dialogBinding.rvManualStopSearchResults.setVisibility(View.GONE);
+                            setManualStopDialogMessage(dialogBinding,
+                                    getString(R.string.manual_stop_search_no_results), true);
+                        } else {
+                            manualStopSearchAdapter.submitList(result.data);
+                            dialogBinding.rvManualStopSearchResults.setVisibility(View.VISIBLE);
+                            dialogBinding.tvManualStopSearchStatus.setVisibility(View.GONE);
+                        }
+                    } else {
+                        manualStopSearchAdapter.submitList(Collections.emptyList());
+                        dialogBinding.rvManualStopSearchResults.setVisibility(View.GONE);
+                        setManualStopDialogMessage(dialogBinding,
+                                describeMapFailure(result.status, result.errorMessage), true);
+                    }
+                });
+            });
+        };
+        dialogBinding.btnSearchManualStop.setOnClickListener(v -> runSearch.run());
+        dialogBinding.etManualStopSearch.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                runSearch.run();
+                return true;
+            }
+            return false;
+        });
+        dialogBinding.rvManualStopSearchResults.addOnLayoutChangeListener(
+                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                    // Keep nested dialog scrolling usable when results are shown.
+                });
 
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
@@ -729,36 +987,171 @@ public class AddCorridorActivity extends AppCompatActivity {
                             ? ""
                             : (dialogBinding.etManualStopCode.getText() != null
                                     ? dialogBinding.etManualStopCode.getText().toString().trim() : "");
-                    String code = rawCode.isEmpty() ? null : rawCode;
+                    String code = StopCodeRules.normalizeCode(rawCode, type);
 
+                    if (!selection.hasSelection
+                            || !ManualStopPlacement.isValidCoordinate(
+                                    selection.latitude, selection.longitude)) {
+                        setManualStopDialogMessage(dialogBinding,
+                                getString(R.string.manual_stop_location_required), true);
+                        return;
+                    }
+
+                    int insertionIndex = isEdit
+                            ? editPosition
+                            : resolveInsertionIndex(
+                                    dialogBinding.spManualStopPosition.getSelectedItemPosition(),
+                                    currentItems.size());
+                    Double previousDistanceKm = null;
+                    Double nextDistanceKm = null;
+                    if (isEdit) {
+                        if (editPosition > 0) {
+                            previousDistanceKm =
+                                    currentItems.get(editPosition - 1).stop.distanceFromOriginKm;
+                        }
+                        if (editPosition + 1 < currentItems.size()) {
+                            nextDistanceKm =
+                                    currentItems.get(editPosition + 1).stop.distanceFromOriginKm;
+                        }
+                    } else {
+                        if (insertionIndex > 0 && insertionIndex - 1 < currentItems.size()) {
+                            previousDistanceKm =
+                                    currentItems.get(insertionIndex - 1).stop.distanceFromOriginKm;
+                        }
+                        if (insertionIndex < currentItems.size()) {
+                            nextDistanceKm =
+                                    currentItems.get(insertionIndex).stop.distanceFromOriginKm;
+                        }
+                    }
+
+                    boolean needsPlacementValidation = !isEdit
+                            || existing == null
+                            || !existing.hasCoordinates
+                            || selection.locationChanged;
+                    double distanceKm;
+                    long offsetSec;
+                    String coordinateStatus;
+                    String source;
+                    boolean hasCoordinates;
+                    if (needsPlacementValidation) {
+                        ManualStopPlacement.Result placement = ManualStopPlacement.evaluate(
+                                selection.latitude,
+                                selection.longitude,
+                                fetchedCorridor.polylinePoints,
+                                fetchedCorridor.totalDistanceKm,
+                                fetchedCorridor.carBaselineDurationSec,
+                                previousDistanceKm,
+                                nextDistanceKm);
+                        if (!placement.isSuccess()) {
+                            String message;
+                            switch (placement.status) {
+                                case INVALID_COORDINATES:
+                                    message = getString(R.string.manual_stop_error_invalid_location);
+                                    break;
+                                case NO_ROUTE_GEOMETRY:
+                                    message = getString(
+                                            R.string.add_corridor_saved_route_missing_geometry);
+                                    break;
+                                case OFF_ROUTE:
+                                    message = getString(
+                                            R.string.manual_stop_error_off_route,
+                                            placement.distanceOffRouteMeters,
+                                            ManualStopPlacement.MAX_OFF_ROUTE_METERS);
+                                    break;
+                                case OK:
+                                default:
+                                    message = getString(R.string.manual_stop_location_required);
+                                    break;
+                            }
+                            setManualStopDialogMessage(dialogBinding, message, true);
+                            return;
+                        }
+                        if (placement.orderConflict) {
+                            setManualStopDialogMessage(dialogBinding,
+                                    getString(R.string.manual_stop_error_order_conflict), true);
+                            return;
+                        }
+                        distanceKm = placement.distanceFromOriginKm;
+                        offsetSec = placement.mapBaselineOffsetSec;
+                        coordinateStatus = ManualStopPlacement.COORDINATE_STATUS_MANUAL_PROJECTED;
+                        source = "manual";
+                        hasCoordinates = true;
+                    } else {
+                        distanceKm = existing.distanceFromOriginKm;
+                        offsetSec = existing.mapBaselineOffsetSec;
+                        coordinateStatus = existing.coordinateStatus;
+                        source = existing.source;
+                        hasCoordinates = true;
+                    }
+
+                    boolean isFareStage = type != StopType.PASSING_STOP;
                     if (isEdit && existing != null) {
                         CorridorStop updated = new CorridorStop(
                                 existing.stopId,
                                 name,
                                 code,
                                 type,
-                                type != StopType.PASSING_STOP,
-                                existing.latitude,
-                                existing.longitude,
+                                isFareStage,
+                                selection.latitude,
+                                selection.longitude,
                                 editPosition,
-                                existing.distanceFromOriginKm,
-                                existing.mapBaselineOffsetSec,
-                                existing.source
-                        );
-                        stopPreviewAdapter.updateManualStop(editPosition, updated);
+                                distanceKm,
+                                offsetSec,
+                                source,
+                                hasCoordinates,
+                                coordinateStatus);
+                        stopPreviewAdapter.updateStop(editPosition, updated);
                     } else {
-                        int insertionIndex = currentItems.size();
-                        int selectedPosition = dialogBinding.spManualStopPosition.getSelectedItemPosition();
-                        if (selectedPosition > 0) {
-                            insertionIndex = Math.min(selectedPosition, currentItems.size());
-                        }
-                        CorridorStop manual = buildManualStop(
-                                name, code, type, insertionIndex, currentItems);
-                        stopPreviewAdapter.insertManualStop(insertionIndex, manual);
+                        CorridorStop manual = new CorridorStop(
+                                "manual_" + UUID.randomUUID().toString(),
+                                name,
+                                code,
+                                type,
+                                isFareStage,
+                                selection.latitude,
+                                selection.longitude,
+                                insertionIndex,
+                                Math.max(0.0, distanceKm),
+                                Math.max(0L, offsetSec),
+                                source,
+                                hasCoordinates,
+                                coordinateStatus);
+                        stopPreviewAdapter.insertStop(insertionIndex, manual);
                     }
                     dialog.dismiss();
+                    recalculatePreviewStops();
+                    hideError();
                 }));
         dialog.show();
+    }
+
+    private static int resolveInsertionIndex(int selectedPosition, int itemCount) {
+        if (selectedPosition <= 0) {
+            return itemCount;
+        }
+        return Math.max(0, Math.min(selectedPosition, itemCount));
+    }
+
+    private void renderManualStopLocation(@NonNull TextView view,
+                                          @NonNull ManualLocationSelection selection) {
+        if (!selection.hasSelection) {
+            view.setText(R.string.manual_stop_location_none);
+        } else {
+            view.setText(getString(
+                    R.string.manual_stop_location_format,
+                    selection.label,
+                    selection.latitude,
+                    selection.longitude));
+        }
+    }
+
+    private void setManualStopDialogMessage(@NonNull DialogManualStopBinding dialogBinding,
+                                            @NonNull String message,
+                                            boolean isError) {
+        dialogBinding.tvManualStopSearchStatus.setVisibility(View.VISIBLE);
+        dialogBinding.tvManualStopSearchStatus.setText(message);
+        dialogBinding.tvManualStopSearchStatus.setTextColor(
+                getColor(isError ? R.color.rt_error : R.color.rt_on_surface_variant));
     }
 
     @NonNull
@@ -772,60 +1165,6 @@ public class AddCorridorActivity extends AppCompatActivity {
             default:
                 return getString(R.string.stop_type_passing_stop);
         }
-    }
-
-    @NonNull
-    private CorridorStop buildManualStop(@NonNull String name,
-                                         @Nullable String code,
-                                         @NonNull StopType type,
-                                         int insertionIndex,
-                                         @NonNull List<CorridorStopPreviewAdapter.EditableStop> currentItems) {
-        CorridorStop previous = insertionIndex > 0
-                ? currentItems.get(insertionIndex - 1).stop
-                : null;
-        CorridorStop next = insertionIndex < currentItems.size()
-                ? currentItems.get(insertionIndex).stop
-                : null;
-
-        double lat;
-        double lon;
-        double distanceKm;
-        long offsetSec;
-        if (previous != null && next != null) {
-            lat = (previous.latitude + next.latitude) / 2.0;
-            lon = (previous.longitude + next.longitude) / 2.0;
-            distanceKm = (previous.distanceFromOriginKm + next.distanceFromOriginKm) / 2.0;
-            offsetSec = (previous.mapBaselineOffsetSec + next.mapBaselineOffsetSec) / 2L;
-        } else if (previous != null) {
-            lat = previous.latitude;
-            lon = previous.longitude;
-            distanceKm = previous.distanceFromOriginKm;
-            offsetSec = previous.mapBaselineOffsetSec;
-        } else if (next != null) {
-            lat = next.latitude;
-            lon = next.longitude;
-            distanceKm = next.distanceFromOriginKm;
-            offsetSec = next.mapBaselineOffsetSec;
-        } else {
-            lat = selectedDestination != null ? selectedDestination.latitude : 0.0;
-            lon = selectedDestination != null ? selectedDestination.longitude : 0.0;
-            distanceKm = fetchedCorridor != null ? fetchedCorridor.totalDistanceKm : 0.0;
-            offsetSec = fetchedCorridor != null ? fetchedCorridor.carBaselineDurationSec : 0L;
-        }
-
-        return new CorridorStop(
-                "manual_" + UUID.randomUUID().toString(),
-                name,
-                code,
-                type,
-                type != StopType.PASSING_STOP,
-                lat,
-                lon,
-                insertionIndex,
-                Math.max(0.0, distanceKm),
-                Math.max(0L, offsetSec),
-                "manual"
-        );
     }
 
     private void showAddBusDialog() {
@@ -852,7 +1191,8 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.loadingRow.setVisibility(View.GONE);
     }
 
-    private void showError(@NonNull MapResult.Status status, @Nullable String detail) {
+    @NonNull
+    private String describeMapFailure(@NonNull MapResult.Status status, @Nullable String detail) {
         int resId;
         switch (status) {
             case NETWORK_OFFLINE:
@@ -881,15 +1221,19 @@ public class AddCorridorActivity extends AppCompatActivity {
                 resId = R.string.add_corridor_error_invalid;
                 break;
         }
-        String msg = getString(resId);
+        String message = getString(resId);
         if (detail != null && !detail.trim().isEmpty()
                 && (status == MapResult.Status.SERVER_ERROR
                 || status == MapResult.Status.INVALID_RESPONSE
                 || status == MapResult.Status.TIMEOUT
                 || status == MapResult.Status.HTTP_NOT_ACCEPTABLE)) {
-            msg = msg + " (" + detail.trim() + ")";
+            message = message + " (" + detail.trim() + ")";
         }
-        showErrorMessage(msg);
+        return message;
+    }
+
+    private void showError(@NonNull MapResult.Status status, @Nullable String detail) {
+        showErrorMessage(describeMapFailure(status, detail));
     }
 
     private void showErrorMessage(@NonNull String message) {

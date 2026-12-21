@@ -65,6 +65,21 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditRoute"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:fontFamily="@font/dm_sans_medium"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="@dimen/rt_space_sm"
+            android:paddingVertical="0dp"
+            android:text="@string/route_edit_action"
+            android:textAllCaps="false"
+            android:textSize="12sp" />
+
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

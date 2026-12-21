@@ -71,6 +71,86 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_md"
+        android:fontFamily="@font/dm_sans_medium"
+        android:text="@string/manual_stop_location_label"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/tvManualStopLocation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_xs"
+        android:fontFamily="@font/ibm_plex_sans_regular"
+        android:fontFeatureSettings="tnum"
+        android:text="@string/manual_stop_location_none"
+        android:textColor="@color/rt_on_surface"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_sm"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/rt_space_sm"
+            android:layout_weight="1"
+            android:hint="@string/manual_stop_search_hint"
+            app:boxBackgroundColor="@color/rt_surface_container_low"
+            app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+            app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+            app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+            app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etManualStopSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_regular"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSearchManualStop"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/rt_button_height"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/manual_stop_search_button"
+            android:textAllCaps="false"
+            app:cornerRadius="@dimen/rt_radius_control" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvManualStopSearchStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_xs"
+        android:fontFamily="@font/dm_sans_regular"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvManualStopSearchResults"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:layout_marginTop="@dimen/rt_space_xs"
+        android:background="@color/rt_surface_container_low"
+        android:nestedScrollingEnabled="true"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/tvManualStopPositionLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

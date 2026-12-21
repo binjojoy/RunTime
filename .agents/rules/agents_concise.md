@@ -12,4 +12,4 @@
 - **Build & Test**: 
   - `.\gradlew.bat assembleDebug`
   - `.\gradlew.bat testDebugUnitTest`
-- **Mandatory Workflow**: Complete code changes -> Run build & tests -> ADB device verification & local mock server (if OSM) -> Update `not_fixed.md` -> Ask approval before commit/push.
+- **Mandatory Workflow**: Before each fix read `.agents/rules/fix-workflow.md` + the "Mandatory repository reconciliation rules" in `genral_fix_instructions.md`. Then: complete code changes -> update `not_fixed.md` -> report (non-technical summary + manual test checklist) and stop. The developer runs `gradlew` and does device/mock-server verification; the agent never runs Gradle and never commits without explicit approval.

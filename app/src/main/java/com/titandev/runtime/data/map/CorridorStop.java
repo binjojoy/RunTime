@@ -3,6 +3,7 @@ package com.titandev.runtime.data.map;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.StopType;
 
 /**
@@ -86,7 +87,7 @@ public final class CorridorStop {
             @NonNull String coordinateStatus) {
         this.stopId = stopId;
         this.stopName = stopName;
-        this.stopCode = (stopType == StopType.PASSING_STOP) ? null : stopCode;
+        this.stopCode = StopCodeRules.normalizeCode(stopCode, stopType);
         this.stopType = stopType;
         this.isFareStage = isFareStage;
         this.latitude = latitude;

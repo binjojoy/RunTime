@@ -98,6 +98,12 @@
     <string name="home_route_meta_format">%1$.1f km • %2$d min baseline</string>
 
     <string name="add_corridor_title">Add corridor</string>
+    <string name="edit_corridor_title">Edit corridor</string>
+    <string name="edit_corridor_loading">Loading saved route…</string>
+    <string name="edit_corridor_save_button">Save changes</string>
+    <string name="edit_corridor_load_failed">This saved route could not be loaded for editing.</string>
+    <string name="edit_corridor_unresolved_warning">This route has %1$d stop(s) without mapped coordinates. Edit them to assign a real location.</string>
+    <string name="route_edit_action">Edit</string>
     <string name="add_corridor_subtitle">Search origin and destination places, then fetch ordered stops from OpenStreetMap.</string>
     <string name="add_corridor_setup_header">Route setup</string>
     <string name="add_corridor_saved_route_hint">Saved routes (offline)</string>
@@ -139,7 +145,7 @@
     <string name="add_corridor_error_constraint">A stop or route conflicts with existing local data. Review the corridor and retry.</string>
 
     <string name="manual_stop_dialog_title">Add manual stop</string>
-    <string name="manual_stop_edit_title">Edit manual stop</string>
+    <string name="manual_stop_edit_title">Edit stop</string>
     <string name="manual_stop_name_hint">Stop name</string>
     <string name="manual_stop_type_label">Stop type</string>
     <string name="manual_stop_code_hint">Stand or hub code (optional)</string>
@@ -154,6 +160,29 @@
     <string name="manual_stop_save">Save</string>
     <string name="manual_stop_edit">Edit</string>
     <string name="manual_stop_cancel">Cancel</string>
+    <string name="manual_stop_location_label">Location</string>
+    <string name="manual_stop_location_none">No place selected yet</string>
+    <string name="manual_stop_location_format">%1$s (%2$.6f, %3$.6f)</string>
+    <string name="manual_stop_search_hint">Search place or stand</string>
+    <string name="manual_stop_search_button">Search</string>
+    <string name="manual_stop_search_query_required">Enter a place or stand name to search.</string>
+    <string name="manual_stop_searching">Searching places…</string>
+    <string name="manual_stop_search_no_results">No matching places found. Try a more specific name.</string>
+    <string name="manual_stop_location_required">Select a real place for this stop.</string>
+    <string name="manual_stop_error_invalid_location">The selected place has invalid coordinates.</string>
+    <string name="manual_stop_error_off_route">This place is %1$.0f m from the route (limit %2$.0f m). Choose a place on the corridor.</string>
+    <string name="manual_stop_error_order_conflict">This place is out of order with the neighboring stops. Choose another place or insertion position.</string>
+    <string name="corridor_stop_location_selected">Selected place</string>
+    <string name="stop_delete_action">Remove</string>
+    <string name="stop_delete_min_two">A route needs at least two stops. Add another stop before removing this one.</string>
+    <string name="stop_move_up">Up</string>
+    <string name="stop_move_down">Down</string>
+    <string name="stop_reorder_handle">Reorder stop</string>
+    <string name="add_corridor_error_two_stops">Add at least two stops before saving a route.</string>
+    <string name="add_corridor_error_endpoints_unmapped">Assign a real location to the first and last stops before saving.</string>
+    <string name="add_corridor_error_invalid_coordinates">A stop has invalid coordinates. Edit its location and try again.</string>
+    <string name="add_corridor_error_duplicate_stops">Two stops share the same identifier. Remove the duplicate stop before saving.</string>
+    <string name="add_corridor_error_stop_name">Every stop needs a name.</string>
 
     <string name="add_bus_dialog_title">Add bus to corridor</string>
     <string name="add_bus_sheet_title">Add bus &amp; transport</string>

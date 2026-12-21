@@ -26,6 +26,13 @@ public interface RouteDao {
     @Query("DELETE FROM route_stops WHERE routeId = :routeId")
     void deleteRouteStopsByRouteId(String routeId);
 
+    @Query("SELECT COUNT(*) FROM route_stops WHERE stopId = :stopId AND routeId != :excludeRouteId")
+    int countRouteStopReferencesExcludingRoute(String stopId, String excludeRouteId);
+
+    @Query("SELECT COUNT(*) FROM routes WHERE (originStopId = :stopId OR destinationStopId = :stopId) "
+            + "AND routeId != :excludeRouteId")
+    int countRouteEndpointReferencesExcludingRoute(String stopId, String excludeRouteId);
+
     @Query("SELECT * FROM routes ORDER BY lastSyncedMillis DESC")
     LiveData<List<RouteEntity>> observeAllRoutes();
 

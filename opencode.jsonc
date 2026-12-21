@@ -7,9 +7,9 @@
   "compaction": {
     "auto": true,
     "keep": {
-      "tokens": 8000
+      "tokens": 15000
     },
-    "buffer": "25%"
+    "buffer": "15%"
   },
   "models": {
     "google/gemini-flash-lite-latest": {

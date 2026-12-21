@@ -30,7 +30,10 @@ public interface StopTimeLogDao {
     @Query("SELECT * FROM stop_time_logs WHERE tripId = :tripId ORDER BY actualReachMillis ASC, predictedReachMillis ASC")
     List<StopTimeLogEntity> getLogsForTripSync(long tripId);
 
-    @Query("SELECT l.*, s.stopName AS stopName, s.stopCode AS stopCode, s.stopType AS stopType "
+    @Query("SELECT l.*, "
+            + "COALESCE(l.stopNameSnapshot, s.stopName) AS stopName, "
+            + "COALESCE(l.stopCodeSnapshot, s.stopCode) AS stopCode, "
+            + "COALESCE(l.stopTypeSnapshot, s.stopType) AS stopType "
             + "FROM stop_time_logs l "
             + "LEFT JOIN stops s ON s.stopId = l.stopId "
             + "WHERE l.tripId = :tripId "
@@ -39,4 +42,7 @@ public interface StopTimeLogDao {
 
     @Query("SELECT * FROM stop_time_logs WHERE stopId = :stopId")
     List<StopTimeLogEntity> getLogsForStopSync(String stopId);
+
+    @Query("SELECT COUNT(*) FROM stop_time_logs WHERE stopId = :stopId")
+    int countLogsForStopSync(String stopId);
 }

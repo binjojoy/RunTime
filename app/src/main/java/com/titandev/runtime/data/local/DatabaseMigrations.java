@@ -54,6 +54,48 @@ public final class DatabaseMigrations {
         }
     };
 
+    /**
+     * Version 3 -> 4:
+     * - Normalizes legacy PASSING_STOP rows to {@code stopCode = null} and installs SQLite
+     *   triggers that reject future inserts/updates carrying a PASSING_STOP code.
+     * - Adds nullable stop-name/code/type snapshot columns to {@code stop_time_logs} so new trip
+     *   logs keep the label they were recorded with. Existing log rows are left untouched (no
+     *   timing or identity fields are rewritten); new readers fall back to the live stop row for
+     *   legacy logs whose snapshot columns are null.
+     */
+    public static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("UPDATE `stops` SET `stopCode` = NULL "
+                    + "WHERE `stopType` = 'PASSING_STOP' AND `stopCode` IS NOT NULL");
+
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `stopNameSnapshot` TEXT");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `stopCodeSnapshot` TEXT");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `stopTypeSnapshot` TEXT");
+
+            installStopCodeTriggers(db);
+        }
+    };
+
+    /**
+     * Installs the SQLite triggers that enforce the stop-code invariant for every database,
+     * whether it was freshly created at v4 or upgraded through {@link #MIGRATION_3_4}.
+     */
+    public static void installStopCodeTriggers(@NonNull SupportSQLiteDatabase db) {
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS `trg_stops_passing_stop_code_insert` "
+                + "BEFORE INSERT ON `stops` "
+                + "WHEN NEW.`stopType` = 'PASSING_STOP' AND NEW.`stopCode` IS NOT NULL "
+                + "BEGIN "
+                + "SELECT RAISE(ABORT, 'PASSING_STOP must have null stopCode'); "
+                + "END");
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS `trg_stops_passing_stop_code_update` "
+                + "BEFORE UPDATE OF `stopCode`, `stopType` ON `stops` "
+                + "WHEN NEW.`stopType` = 'PASSING_STOP' AND NEW.`stopCode` IS NOT NULL "
+                + "BEGIN "
+                + "SELECT RAISE(ABORT, 'PASSING_STOP must have null stopCode'); "
+                + "END");
+    }
+
     private static void stageLegacyData(@NonNull SupportSQLiteDatabase db) {
         db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUSES + "`");
         db.execSQL("DROP TABLE IF EXISTS `" + TMP_BUS_ROUTES + "`");

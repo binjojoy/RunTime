@@ -73,4 +73,8 @@ public interface TripDao {
 
     @Query("SELECT COUNT(*) FROM trips")
     int countSync();
+
+    @Query("SELECT COUNT(*) FROM trips WHERE startStopId = :stopId OR endStopId = :stopId "
+            + "OR routeOriginStopId = :stopId OR boardingStopId = :stopId")
+    int countTripsReferencingStop(String stopId);
 }

@@ -126,6 +126,38 @@ public class SavedRouteSeedTest {
     }
 
     @Test
+    public void editableCorridorKeepsUnresolvedEndpointsExplicitlyUnmapped() {
+        String polyline = "_p~iF~ps|U_ulLnnqC";
+        SavedRouteSeed.Route route = SavedRouteSeed.parse(
+                "{\"schemaVersion\":1,\"routes\":[{" 
+                        + "\"routeId\":\"local\",\"name\":\"Local route\"," 
+                        + "\"routePolylineEncoded\":\"" + polyline + "\"," 
+                        + "\"geometryComplete\":true,\"totalDistanceKm\":2.0," 
+                        + "\"mapBaselineDurationSec\":300,\"stops\":[" 
+                        + "{\"stopId\":\"a\",\"name\":\"Start\",\"stopType\":\"STAND\"," 
+                        + "\"resolution\":\"coords_missing\",\"coordinateStatus\":\"unresolved\"," 
+                        + "\"distanceFromOriginKm\":0.0,\"mapBaselineOffsetSec\":0," 
+                        + "\"sequenceOrder\":0}," 
+                        + "{\"stopId\":\"b\",\"name\":\"End\",\"latitude\":40.7," 
+                        + "\"longitude\":-120.95,\"stopType\":\"STAND\"," 
+                        + "\"resolution\":\"resolved\",\"coordinateStatus\":\"mapped_bus_station\"," 
+                        + "\"distanceFromOriginKm\":2.0,\"mapBaselineOffsetSec\":300," 
+                        + "\"sequenceOrder\":1}" 
+                        + "]}]}").routes.get(0);
+
+        assertFalse(route.isSaveable());
+        FetchedCorridor corridor = route.toEditableCorridor("OSM");
+
+        assertEquals(2, corridor.orderedStops.size());
+        assertFalse(corridor.orderedStops.get(0).hasCoordinates);
+        assertEquals("unresolved", corridor.orderedStops.get(0).coordinateStatus);
+        assertEquals(0.0, corridor.orderedStops.get(0).latitude, 0.0);
+        assertEquals(0.0, corridor.orderedStops.get(0).longitude, 0.0);
+        assertTrue(corridor.orderedStops.get(1).hasCoordinates);
+        assertEquals("mapped_bus_station", corridor.orderedStops.get(1).coordinateStatus);
+    }
+
+    @Test
     public void malformedOrUnsupportedSeedIsRejected() {
         for (String json : Arrays.asList(
                 "{",
