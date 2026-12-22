@@ -30,6 +30,10 @@ public interface StopTimeLogDao {
     @Query("SELECT * FROM stop_time_logs WHERE tripId = :tripId ORDER BY actualReachMillis ASC, predictedReachMillis ASC")
     List<StopTimeLogEntity> getLogsForTripSync(long tripId);
 
+    @Query("SELECT * FROM stop_time_logs WHERE tripId = :tripId AND stopId = :stopId "
+            + "ORDER BY logId ASC LIMIT 1")
+    StopTimeLogEntity getLogForTripStopSync(long tripId, String stopId);
+
     @Query("SELECT l.*, "
             + "COALESCE(l.stopNameSnapshot, s.stopName) AS stopName, "
             + "COALESCE(l.stopCodeSnapshot, s.stopCode) AS stopCode, "

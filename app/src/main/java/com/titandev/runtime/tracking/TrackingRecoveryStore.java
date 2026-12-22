@@ -57,12 +57,22 @@ public final class TrackingRecoveryStore {
         public long movingSec;
         public long dwellSec;
         public long trafficSec;
+        public long unexpectedHaltSec;
+        public long slowCongestionSec;
         public int currentStopIndex;
         public double speedKmh;
         public double topSpeedKmh;
         public double distanceKm;
+        public double distanceAlongRouteKm;
+        public double progressFraction;
+        public double distanceTravelledMeters;
+        public double distanceToNextStopMeters;
+        public double bearingDegrees;
         public long accumulatedDelaySec;
         public boolean paused;
+        public boolean arrivalConfirmationPending;
+        @Nullable
+        public String trackingQuality;
         @Nullable
         public String tripState;
         public boolean hasLastLocation;

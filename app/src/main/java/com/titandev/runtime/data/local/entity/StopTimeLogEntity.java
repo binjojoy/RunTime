@@ -2,8 +2,10 @@ package com.titandev.runtime.data.local.entity;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
@@ -76,7 +78,29 @@ public class StopTimeLogEntity {
 
     public long segmentMovingSec;
 
+    /**
+     * Confirmed traffic delay in the preceding segment. Only backed by trustworthy external
+     * traffic evidence; GPS-only estimates are never written here.
+     */
     public long segmentTrafficDelaySec;
+
+    /**
+     * Observed delay estimate for the preceding segment compared with the expected baseline.
+     */
+    @ColumnInfo(defaultValue = "0")
+    public long segmentDelayEstimateSec;
+
+    /**
+     * Stationary halt time in the preceding segment that was not explained by stop dwell.
+     */
+    @ColumnInfo(defaultValue = "0")
+    public long segmentUnexpectedHaltSec;
+
+    /**
+     * Dwell duration at this stop in seconds (actual leave - actual reach when closed).
+     */
+    @ColumnInfo(defaultValue = "0")
+    public long dwellSec;
 
     @NonNull
     public HaltReason haltReason;
@@ -85,6 +109,20 @@ public class StopTimeLogEntity {
     public String observedCellId;
 
     public boolean isManuallyEdited;
+
+    /**
+     * True when this stop was not directly observed (GPS jump/skipped stop) and its passage
+     * was inferred from surrounding accepted route progress. Timing is then estimated and
+     * never treated as observed evidence.
+     */
+    @ColumnInfo(defaultValue = "0")
+    public boolean isPassageInferred;
+
+    /**
+     * Timing provenance: OBSERVED, INFERRED_PASSAGE, MIXED or MANUAL. Null for legacy rows.
+     */
+    @Nullable
+    public String timingSource;
 
     /**
      * Label snapshot captured when the log was recorded, so later stop edits or route edits do
@@ -100,6 +138,7 @@ public class StopTimeLogEntity {
     @Nullable
     public String stopTypeSnapshot;
 
+    @Ignore
     public StopTimeLogEntity(
             long tripId,
             @NonNull String stopId,
@@ -118,6 +157,37 @@ public class StopTimeLogEntity {
             @Nullable String stopNameSnapshot,
             @Nullable String stopCodeSnapshot,
             @Nullable String stopTypeSnapshot) {
+        this(tripId, stopId, predictedReachMillis, predictedLeaveMillis,
+                initialBaselineReachMillis, livePredictedReachMillis, livePredictedLeaveMillis,
+                actualReachMillis, actualLeaveMillis, segmentMovingSec, segmentTrafficDelaySec,
+                0L, 0L, 0L, haltReason, observedCellId, isManuallyEdited, false,
+                isManuallyEdited ? "MANUAL" : "OBSERVED",
+                stopNameSnapshot, stopCodeSnapshot, stopTypeSnapshot);
+    }
+
+    public StopTimeLogEntity(
+            long tripId,
+            @NonNull String stopId,
+            long predictedReachMillis,
+            long predictedLeaveMillis,
+            @Nullable Long initialBaselineReachMillis,
+            @Nullable Long livePredictedReachMillis,
+            @Nullable Long livePredictedLeaveMillis,
+            long actualReachMillis,
+            long actualLeaveMillis,
+            long segmentMovingSec,
+            long segmentTrafficDelaySec,
+            long segmentDelayEstimateSec,
+            long segmentUnexpectedHaltSec,
+            long dwellSec,
+            @NonNull HaltReason haltReason,
+            @Nullable String observedCellId,
+            boolean isManuallyEdited,
+            boolean isPassageInferred,
+            @Nullable String timingSource,
+            @Nullable String stopNameSnapshot,
+            @Nullable String stopCodeSnapshot,
+            @Nullable String stopTypeSnapshot) {
         this.tripId = tripId;
         this.stopId = stopId;
         this.predictedReachMillis = predictedReachMillis;
@@ -129,9 +199,14 @@ public class StopTimeLogEntity {
         this.actualLeaveMillis = actualLeaveMillis;
         this.segmentMovingSec = segmentMovingSec;
         this.segmentTrafficDelaySec = segmentTrafficDelaySec;
+        this.segmentDelayEstimateSec = segmentDelayEstimateSec;
+        this.segmentUnexpectedHaltSec = segmentUnexpectedHaltSec;
+        this.dwellSec = dwellSec;
         this.haltReason = haltReason;
         this.observedCellId = observedCellId;
         this.isManuallyEdited = isManuallyEdited;
+        this.isPassageInferred = isPassageInferred;
+        this.timingSource = timingSource;
         this.stopNameSnapshot = stopNameSnapshot;
         this.stopCodeSnapshot = stopCodeSnapshot;
         this.stopTypeSnapshot = stopTypeSnapshot;

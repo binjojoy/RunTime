@@ -173,16 +173,27 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
         long movingSec = Math.max(0L, trip.totalMovingSec);
         long dwellSec = Math.max(0L, trip.totalStopDwellSec);
         long trafficSec = Math.max(0L, trip.totalTrafficDelaySec);
+        long unexpectedHaltSec = Math.max(0L, trip.totalUnexpectedHaltSec);
+        long slowCongestionSec = Math.max(0L, trip.totalSlowCongestionSec);
 
         binding.tvDetailMovingValue.setText(HistoryFormats.duration(movingSec));
         binding.tvDetailDwellValue.setText(HistoryFormats.duration(dwellSec));
         binding.tvDetailTrafficValue.setText(HistoryFormats.duration(trafficSec));
 
+        if (slowCongestionSec > 0L) {
+            binding.tvDetailSlowCongestion.setVisibility(View.VISIBLE);
+            binding.tvDetailSlowCongestion.setText(getString(
+                    R.string.history_detail_slow_congestion,
+                    HistoryFormats.duration(slowCongestionSec)));
+        } else {
+            binding.tvDetailSlowCongestion.setVisibility(View.GONE);
+        }
+
         long displayStart = trip.getDisplayStartMillis();
         long displayEnd = trip.getEffectiveEndMillis();
         long tripDurationSec = displayEnd > displayStart
                 ? (displayEnd - displayStart) / 1000L
-                : movingSec + dwellSec + trafficSec;
+                : movingSec + dwellSec + trafficSec + unexpectedHaltSec;
         binding.tvDetailDurationHeadline.setText(HistoryFormats.duration(tripDurationSec));
         binding.tvDetailDurationValue.setText(HistoryFormats.duration(tripDurationSec));
         binding.tvDetailAvgSpeedValue.setText(getString(
@@ -190,16 +201,17 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
         binding.tvDetailMaxSpeedValue.setText(getString(
                 R.string.history_speed_value_format, Math.max(0.0, trip.topSpeedKmh)));
 
-        if (trafficSec > 0L) {
-            int trafficMinutes = (int) Math.max(1L, Math.round(trafficSec / 60.0));
+        long totalHaltSec = trafficSec + unexpectedHaltSec;
+        if (totalHaltSec > 0L) {
+            int haltMinutes = (int) Math.max(1L, Math.round(totalHaltSec / 60.0));
             binding.tvDetailDelayBadge.setVisibility(View.VISIBLE);
             binding.tvDetailDelayBadge.setText(
-                    getString(R.string.history_detail_delay_format, trafficMinutes));
+                    getString(R.string.history_detail_delay_format, haltMinutes));
         } else {
             binding.tvDetailDelayBadge.setVisibility(View.GONE);
         }
 
-        long breakdownTotal = movingSec + dwellSec + trafficSec;
+        long breakdownTotal = movingSec + dwellSec + trafficSec + unexpectedHaltSec;
         if (breakdownTotal <= 0L) {
             binding.detailBreakdownCard.setVisibility(View.GONE);
         } else {
@@ -210,6 +222,7 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
             bindSegment(binding.viewBreakdownMoving, movingSec, breakdownTotal);
             bindSegment(binding.viewBreakdownDwell, dwellSec, breakdownTotal);
             bindSegment(binding.viewBreakdownTraffic, trafficSec, breakdownTotal);
+            bindSegment(binding.viewBreakdownUnexpected, unexpectedHaltSec, breakdownTotal);
             binding.tvBreakdownMoving.setText(getString(
                     R.string.history_breakdown_legend_format,
                     getString(R.string.history_detail_breakdown_moving),
@@ -222,6 +235,10 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
                     R.string.history_breakdown_legend_format,
                     getString(R.string.history_detail_breakdown_traffic),
                     HistoryFormats.duration(trafficSec)));
+            binding.tvBreakdownUnexpected.setText(getString(
+                    R.string.history_breakdown_legend_format,
+                    getString(R.string.history_detail_breakdown_unexpected),
+                    HistoryFormats.duration(unexpectedHaltSec)));
         }
 
         List<StopTimeLogRow> safeLogs = logs != null ? new ArrayList<>(logs) : Collections.emptyList();

@@ -26,6 +26,7 @@ import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
+import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.tracking.LiveTrackingService;
 import com.titandev.runtime.tracking.TrackingSessionStore;
@@ -98,6 +99,16 @@ public class TimelineViewModel extends AndroidViewModel {
         public final boolean canConfirmDeparture;
         public final long journeyAnchorMillis;
 
+        // Extended live snapshot fields (Fix 6).
+        @NonNull
+        public final TrackingQuality trackingQuality;
+        public final boolean arrivalConfirmationPending;
+        public final long unexpectedHaltSec;
+        public final long slowCongestionSec;
+        public final double distanceToNextStopMeters;
+        public final double remainingDistanceMeters;
+        public final double progressFraction;
+
         public TimelineUiState(
                 String headerTitle,
                 ServiceClass serviceClass,
@@ -118,7 +129,14 @@ public class TimelineViewModel extends AndroidViewModel {
                 @NonNull String noticeMessage,
                 long noticeTimestampMillis,
                 boolean canConfirmDeparture,
-                long journeyAnchorMillis) {
+                long journeyAnchorMillis,
+                @NonNull TrackingQuality trackingQuality,
+                boolean arrivalConfirmationPending,
+                long unexpectedHaltSec,
+                long slowCongestionSec,
+                double distanceToNextStopMeters,
+                double remainingDistanceMeters,
+                double progressFraction) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -139,6 +157,13 @@ public class TimelineViewModel extends AndroidViewModel {
             this.noticeTimestampMillis = noticeTimestampMillis;
             this.canConfirmDeparture = canConfirmDeparture;
             this.journeyAnchorMillis = journeyAnchorMillis;
+            this.trackingQuality = trackingQuality;
+            this.arrivalConfirmationPending = arrivalConfirmationPending;
+            this.unexpectedHaltSec = unexpectedHaltSec;
+            this.slowCongestionSec = slowCongestionSec;
+            this.distanceToNextStopMeters = distanceToNextStopMeters;
+            this.remainingDistanceMeters = remainingDistanceMeters;
+            this.progressFraction = progressFraction;
         }
     }
 
@@ -176,6 +201,13 @@ public class TimelineViewModel extends AndroidViewModel {
     private long movingSec = 0L;
     private long dwellSec = 0L;
     private long trafficSec = 0L;
+    private TrackingQuality trackingQuality = TrackingQuality.OK;
+    private boolean arrivalConfirmationPending = false;
+    private long unexpectedHaltSec = 0L;
+    private long slowCongestionSec = 0L;
+    private double distanceToNextStopMeters = Double.NaN;
+    private double remainingDistanceMeters = 0.0;
+    private double progressFraction = 0.0;
 
     public TimelineViewModel(@NonNull Application application) {
         super(application);
@@ -280,6 +312,13 @@ public class TimelineViewModel extends AndroidViewModel {
         movingSec = 0L;
         dwellSec = 0L;
         trafficSec = 0L;
+        trackingQuality = TrackingQuality.OK;
+        arrivalConfirmationPending = false;
+        unexpectedHaltSec = 0L;
+        slowCongestionSec = 0L;
+        distanceToNextStopMeters = Double.NaN;
+        remainingDistanceMeters = 0.0;
+        progressFraction = 0.0;
         noticeMessage = "";
         noticeTimestampMillis = 0L;
     }
@@ -319,6 +358,13 @@ public class TimelineViewModel extends AndroidViewModel {
                     if (log == null) {
                         continue;
                     }
+                    // Inferred or manually sourced timings are estimates, never observed evidence.
+                    if (log.isPassageInferred
+                            || log.isManuallyEdited
+                            || "INFERRED_PASSAGE".equalsIgnoreCase(log.timingSource)
+                            || "MANUAL".equalsIgnoreCase(log.timingSource)) {
+                        continue;
+                    }
                     EtaPredictionEngine.HistoricalStopSample sample =
                             HistoricalObservationValidator.toSample(
                                     log.stopId,
@@ -329,7 +375,8 @@ public class TimelineViewModel extends AndroidViewModel {
                                     trip.serviceClass,
                                     dayOfWeek,
                                     departureMinute,
-                                    log.isManuallyEdited);
+                                    log.isManuallyEdited,
+                                    log.isPassageInferred);
                     if (sample != null) {
                         samples.add(sample);
                     }
@@ -458,6 +505,13 @@ public class TimelineViewModel extends AndroidViewModel {
             movingSec = 0L;
             dwellSec = 0L;
             trafficSec = 0L;
+            trackingQuality = TrackingQuality.OK;
+            arrivalConfirmationPending = false;
+            unexpectedHaltSec = 0L;
+            slowCongestionSec = 0L;
+            distanceToNextStopMeters = Double.NaN;
+            remainingDistanceMeters = 0.0;
+            progressFraction = 0.0;
             speedKmh = 0.0;
             noticeMessage = "";
             noticeTimestampMillis = 0L;
@@ -495,6 +549,24 @@ public class TimelineViewModel extends AndroidViewModel {
         try {
             Application app = getApplication();
             app.startService(LiveTrackingService.buildConfirmDepartureIntent(app));
+        } catch (RuntimeException ignored) {
+            // Manual confirmation remains available for another tap if the service is unreachable.
+        }
+    }
+
+    /**
+     * Explicit user confirmation for a pending destination arrival. Completes the trip only
+     * after the service accepts the confirmation.
+     */
+    public void confirmArrival() {
+        synchronized (this) {
+            if (!isTracking || !arrivalConfirmationPending) {
+                return;
+            }
+        }
+        try {
+            Application app = getApplication();
+            app.startService(LiveTrackingService.buildConfirmArrivalIntent(app));
         } catch (RuntimeException ignored) {
             // Manual confirmation remains available for another tap if the service is unreachable.
         }
@@ -575,6 +647,14 @@ public class TimelineViewModel extends AndroidViewModel {
         movingSec = Math.max(0L, snapshot.movingSec);
         dwellSec = Math.max(0L, snapshot.dwellSec);
         trafficSec = Math.max(0L, snapshot.trafficSec);
+        trackingQuality = snapshot.trackingQuality != null
+                ? snapshot.trackingQuality : TrackingQuality.OK;
+        arrivalConfirmationPending = snapshot.arrivalConfirmationPending;
+        unexpectedHaltSec = Math.max(0L, snapshot.unexpectedHaltSec);
+        slowCongestionSec = Math.max(0L, snapshot.slowCongestionSec);
+        distanceToNextStopMeters = snapshot.distanceToNextStopMeters;
+        remainingDistanceMeters = Math.max(0.0, snapshot.remainingDistanceMeters);
+        progressFraction = Math.max(0.0, Math.min(1.0, snapshot.progressFraction));
         noticeMessage = snapshot.noticeMessage != null ? snapshot.noticeMessage : "";
         noticeTimestampMillis = noticeMessage.isEmpty() ? 0L : snapshot.timestampMillis;
         if (snapshot.originDepartureAnchorMillis > 0L
@@ -639,7 +719,14 @@ public class TimelineViewModel extends AndroidViewModel {
                 noticeMessage,
                 noticeTimestampMillis,
                 canConfirm,
-                tripStartMillis
+                tripStartMillis,
+                trackingQuality,
+                arrivalConfirmationPending,
+                unexpectedHaltSec,
+                slowCongestionSec,
+                distanceToNextStopMeters,
+                remainingDistanceMeters,
+                progressFraction
         ));
     }
 
@@ -726,6 +813,8 @@ public class TimelineViewModel extends AndroidViewModel {
                     haltReason = HaltReason.BOARDING_DWELL;
                 } else if (liveState == TripState.TRAFFIC_BLOCK) {
                     haltReason = HaltReason.TRAFFIC_BLOCK;
+                } else if (liveState == TripState.UNEXPECTED_HALT) {
+                    haltReason = HaltReason.UNEXPECTED_HALT;
                 }
             }
 

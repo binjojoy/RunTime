@@ -152,6 +152,12 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                 binding.tvHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
                 binding.tvHaltTag.setTextColor(
                         ContextCompat.getColor(ctx, R.color.rt_on_error));
+            } else if (item.haltReason == HaltReason.UNEXPECTED_HALT) {
+                binding.tvHaltTag.setVisibility(View.VISIBLE);
+                binding.tvHaltTag.setText(R.string.timeline_halt_unexpected);
+                binding.tvHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
+                binding.tvHaltTag.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_error));
             } else {
                 binding.tvHaltTag.setVisibility(View.GONE);
             }

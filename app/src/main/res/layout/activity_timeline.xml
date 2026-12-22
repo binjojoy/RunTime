@@ -281,6 +281,18 @@
             android:visibility="gone"
             app:cornerRadius="@dimen/rt_radius_control" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnConfirmArrival"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/rt_button_height"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/timeline_confirm_arrival"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            app:cornerRadius="@dimen/rt_radius_control" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -300,6 +300,17 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/tvDetailSlowCongestion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:fontFamily="@font/ibm_plex_sans_regular"
+                android:fontFeatureSettings="tnum"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <!-- Duration composition breakdown -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/detailBreakdownCard"
@@ -356,6 +367,14 @@
                             android:layout_height="16dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_breakdown_traffic" />
+
+                        <View
+                            android:id="@+id/viewBreakdownUnexpected"
+                            android:layout_width="0dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="2dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_breakdown_unexpected" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -425,6 +444,29 @@
 
                             <TextView
                                 android:id="@+id/tvBreakdownTraffic"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/ibm_plex_sans_regular"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:background="@color/rt_error" />
+
+                            <TextView
+                                android:id="@+id/tvBreakdownUnexpected"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"

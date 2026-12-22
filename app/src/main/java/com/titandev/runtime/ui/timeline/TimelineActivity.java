@@ -26,7 +26,6 @@ import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.tracking.LiveTrackingService;
 
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -106,6 +105,7 @@ public class TimelineActivity extends AppCompatActivity {
 
         binding.btnPauseResume.setOnClickListener(v -> viewModel.pauseOrResumeTrip());
         binding.btnConfirmDeparture.setOnClickListener(v -> viewModel.confirmDeparture());
+        binding.btnConfirmArrival.setOnClickListener(v -> viewModel.confirmArrival());
 
         String routeId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
         viewModel.loadRoute(routeId);
@@ -203,12 +203,8 @@ public class TimelineActivity extends AppCompatActivity {
         binding.tvLiveState.setText(liveStateLabelRes(state));
         applyLiveStateStyle(state);
         binding.tvSpeedKmh.setText(getString(R.string.timeline_speed_fmt, state.speedKmh));
-        binding.tvTimers.setText(getString(
-                R.string.timeline_timers_fmt,
-                formatDuration(state.movingSec),
-                formatDuration(state.dwellSec),
-                formatDuration(state.trafficSec)
-        ));
+        // Live stopwatch totals are intentionally not rendered here; the detailed
+        // breakdown belongs in the final trip summary (Fix 6.9).
 
         if (state.isTracking || state.isVerifying) {
             binding.btnPrimaryTripAction.setText(R.string.timeline_stop_trip);
@@ -224,6 +220,8 @@ public class TimelineActivity extends AppCompatActivity {
         }
         binding.btnConfirmDeparture.setVisibility(
                 state.canConfirmDeparture ? View.VISIBLE : View.GONE);
+        binding.btnConfirmArrival.setVisibility(
+                state.arrivalConfirmationPending ? View.VISIBLE : View.GONE);
 
         if (!state.noticeMessage.isEmpty()
                 && state.noticeTimestampMillis > 0L
@@ -267,8 +265,10 @@ public class TimelineActivity extends AppCompatActivity {
     }
 
     private void renderTrafficAlert(@NonNull TimelineViewModel.TimelineUiState state) {
+        // Only trustworthy confirmed traffic (liveState == TRAFFIC_BLOCK) shows the banner;
+        // stationary/slow GPS readings are halt or congestion estimates only (Fix 6.5).
         boolean hasAlert = state.isTracking && !state.stops.isEmpty()
-                && (state.trafficSec > 0L || state.liveState == TripState.TRAFFIC_BLOCK);
+                && state.liveState == TripState.TRAFFIC_BLOCK;
         if (!hasAlert) {
             binding.trafficAlertBanner.setVisibility(View.GONE);
             currentAlertKey = null;
@@ -316,9 +316,12 @@ public class TimelineActivity extends AppCompatActivity {
         } else if (tripState == TripState.BOARDING_DWELL) {
             backgroundRes = R.drawable.bg_tag_warning;
             textColorRes = R.color.rt_on_warning;
-        } else if (tripState == TripState.ARRIVED) {
+        } else if (tripState == TripState.UNEXPECTED_HALT) {
+            backgroundRes = R.drawable.bg_tag_alert;
+            textColorRes = R.color.rt_on_error;
+        } else if (tripState == TripState.ARRIVAL_PENDING) {
             backgroundRes = R.drawable.bg_tag_secondary;
-            textColorRes = R.color.rt_on_secondary_container;
+            textColorRes = R.color.rt_on_surface;
         } else if (tripState == TripState.MOVING) {
             backgroundRes = R.drawable.bg_tag_primary;
             textColorRes = R.color.rt_on_primary_container;
@@ -336,12 +339,18 @@ public class TimelineActivity extends AppCompatActivity {
                 return R.string.timeline_state_waiting_departure;
             case MOVING:
                 return R.string.timeline_state_moving;
+            case APPROACHING_STOP:
+                return R.string.timeline_state_approaching_stop;
             case BOARDING_DWELL:
                 return R.string.timeline_state_boarding;
             case TRAFFIC_BLOCK:
                 return R.string.timeline_state_traffic;
             case CREEPING_CONGESTION:
                 return R.string.timeline_state_creeping;
+            case UNEXPECTED_HALT:
+                return R.string.timeline_state_unexpected_halt;
+            case ARRIVAL_PENDING:
+                return R.string.timeline_state_arrival_pending;
             case ARRIVED:
             default:
                 return R.string.timeline_state_arrived;
@@ -356,11 +365,5 @@ public class TimelineActivity extends AppCompatActivity {
             return R.string.add_bus_operator_private;
         }
         return R.string.add_bus_operator_other;
-    }
-
-    private static String formatDuration(long totalSec) {
-        long mins = totalSec / 60L;
-        long secs = totalSec % 60L;
-        return String.format(Locale.getDefault(), "%02d:%02d", mins, secs);
     }
 }

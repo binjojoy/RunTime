@@ -25,18 +25,6 @@ After every completed fix, review this file against the current build, add any i
 - [ ] This is partly deferred to Fix 4 / `0.2.2-alpha`, not a FIX 1 completion item.
 - [ ] Future check: keep baseline untouched, but verify realistic remaining-time updates under real movement and delays.
 
-#### 3. Arrival confirmation has no exit/vehicle-exit check
-- [ ] `inVehicleExited` is always passed as `false` to `TrafficAndHaltAnalyzer`; ActivityRecognition exit logic is not integrated.
-- [ ] Arrival is confirmed by being inside the destination stop radius and stationary for `15` seconds.
-- [ ] A bus stopping near the destination, or the user lingering nearby, can complete the trip without actual disembarking confirmation.
-- [ ] Future check: verify false-arrival scenarios and whether ActivityRecognition or another exit signal should be part of arrival confirmation.
-
-#### 4. Dwell and traffic estimation remains generic
-- [ ] Expected dwell uses service-class defaults plus a `15` second grace buffer, not actual stop-specific or learned dwell timing.
-- [ ] Excess stationary time at stops is classified as traffic delay.
-- [ ] Traffic blocks are inferred only from low-speed/stationary GPS, not from real traffic data.
-- [ ] Future check: validate stop dwell versus traffic classification at major stops and congested sections.
-
 #### 5. Multi-route bus linking is only partially completed
 - [ ] `BusRouteEntity` and `bus_routes` DAO/schema support multiple routes per bus.
 - [ ] Corridor save can create a link for a newly created bus.
@@ -65,17 +53,6 @@ After every completed fix, review this file against the current build, add any i
   - existing routes/stops
 - [ ] Verify all rows survive and only incomplete legacy trips become `INTERRUPTED`.
 
-#### 9. Movement/location verification remains pending
-- [ ] `WAITING_AT_ORIGIN → ACTIVE → COMPLETED`
-- [ ] Actual departure/arrival timestamps
-- [ ] Baseline versus live ETA updates during movement
-- [ ] GPS loss greater than `120s` and resume behavior
-- [ ] Pause/resume and rotation during an active trip
-- [ ] Manual recovery dialog after force-stop
-- [ ] Telemetry sampling during real movement
-- [ ] Off-route and route-rejoin behavior
-- [ ] Future check: use real travel or a mock-location setup and verify logs, DB rows, timestamps, and telemetry samples on device.
-
 #### 10. FIX 3 follow-up checks (non-UI)
 - [ ] Manual-stop search/projection, full stop controls and saved-route editing pass the host build and unit tests, but the full manual phone checklist and connected instrumentation tests were not recorded before release.
 - [ ] Editing a saved route does not offer route-name renaming; it preserves the existing route name and edits ordered stops only.
@@ -94,6 +71,18 @@ After every completed fix, review this file against the current build, add any i
 - [ ] Sustained forward movement can show that the device is moving along the route in the travel direction, but cannot prove the moving vehicle is the selected bus or distinguish a fast cyclist/other vehicle above the configurable speed threshold; there is no vehicle-identity sensor.
 - [ ] Automatic departure confirmation requires fresh, accurate GPS fixes with usable speed or derived displacement/bearing; persistent GPS loss keeps the trip waiting until fixes return or the user manually confirms.
 - [ ] Unmapped stops (`hasCoordinates = false`) remain in stop order and ETA output but can never be automatic geo-matched boarding points; only mapped origin/intermediate stops can be recognised.
+
+#### 13. FIX 6 follow-up checks (non-UI)
+
+- [ ] Host `assembleDebug`/`testDebugUnitTest` and instrumentation verification for the new route matcher, GPS fix filter, time-aware dwell/halt classifier, traffic evidence rules and rewritten `TrafficAndHaltAnalyzerTest` have not been run yet.
+- [ ] Progressive route matching, GPS noise filtering, off-route handling and recovery from long jumps/loops/rejoin are implemented in code but still need device/mock-location verification of noisy GPS, off-route excursions and route rejoin behavior.
+- [ ] Time-aware dwell/halt classification (brief pauses ignored, excess stop dwell without evidence, sustained slow movement as congestion estimate only) needs device verification.
+- [ ] Confirmed traffic still requires trustworthy external evidence; no live traffic feed integration exists (owned by later fixes).
+- [ ] Expected stop dwell still uses service-class defaults plus the `15` second grace buffer; stop-specific or learned dwell timing is not yet used, and slow-movement congestion remains a GPS-only estimate (no live traffic feed).
+- [ ] Destination arrival enters `ARRIVAL_PENDING` after sustained stationary evidence at the destination; real vehicle-exit evidence is not implemented (ActivityRecognition work is owned by Fix #8), so the manual Confirm arrival fallback is the only completion path.
+- [ ] Activity Recognition transition flow and true in-vehicle/boarding/disembark confirmation are still not implemented (activity-recognition work is owned by Fix #8).
+- [ ] Live timeline stopwatch removal and the final trip-summary breakdown (moving, dwell, confirmed traffic, unexpected halt and slow-congestion estimate) need visual/device verification.
+- [ ] Stop time logs gain segment delay estimate, segment unexpected halt, dwell, passage-inference flag and timing source, but end-to-end verification of these fields on device is pending.
 
 ### runtime_version_0.2.pdf — Missing Functions & Features Checklist
 
@@ -131,6 +120,10 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 
 ## Fixed
 
+- **Fix 1 follow-up #3 superseded (arrival confirmation)**: Reaching the destination no longer auto-completes the trip after 15 seconds inside the radius. Fix 6 requires sustained stationary evidence (~30 s) at the destination before entering `ARRIVAL_PENDING` and then explicit user confirmation (or a future real vehicle-exit signal). The remaining ActivityRecognition/vehicle-exit gap is tracked under Fix 6 follow-up checks.
+- **Fix 1 follow-up #4 superseded (dwell and traffic classification)**: Excess stationary time at a stop is no longer classified as traffic delay; it becomes `UNEXPECTED_HALT` (with boarding dwell limited to expected dwell plus grace). Low-speed/stationary GPS no longer infers confirmed traffic: sustained slow movement outside approach is a `CREEPING_CONGESTION` estimate only, and `TRAFFIC_BLOCK` requires trustworthy external `TrafficEvidence`. Learned stop-specific dwell and live traffic-feed integration remain open under Fix 6 follow-up checks.
+- **Fix 1 follow-up #9 superseded (movement/location verification implementation)**: Fixes 5–6 implemented verified `WAITING_AT_ORIGIN → ACTIVE → COMPLETED` lifecycle handling, observed departure/arrival timestamps, baseline vs live ETA updates, GPS gap re-anchoring, pause/resume anchoring, off-route/route-rejoin handling and telemetry sampling in code. On-device/mock-location verification of these flows remains pending under Fix 6 follow-up checks.
+- **Fix 6 reliable live tracking and stop-state engine**: Added a stateful progressive `RouteMatcher` (bounded forward/backward window, rejects backward noise and implausibly large jumps, controlled recovery for loops/long jumps/rejoin, accuracy-aware off-route threshold), a `GpsFixFilter` (rejects invalid coordinates, stale/future fixes, missing/low accuracy, duplicate/out-of-order timestamps, impossible speed spikes and sudden jumps; detects signal-loss gaps via gap reset), separated motion states (`WAITING, MOVING, APPROACHING_STOP, BOARDING_DWELL, CREEPING_CONGESTION, UNEXPECTED_HALT, TRAFFIC_BLOCK, ARRIVAL_PENDING, ARRIVED`), time-aware dwell/halt classification (brief pauses ignored; excess stop dwell without evidence is not relabelled traffic; confirmed traffic and `TRAFFIC_BLOCK` only with trustworthy external `TrafficEvidence`; sustained slow movement outside approach is a congestion estimate only), destination arrival requiring sustained stationary evidence plus vehicle-exit or explicit user confirmation, extended `LiveSnapshot`/`LiveStopSnapshot` (route position, progress, distance to next stop, travelled/remaining distance, bearing, per-stop status and observed/inferred timing), stop log fields (segment delay estimate, segment unexpected halt, dwell, passage-inferred flag, timing source) with dedup and legacy constructor compatibility, Room migration 4→5 (`MIGRATION_4_5`, schema `5.json`) for the new totals/fields, timeline updates (new state labels, arrival-confirmation button, no false traffic banner or live stopwatch presentation), and rewritten `TrafficAndHaltAnalyzerTest` plus new `RouteMatcherTest` and `GpsFixFilterTest`. Host build/unit tests and device/mock-location verification pending developer run.
 - **Fix 5 evidence-based boarding, route verification and mid-route join**: Live tracking now starts in `PENDING_LOCATION_VERIFICATION` with no optimistic `MOVING` state, speed, timers, stop progress or ETA anchor; only fresh fixes with usable accuracy are considered. The first valid fix is classified against mapped stops and route geometry as origin, recognised intermediate stop, elsewhere along the route, outside the corridor, opposite direction or invalid; off-route/elsewhere/opposite-direction cancels the pending trip (excluded from completed history) and shows the exact off-route notice with retry available. At origin or a recognised intermediate stop the trip enters the existing waiting statuses, records stand/boarding stop and stand-reached time, and waits without running the traffic/halt analyzer or timers. Departure becomes `ACTIVE` only after sustained, forward, direction-consistent movement over the configurable minimum duration (default 20 s: speed ≥8 km/h, ≥50 m displacement, ≥60 m along-route progress) or manual fallback confirmation; walking around the stand never activates tracking. Origin departure sets `observedOriginDepartureMillis`; intermediate boarding sets `actualBoardingMillis` and `inferredOriginDepartureMillis` from the stop baseline offset, rebinds baseline/live predictions to the confirmed reference, and resolves the stop index from verified position while preserving unmapped stops in order. Unmapped stops (`hasCoordinates=false`) never participate in geo-matching; stop index no longer defaults to 0 before verification. Added pure-Java `BoardingVerifier` and unit tests for all four scenarios, stale/low-accuracy rejection, destination rejection, opposite direction, unmapped-stop exclusion, walking rejection, minimum duration and backward reset. Host build/unit tests and device/mock-location verification pending developer run.
 - **Fix 4 service-class ETA presentation and history validation**: Saved-route cards no longer show raw OSRM driving duration as a bus journey time; they show a service-class estimate (`~min (Class)`) only when exactly one attached bus class is known and ordered stop baseline offsets/distances are valid, otherwise distance with an honest not-selected or multiple-class state. Raw OSRM fields remain map-baseline inputs with clarified source comments; all six `ServiceClassProfile` factors/dwells and the `EtaPredictionEngine.predict()` formula are unchanged. Historical learning keeps completed-trip/synthetic filtering and now also excludes manual entries, manually edited stop logs, and observations outside the departure-to-completion window (negative pre-departure elapsed is rejected instead of clamped to 0). Added unit tests for service-class factor preservation (34.11 min raw driving -> ~55 min ORD running), per-stop baseline/dwell coherence, route estimate vs destination baseline, insufficient-history fallback, baseline preservation under live delay/history, and historical observation validation. Host build/unit tests and device verification pending developer run.
 - **Fix 3 manual-stop placement, ordered-stop controls and route editing**: Added explicit place-search selection for manual stops with corridor projection/off-route (>120 m) rejection, order-conflict checks against neighbors, and no midpoint/endpoint/0,0 coordinate fallback. Unresolved stops stay `hasCoordinates=false` with `0.0` placeholders and are never snapped or treated as real coordinates. Added complete ordered-stop controls (add at position, edit name/type/code/location, remove, drag handle plus move up/down) with sequence/distance/projection/baseline-offset recalculation using the existing model. Added saved-route edit entry from Home, loading existing route and ordered `route_stops` into the editor, and transactional persistence that preserves route IDs, other routes, buses, trips, stop logs and telemetry; shared/referenced stops are cloned rather than mutating global stops, and removed stops are never deleted. PASSING_STOP codes are normalized to null in domain constructors and save logic, legacy rows are normalized in Room migration 3→4, and SQLite triggers reject future PASSING_STOP codes; `stop_time_logs` gains nullable stop name/code/type snapshot columns for new logs. Host `assembleDebug` and all 66 unit tests pass, instrumentation test sources compile, and Room schema `4.json` is exported; full manual device verification of the new flows remains pending.

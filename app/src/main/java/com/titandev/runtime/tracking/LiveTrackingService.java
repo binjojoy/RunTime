@@ -52,17 +52,22 @@ import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 import com.titandev.runtime.domain.BoardingVerifier;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.GeoMath;
+import com.titandev.runtime.domain.GpsFixFilter;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.PolylineCodec;
+import com.titandev.runtime.domain.RouteMatcher;
 import com.titandev.runtime.domain.RouteSnapper;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopProgressStatus;
 import com.titandev.runtime.domain.TelemetrySampler;
+import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TrafficAndHaltAnalyzer;
+import com.titandev.runtime.domain.TrafficEvidence;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
@@ -90,6 +95,8 @@ public class LiveTrackingService extends Service {
     public static final String ACTION_STOP = "com.titandev.runtime.action.STOP_TRACKING";
     public static final String ACTION_CONFIRM_DEPARTURE =
             "com.titandev.runtime.action.CONFIRM_DEPARTURE";
+    public static final String ACTION_CONFIRM_ARRIVAL =
+            "com.titandev.runtime.action.CONFIRM_ARRIVAL";
 
     private static final String EXTRA_ROUTE_ID = "extra_route_id";
     private static final String EXTRA_SERVICE_CLASS = "extra_service_class";
@@ -168,6 +175,26 @@ public class LiveTrackingService extends Service {
     private List<LatLngPoint> routePolyline = Collections.emptyList();
     @Nullable
     private BoardingVerifier.RouteGeometry boardingGeometry;
+    @Nullable
+    private RouteMatcher routeMatcher;
+    @Nullable
+    private GpsFixFilter gpsFixFilter;
+    @NonNull
+    private TrackingQuality trackingQuality = TrackingQuality.OK;
+    private int consecutiveRejectedFixes = 0;
+    private double lastAcceptedBearingDegrees = Double.NaN;
+    private double currentDistanceAlongRouteKm = 0.0;
+    private double currentProgressFraction = 0.0;
+    private double distanceToNextStopMeters = Double.NaN;
+    private double lastAcceptedAlongRouteMeters = -1.0;
+    private boolean arrivalConfirmationPending = false;
+    private long[] actualReachLoggedMillis = new long[0];
+    private long[] actualLeaveLoggedMillis = new long[0];
+    private boolean[] passageInferred = new boolean[0];
+    private long lastLeaveUnexpectedSec = 0L;
+    private long lastLeaveStopMillis = 0L;
+    @Nullable
+    private Location lastAcceptedLocation;
     private final BoardingVerifier.DepartureEvidence departureEvidence =
             new BoardingVerifier.DepartureEvidence();
     private long departureConfirmMinMillis =
@@ -184,6 +211,10 @@ public class LiveTrackingService extends Service {
      * Raw map/OSRM driving arrival times at each stop (no service-class scaling or dwell).
      */
     private long[] baselineReachMillis = new long[0];
+    /**
+     * Raw map-baseline leave times at each stop (raw baseline arrival plus expected stop dwell).
+     */
+    private long[] baselineLeaveMillis = new long[0];
 
     /**
      * Initial service-class expected arrival times at each stop (scaled running + dwell).
@@ -274,6 +305,12 @@ public class LiveTrackingService extends Service {
         return intent;
     }
 
+    public static Intent buildConfirmArrivalIntent(@NonNull Context context) {
+        Intent intent = new Intent(context, LiveTrackingService.class);
+        intent.setAction(ACTION_CONFIRM_ARRIVAL);
+        return intent;
+    }
+
     // ---------------------------------------------------------------------
     // Lifecycle
     // ---------------------------------------------------------------------
@@ -341,6 +378,12 @@ public class LiveTrackingService extends Service {
                 stopSelf();
             } else {
                 handleManualConfirmDeparture();
+            }
+        } else if (ACTION_CONFIRM_ARRIVAL.equals(action)) {
+            if (!sessionInitialized) {
+                stopSelf();
+            } else {
+                handleManualConfirmArrival();
             }
         } else if (!sessionInitialized) {
             stopSelf();
@@ -423,6 +466,7 @@ public class LiveTrackingService extends Service {
         stopRadiusMeters = prefs.getStopRadiusMeters();
         stationaryWarningSec = prefs.getStationaryWarningSec();
         analyzer = new TrafficAndHaltAnalyzer(stopRadiusMeters, stationaryWarningSec);
+        gpsFixFilter = new GpsFixFilter();
         lastTickElapsedMillis = SystemClock.elapsedRealtime();
         lastProgressPersistElapsedMillis = lastTickElapsedMillis;
         sessionInitialized = true;
@@ -560,6 +604,7 @@ public class LiveTrackingService extends Service {
         List<BoardingVerifier.StopInput> stopInputs = new ArrayList<>(count);
         expectedDwellSec = new int[count];
         baselineReachMillis = new long[count];
+        baselineLeaveMillis = new long[count];
         predictedReachMillis = new long[count];
         predictedLeaveMillis = new long[count];
         ServiceClassProfile profile = ServiceClassProfile.of(serviceClass);
@@ -581,11 +626,15 @@ public class LiveTrackingService extends Service {
             long scaledRunningSec = profile.computeRunningDurationSec(routeStop.mapBaselineOffsetSec);
             baselineReachMillis[i] = requestedAtMillis
                     + Math.max(0L, routeStop.mapBaselineOffsetSec) * 1000L;
+            baselineLeaveMillis[i] = baselineReachMillis[i] + baselineDwell * 1000L;
             long reachMillis = requestedAtMillis + (scaledRunningSec + cumulativeDwellSec) * 1000L;
             predictedReachMillis[i] = reachMillis;
             predictedLeaveMillis[i] = reachMillis + baselineDwell * 1000L;
             cumulativeDwellSec += baselineDwell;
         }
+        actualReachLoggedMillis = new long[count];
+        actualLeaveLoggedMillis = new long[count];
+        passageInferred = new boolean[count];
 
         if (count > 0) {
             initialBaselineArrivalMillis = baselineReachMillis[count - 1];
@@ -599,6 +648,7 @@ public class LiveTrackingService extends Service {
         boardingGeometry = BoardingVerifier.RouteGeometry.of(routePolyline, stopInputs);
         stopNodes = boardingGeometry.mappedNodes;
         stopNodeRouteIndices = boardingGeometry.mappedRouteIndices;
+        routeMatcher = new RouteMatcher(routePolyline, stopNodes);
         // No verified boarding position exists yet; first accepted fix sets the stop index.
         currentStopIndex = -1;
         if (boardingGeometry.mappedNodes.isEmpty()) {
@@ -677,6 +727,9 @@ public class LiveTrackingService extends Service {
         int count = Math.min(baselineReachMillis.length, predictedReachMillis.length);
         for (int i = 0; i < count; i++) {
             baselineReachMillis[i] += shiftMillis;
+            if (i < baselineLeaveMillis.length) {
+                baselineLeaveMillis[i] += shiftMillis;
+            }
             predictedReachMillis[i] += shiftMillis;
             if (i < predictedLeaveMillis.length) {
                 predictedLeaveMillis[i] += shiftMillis;
@@ -738,6 +791,20 @@ public class LiveTrackingService extends Service {
             paused = pause;
             previousLocation = null;
             lastTickElapsedMillis = SystemClock.elapsedRealtime();
+            departureEvidence.reset();
+            if (gpsFixFilter != null) {
+                gpsFixFilter.reset();
+            }
+            if (routeMatcher != null) {
+                if (routeMatcher.isInitialized()) {
+                    // Re-anchor at the last accepted progress so the first fix after resume is
+                    // matched locally without integrating pre-pause motion across the pause gap.
+                    routeMatcher.anchorAt(
+                            routeMatcher.getLastAlongRouteMeters(), System.currentTimeMillis());
+                } else {
+                    routeMatcher.reset();
+                }
+            }
             if (paused) {
                 lastReportedSpeedKmh = 0.0;
                 if (journeyStatus != JourneyStatus.PAUSED) {
@@ -745,6 +812,9 @@ public class LiveTrackingService extends Service {
                     setJourneyStatus(JourneyStatus.PAUSED, true);
                 }
             } else {
+                lastReportedSpeedKmh = 0.0;
+                consecutiveRejectedFixes = 0;
+                trackingQuality = TrackingQuality.OK;
                 JourneyStatus target = statusBeforePause != null
                         && statusBeforePause != JourneyStatus.PAUSED
                         ? statusBeforePause : JourneyStatus.ACTIVE;
@@ -764,7 +834,7 @@ public class LiveTrackingService extends Service {
                 routeId = fallbackRoute.trim();
                 paused = false;
                 lastReportedSpeedKmh = 0.0;
-                publishFinalSnapshot(0L, 0L, 0L, 0.0, 0.0,
+                publishFinalSnapshot(0L, 0L, 0L, 0L, 0L, 0.0, 0.0,
                         TripState.WAITING, JourneyStatus.CANCELLED, null);
             }
             stopSelf();
@@ -823,14 +893,106 @@ public class LiveTrackingService extends Service {
         }
         if (boardingStopIndex >= 0 && boardingStopIndex < orderedStops.size()) {
             currentStopIndex = boardingStopIndex;
+            if (routeMatcher == null) {
+                routeMatcher = new RouteMatcher(routePolyline, stopNodes);
+            }
+            anchorRouteMatcherAtStop(boardingStopIndex, nowMillis);
         }
         lastOffRoute = false;
         departureEvidence.reset();
         rebindBaselineToReference(referenceMillis);
+        // Ensure the boarding/origin stop gets an observed log even when departure is confirmed
+        // after the bus has already moved beyond the stop geofence.
+        int boardingIndex = boardingStopIndex >= 0 ? boardingStopIndex : currentStopIndex;
+        if (insideStopIndex < 0 && boardingIndex >= 0 && boardingIndex < orderedStops.size()) {
+            reachStop(boardingIndex, nowMillis);
+        }
         setJourneyStatus(JourneyStatus.ACTIVE, true);
         persistRecoveryState(true);
         publishSnapshot(false);
         updateNotification(true);
+    }
+
+    /**
+     * Re-anchors the progressive matcher at the last accepted along-route progress after a
+     * signal-loss gap so the next accepted fix is matched locally instead of integrating
+     * movement across the missing interval.
+     */
+    private void reanchorRouteMatcherAfterGap(long nowMillis) {
+        if (routeMatcher == null) {
+            return;
+        }
+        if (routeMatcher.isInitialized()) {
+            routeMatcher.anchorAt(routeMatcher.getLastAlongRouteMeters(), nowMillis);
+        } else {
+            routeMatcher.reset();
+        }
+    }
+
+    private void anchorRouteMatcherAtStop(int stopIndex, long timestampMillis) {
+        if (routeMatcher == null || boardingGeometry == null) {
+            return;
+        }
+        double alongMeters = stopAlongRouteMeters(stopIndex);
+        if (Double.isNaN(alongMeters)) {
+            return;
+        }
+        if (routeMatcher.anchorAt(alongMeters, timestampMillis)) {
+            syncProgressFromMatcherAnchor();
+        }
+    }
+
+    private double stopAlongRouteMeters(int stopIndex) {
+        if (boardingGeometry == null || stopIndex < 0) {
+            return Double.NaN;
+        }
+        List<RouteSnapper.StopNode> nodes = boardingGeometry.mappedNodes;
+        List<Integer> indices = boardingGeometry.mappedRouteIndices;
+        int count = Math.min(nodes.size(), indices.size());
+        for (int i = 0; i < count; i++) {
+            if (indices.get(i) == stopIndex) {
+                return Math.max(0.0, nodes.get(i).distanceFromOriginKm * 1000.0);
+            }
+        }
+        return Double.NaN;
+    }
+
+    private void syncProgressFromMatcherAnchor() {
+        if (routeMatcher == null || !routeMatcher.isInitialized()) {
+            return;
+        }
+        double alongMeters = routeMatcher.getLastAlongRouteMeters();
+        lastAcceptedAlongRouteMeters = alongMeters;
+        currentDistanceAlongRouteKm = alongMeters / 1000.0;
+        double totalMeters = routeMatcher.getTotalLengthMeters();
+        if (totalMeters > 0.0) {
+            currentProgressFraction = Math.max(0.0, Math.min(1.0, alongMeters / totalMeters));
+            lastProgressFraction = currentProgressFraction;
+        }
+    }
+
+    /**
+     * Explicit user confirmation fallback for destination arrival when no vehicle-exit/activity
+     * transition is available. Completes a pending destination arrival.
+     */
+    private void handleManualConfirmArrival() {
+        if (!sessionInitialized || finalizing || destroyed || analyzer == null) {
+            return;
+        }
+        if (journeyStatus != JourneyStatus.ACTIVE
+                && journeyStatus != JourneyStatus.PAUSED) {
+            return;
+        }
+        TrafficAndHaltAnalyzer.AnalysisSnapshot analysis = analyzer.confirmArrivalByUser();
+        if (analysis.state == TripState.ARRIVED) {
+            arrivalConfirmationPending = false;
+            currentStopIndex = Math.max(0, orderedStops.size() - 1);
+            publishSnapshot(false);
+            finalizeSession(SessionEnd.COMPLETED, true);
+        } else {
+            publishSnapshot(false);
+            updateNotification(true);
+        }
     }
 
     private void finalizeSession(@NonNull SessionEnd end, boolean persistTrip) {
@@ -854,6 +1016,8 @@ public class LiveTrackingService extends Service {
         final long movingSec = analysis != null ? analysis.totalMovingSec : 0L;
         final long dwellSec = analysis != null ? analysis.totalStopDwellSec : 0L;
         final long trafficSec = analysis != null ? analysis.totalTrafficDelaySec : 0L;
+        final long unexpectedHaltSec = analysis != null ? analysis.getTotalUnexpectedHaltSec() : 0L;
+        final long slowCongestionSec = analysis != null ? analysis.getTotalSlowCongestionSec() : 0L;
 
         double avgSpeed = 0.0;
         if (movingSec > 0) {
@@ -936,6 +1100,8 @@ public class LiveTrackingService extends Service {
                     existing.totalMovingSec = movingSec;
                     existing.totalStopDwellSec = dwellSec;
                     existing.totalTrafficDelaySec = trafficSec;
+                    existing.totalUnexpectedHaltSec = unexpectedHaltSec;
+                    existing.totalSlowCongestionSec = slowCongestionSec;
                     existing.avgSpeedKmh = finalAvgSpeed;
                     existing.topSpeedKmh = finalTopSpeed;
                     existing.mapBaselineDurationSec = mapBaselineDurationSec;
@@ -959,6 +1125,7 @@ public class LiveTrackingService extends Service {
                         ? TripState.WAITING
                         : analysis.state));
         publishFinalSnapshot(movingSec, dwellSec, trafficSec,
+                unexpectedHaltSec, slowCongestionSec,
                 finalAvgSpeed, finalTopSpeed, finalTripState, finalStatus,
                 sessionNoticeMessage);
         sessionActive = false;
@@ -989,52 +1156,94 @@ public class LiveTrackingService extends Service {
             return;
         }
         if (lastTickElapsedMillis > 0L && nowElapsed - lastTickElapsedMillis > MAX_LOCATION_GAP_MS) {
-            // Resume after temporary GPS loss without inventing moving/dwell time across the gap.
+            // Long update gap / signal loss: re-anchor without inventing moving/dwell time.
+            trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
             previousLocation = null;
             lastTickElapsedMillis = nowElapsed;
+            consecutiveRejectedFixes = 0;
+            lastReportedSpeedKmh = 0.0;
             departureEvidence.reset();
+            gpsFixFilter.reset();
+            reanchorRouteMatcherAfterGap(System.currentTimeMillis());
             persistRecoveryState(true);
+            publishSnapshot(false);
             return;
         }
 
-        double speedKmh = computeSpeedKmh(location, nowElapsed);
         double accuracyMeters = location.hasAccuracy()
                 ? (double) location.getAccuracy() : Double.NaN;
         double bearingDegrees = location.hasBearing() && !Float.isNaN(location.getBearing())
                 ? (double) location.getBearing() : Double.NaN;
         long nowMillis = System.currentTimeMillis();
+        // Keep speed NaN when the raw fix carries no usable speed so the filter derives a
+        // speed from displacement when available.
+        boolean hasReportedSpeed = location.hasSpeed()
+                && !Float.isNaN(location.getSpeed());
+        double rawSpeedKmh = hasReportedSpeed
+                ? Math.max(0.0, location.getSpeed() * 3.6) : Double.NaN;
         BoardingVerifier.FixSample fix = new BoardingVerifier.FixSample(
                 location.getTime(),
                 location.getLatitude(),
                 location.getLongitude(),
                 accuracyMeters,
-                speedKmh,
+                rawSpeedKmh,
                 bearingDegrees);
 
-        if (BoardingVerifier.checkFreshnessAndAccuracy(fix, nowMillis)
-                != BoardingVerifier.FixQuality.OK) {
-            // Poor-accuracy or stale fixes never advance progress, stops, timers or departure evidence.
+        GpsFixFilter.FilterResult filterResult = gpsFixFilter.observe(fix, nowMillis);
+        if (filterResult.status == GpsFixFilter.Status.SIGNAL_GAP) {
+            // Signal-loss gap recovered: re-anchor without inventing movement across the gap.
+            trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+            previousLocation = null;
+            lastTickElapsedMillis = nowElapsed;
+            consecutiveRejectedFixes = 0;
+            lastReportedSpeedKmh = 0.0;
+            departureEvidence.reset();
+            reanchorRouteMatcherAfterGap(System.currentTimeMillis());
+            persistRecoveryState(true);
+            publishSnapshot(false);
+            return;
+        }
+        if (!filterResult.accepted) {
+            // Rejected fix: never advances progress, stops, timers or departure evidence.
+            consecutiveRejectedFixes++;
             previousLocation = null;
             lastTickElapsedMillis = nowElapsed;
             departureEvidence.reset();
+            if (consecutiveRejectedFixes >= 5) {
+                trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+            }
+            publishSnapshot(false);
             return;
         }
+        consecutiveRejectedFixes = 0;
+        double sanitizedSpeed = filterResult.derivedSpeedKmh;
+        // Normalize the fix with the sanitized/derived speed for verification and
+        // departure evidence, which require a speed value.
+        BoardingVerifier.FixSample normalizedFix = new BoardingVerifier.FixSample(
+                fix.timestampMillis,
+                fix.latitude,
+                fix.longitude,
+                fix.accuracyMeters,
+                sanitizedSpeed,
+                bearingDegrees);
 
         if (journeyStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION) {
             BoardingVerifier.VerificationResult result = BoardingVerifier.verifyInitialFix(
-                    fix, nowMillis, boardingGeometry, stopRadiusMeters);
+                    normalizedFix, nowMillis, boardingGeometry, stopRadiusMeters);
             if (result.outcome == BoardingVerifier.VerificationOutcome.INVALID_FIX) {
                 return;
             }
             if (result.outcome == BoardingVerifier.VerificationOutcome.OFF_ROUTE
                     || result.outcome == BoardingVerifier.VerificationOutcome.OPPOSITE_DIRECTION) {
                 lastOffRoute = result.outcome == BoardingVerifier.VerificationOutcome.OFF_ROUTE;
+                trackingQuality = lastOffRoute ? TrackingQuality.OFF_ROUTE : TrackingQuality.OK;
                 sessionNoticeMessage = getString(R.string.timeline_verification_off_route);
                 finalizeSession(SessionEnd.CANCELLED, true);
                 return;
             }
             if (result.outcome == BoardingVerifier.VerificationOutcome.ELSEWHERE_ALONG_ROUTE) {
                 lastOffRoute = false;
+                trackingQuality = TrackingQuality.OK;
                 sessionNoticeMessage = getString(R.string.timeline_verification_not_at_stop);
                 finalizeSession(SessionEnd.CANCELLED, true);
                 return;
@@ -1048,10 +1257,12 @@ public class LiveTrackingService extends Service {
                 boardingStandReachedMillis = nowMillis;
             }
             lastOffRoute = false;
+            trackingQuality = TrackingQuality.OK;
             departureEvidence.reset();
             previousLocation = location;
             lastTickElapsedMillis = nowElapsed;
-            lastReportedSpeedKmh = speedKmh;
+            lastReportedSpeedKmh = sanitizedSpeed;
+            lastAcceptedBearingDegrees = bearingDegrees;
             JourneyStatus waitingStatus =
                     result.outcome == BoardingVerifier.VerificationOutcome.AT_ORIGIN
                             ? JourneyStatus.WAITING_AT_ORIGIN
@@ -1069,6 +1280,7 @@ public class LiveTrackingService extends Service {
                     location.getLatitude(), location.getLongitude());
             if (snap.offRoute) {
                 lastOffRoute = true;
+                trackingQuality = TrackingQuality.OFF_ROUTE;
                 departureEvidence.reset();
                 previousLocation = null;
                 lastTickElapsedMillis = nowElapsed;
@@ -1077,8 +1289,9 @@ public class LiveTrackingService extends Service {
                 return;
             }
             lastOffRoute = false;
+            trackingQuality = TrackingQuality.OK;
             boolean confirmed = departureEvidence.observe(
-                    fix,
+                    normalizedFix,
                     snap,
                     boardingGeometry,
                     departureConfirmMinMillis,
@@ -1087,7 +1300,8 @@ public class LiveTrackingService extends Service {
                     BoardingVerifier.DEFAULT_MIN_DEPARTURE_PROGRESS_METERS);
             previousLocation = location;
             lastTickElapsedMillis = nowElapsed;
-            lastReportedSpeedKmh = speedKmh;
+            lastReportedSpeedKmh = sanitizedSpeed;
+            lastAcceptedBearingDegrees = bearingDegrees;
             if (confirmed) {
                 confirmDeparture(nowMillis);
             } else {
@@ -1101,10 +1315,19 @@ public class LiveTrackingService extends Service {
             return;
         }
 
-        RouteSnapper.SnapResult snap = boardingGeometry.snap(
-                location.getLatitude(), location.getLongitude());
-        if (snap.offRoute) {
-            // Off-route fixes do not feed progress, stop presence, traffic or ETA calculations.
+        // Progressive route matching around the previously accepted position.
+        if (routeMatcher == null) {
+            routeMatcher = new RouteMatcher(routePolyline, stopNodes);
+        }
+        RouteMatcher.MatchResult match = routeMatcher.match(
+                location.getLatitude(),
+                location.getLongitude(),
+                accuracyMeters,
+                sanitizedSpeed,
+                location.getTime());
+
+        if (match.status == RouteMatcher.MatchStatus.NO_GEOMETRY) {
+            trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
             lastOffRoute = true;
             previousLocation = null;
             lastTickElapsedMillis = nowElapsed;
@@ -1112,14 +1335,45 @@ public class LiveTrackingService extends Service {
             publishSnapshot(false);
             return;
         }
-        lastOffRoute = false;
 
-        long deltaSec = (nowElapsed - lastTickElapsedMillis) / 1000L;
-        if (deltaSec <= 0L) {
+        if (match.offRoute || match.status == RouteMatcher.MatchStatus.OFF_ROUTE) {
+            // Off-route fixes do not feed progress, stop presence, traffic or ETA calculations.
+            trackingQuality = TrackingQuality.OFF_ROUTE;
+            lastOffRoute = true;
+            previousLocation = null;
+            lastTickElapsedMillis = nowElapsed;
+            lastReportedSpeedKmh = 0.0;
+            publishSnapshot(false);
             return;
         }
-        lastTickElapsedMillis = nowElapsed;
+        if (!match.accepted) {
+            // REJECTED_BACKWARD or RECOVERY_PENDING: hold current position, do not integrate.
+            // RECOVERY_PENDING is a quality state (route recovery confirmation pending), not
+            // an off-route rejection, so it maps to TrackingQuality.RECOVERY_PENDING.
+            trackingQuality = match.status == RouteMatcher.MatchStatus.RECOVERY_PENDING
+                    ? TrackingQuality.RECOVERY_PENDING : TrackingQuality.OK;
+            lastOffRoute = false;
+            previousLocation = null;
+            lastTickElapsedMillis = nowElapsed;
+            lastReportedSpeedKmh = 0.0;
+            publishSnapshot(false);
+            return;
+        }
 
+        lastOffRoute = false;
+        trackingQuality = TrackingQuality.OK;
+
+        RouteSnapper.SnapResult snap = match.snap;
+        currentDistanceAlongRouteKm = snap.distanceAlongRouteKm;
+        currentProgressFraction = snap.progressFraction;
+        lastAcceptedAlongRouteMeters = routeMatcher.getLastAlongRouteMeters();
+        lastProgressFraction = snap.progressFraction;
+        if (!Double.isNaN(bearingDegrees)) {
+            lastAcceptedBearingDegrees = bearingDegrees;
+        }
+        distanceToNextStopMeters = computeDistanceToNextStopMeters(location);
+
+        // Integrate odometer distance only across accepted consecutive fixes.
         if (previousLocation != null) {
             double segDist = GeoMath.haversineMeters(
                     previousLocation.getLatitude(), previousLocation.getLongitude(),
@@ -1129,9 +1383,15 @@ public class LiveTrackingService extends Service {
             }
         }
         previousLocation = location;
-        lastReportedSpeedKmh = speedKmh;
-        topSpeedKmh = Math.max(topSpeedKmh, speedKmh);
-        lastProgressFraction = snap.progressFraction;
+        lastReportedSpeedKmh = sanitizedSpeed;
+        topSpeedKmh = Math.max(topSpeedKmh, sanitizedSpeed);
+
+        long deltaSec = (nowElapsed - lastTickElapsedMillis) / 1000L;
+        if (deltaSec <= 0L) {
+            publishSnapshot(false);
+            return;
+        }
+        lastTickElapsedMillis = nowElapsed;
 
         int nearestNodeIndex = snap.nearestStopIndex;
         int nearestIndex = -1;
@@ -1146,14 +1406,27 @@ public class LiveTrackingService extends Service {
                 && orderedStops.size() > 1
                 && nearestIndex == orderedStops.size() - 1;
 
-        TrafficAndHaltAnalyzer.AnalysisSnapshot analysis = analyzer.onTick(
-                deltaSec, speedKmh, distToNearest, expectedDwell, isDestination, false);
+        boolean insideStop = validNearest && distToNearest <= stopRadiusMeters;
+        boolean approachingStop = distToNearest <= Math.max(stopRadiusMeters * 2.5, 150.0);
+
+        TrafficAndHaltAnalyzer.TickContext context = new TrafficAndHaltAnalyzer.TickContext(
+                deltaSec,
+                sanitizedSpeed,
+                distToNearest,
+                expectedDwell,
+                isDestination,
+                insideStop,
+                approachingStop,
+                false, // vehicleExitConfirmed wired only when ActivityRecognition (Fix 8) is implemented
+                TrafficEvidence.NONE);
+        TrafficAndHaltAnalyzer.AnalysisSnapshot analysis = analyzer.tick(context);
 
         updateStopPresence(validNearest, nearestIndex, distToNearest, nowMillis);
 
         if (insideStopIndex >= 0) {
-            if (analysis.activeHaltReason == HaltReason.TRAFFIC_BLOCK) {
-                lastObservedHaltAtStop = HaltReason.TRAFFIC_BLOCK;
+            if (analysis.activeHaltReason == HaltReason.TRAFFIC_BLOCK
+                    || analysis.activeHaltReason == HaltReason.UNEXPECTED_HALT) {
+                lastObservedHaltAtStop = analysis.activeHaltReason;
             } else if (analysis.activeHaltReason == HaltReason.BOARDING_DWELL
                     && lastObservedHaltAtStop == HaltReason.NONE) {
                 lastObservedHaltAtStop = HaltReason.BOARDING_DWELL;
@@ -1161,34 +1434,53 @@ public class LiveTrackingService extends Service {
         }
 
         if (analysis.state == TripState.ARRIVED) {
+            arrivalConfirmationPending = false;
             currentStopIndex = Math.max(0, orderedStops.size() - 1);
             updateLivePrediction(analysis);
-            sampleTelemetry(nowMillis, snap, speedKmh, location,
+            sampleTelemetry(nowMillis, snap, sanitizedSpeed, location,
                     nearestIndex, validNearest, true);
             finalizeSession(SessionEnd.COMPLETED, true);
             return;
         }
+        if (analysis.state == TripState.ARRIVAL_PENDING) {
+            arrivalConfirmationPending = true;
+            sessionNoticeMessage = getString(R.string.timeline_notice_confirm_arrival);
+        } else {
+            arrivalConfirmationPending = false;
+            if (sessionNoticeMessage != null
+                    && sessionNoticeMessage.equals(getString(R.string.timeline_notice_confirm_arrival))) {
+                sessionNoticeMessage = null;
+            }
+        }
 
         updateLivePrediction(analysis);
-        sampleTelemetry(nowMillis, snap, speedKmh, location,
+        sampleTelemetry(nowMillis, snap, sanitizedSpeed, location,
                 nearestIndex, validNearest, false);
         maybePersistProgress(nowElapsed, false);
         publishSnapshot(false);
         maybeUpdateNotification();
     }
 
-    private double computeSpeedKmh(@NonNull Location location, long nowElapsed) {
-        if (location.hasSpeed() && !Float.isNaN(location.getSpeed())) {
-            return Math.max(0.0, location.getSpeed() * 3.6);
+    /**
+     * Distance from the current accepted position to the next upcoming mapped stop, or NaN when
+     * no upcoming stop with coordinates exists. Only mapped stops participate.
+     */
+    private double computeDistanceToNextStopMeters(@NonNull Location location) {
+        int start = currentStopIndex >= 0 ? currentStopIndex + 1 : 0;
+        double best = Double.NaN;
+        for (int i = start; i < orderedStops.size(); i++) {
+            StopEntity stop = orderedStops.get(i);
+            if (!stop.hasCoordinates) {
+                continue;
+            }
+            double d = GeoMath.haversineMeters(
+                    location.getLatitude(), location.getLongitude(),
+                    stop.latitude, stop.longitude);
+            if (Double.isNaN(best) || d < best) {
+                best = d;
+            }
         }
-        if (previousLocation != null) {
-            double dist = GeoMath.haversineMeters(
-                    previousLocation.getLatitude(), previousLocation.getLongitude(),
-                    location.getLatitude(), location.getLongitude());
-            double dtSec = Math.max(1.0, (nowElapsed - lastTickElapsedMillis) / 1000.0);
-            return Math.max(0.0, (dist / dtSec) * 3.6);
-        }
-        return 0.0;
+        return best;
     }
 
     private void setJourneyStatus(@NonNull JourneyStatus status, boolean persist) {
@@ -1245,7 +1537,10 @@ public class LiveTrackingService extends Service {
 
     private void updateLivePrediction(@NonNull TrafficAndHaltAnalyzer.AnalysisSnapshot analysis) {
         long delaySec = computeAccumulatedDelaySec(
-                analysis.totalMovingSec, analysis.totalStopDwellSec, analysis.totalTrafficDelaySec);
+                analysis.totalMovingSec,
+                analysis.totalStopDwellSec,
+                analysis.totalTrafficDelaySec,
+                analysis.totalUnexpectedHaltSec);
         if (initialExpectedArrivalMillis > 0L) {
             livePredictedArrivalMillis = initialExpectedArrivalMillis + delaySec * 1000L;
             predictionSource = EtaEstimateSource.LIVE_GPS_ADJUSTED;
@@ -1304,6 +1599,8 @@ public class LiveTrackingService extends Service {
         final long movingSec = analyzer != null ? analyzer.getTotalMovingSec() : 0L;
         final long dwellSec = analyzer != null ? analyzer.getTotalStopDwellSec() : 0L;
         final long trafficSec = analyzer != null ? analyzer.getTotalTrafficDelaySec() : 0L;
+        final long unexpectedHaltSec = analyzer != null ? analyzer.getTotalUnexpectedHaltSec() : 0L;
+        final long slowCongestionSec = analyzer != null ? analyzer.getTotalSlowCongestionSec() : 0L;
         final long livePredictedSnapshot = livePredictedArrivalMillis;
         final EtaEstimateSource sourceSnapshot = predictionSource;
         final double confidenceSnapshot = predictionConfidence;
@@ -1321,6 +1618,8 @@ public class LiveTrackingService extends Service {
             existing.totalMovingSec = movingSec;
             existing.totalStopDwellSec = dwellSec;
             existing.totalTrafficDelaySec = trafficSec;
+            existing.totalUnexpectedHaltSec = unexpectedHaltSec;
+            existing.totalSlowCongestionSec = slowCongestionSec;
             existing.livePredictedArrivalMillis = livePredictedSnapshot > 0L
                     ? livePredictedSnapshot : null;
             existing.predictionSource = sourceSnapshot;
@@ -1356,13 +1655,25 @@ public class LiveTrackingService extends Service {
         state.movingSec = analysis != null ? analysis.totalMovingSec : 0L;
         state.dwellSec = analysis != null ? analysis.totalStopDwellSec : 0L;
         state.trafficSec = analysis != null ? analysis.totalTrafficDelaySec : 0L;
+        state.unexpectedHaltSec = analysis != null ? analysis.getTotalUnexpectedHaltSec() : 0L;
+        state.slowCongestionSec = analysis != null ? analysis.getTotalSlowCongestionSec() : 0L;
+        state.accumulatedDelaySec = computeAccumulatedDelaySec(
+                state.movingSec,
+                state.dwellSec,
+                state.trafficSec,
+                state.unexpectedHaltSec);
         state.currentStopIndex = currentStopIndex;
         state.speedKmh = paused ? 0.0 : lastReportedSpeedKmh;
         state.topSpeedKmh = topSpeedKmh;
         state.distanceKm = totalDistanceMeters / 1000.0;
-        state.accumulatedDelaySec = computeAccumulatedDelaySec(
-                state.movingSec, state.dwellSec, state.trafficSec);
+        state.distanceAlongRouteKm = currentDistanceAlongRouteKm;
+        state.progressFraction = currentProgressFraction;
+        state.distanceTravelledMeters = totalDistanceMeters;
+        state.distanceToNextStopMeters = distanceToNextStopMeters;
+        state.bearingDegrees = lastAcceptedBearingDegrees;
         state.paused = paused;
+        state.arrivalConfirmationPending = arrivalConfirmationPending;
+        state.trackingQuality = trackingQuality != null ? trackingQuality.name() : null;
         state.tripState = displayTripState(analysis).name();
         if (previousLocation != null) {
             state.hasLastLocation = true;
@@ -1411,17 +1722,40 @@ public class LiveTrackingService extends Service {
         if (stopIndex < 0 || stopIndex >= orderedStops.size()) {
             return;
         }
+        if (stopIndex < actualReachLoggedMillis.length
+                && actualReachLoggedMillis[stopIndex] > 0L) {
+            // Dedup: this stop was already logged (observed or inferred).
+            insideStopIndex = stopIndex;
+            lastReachedStopIndex = Math.max(lastReachedStopIndex, stopIndex);
+            currentStopIndex = stopIndex;
+            lastObservedHaltAtStop = HaltReason.NONE;
+            return;
+        }
+        // A GPS jump can skip intermediate stops; their passages are inferred from
+        // surrounding accepted progress and are never treated as observed evidence.
+        int firstUnlogged = Math.max(lastReachedStopIndex + 1,
+                boardingStopIndex >= 0 ? boardingStopIndex + 1 : 0);
+        if (firstUnlogged < stopIndex) {
+            inferSkippedStops(firstUnlogged, stopIndex, nowMillis);
+        }
         insideStopIndex = stopIndex;
         lastReachedStopIndex = Math.max(lastReachedStopIndex, stopIndex);
         currentStopIndex = stopIndex;
         lastObservedHaltAtStop = HaltReason.NONE;
+        if (stopIndex < actualReachLoggedMillis.length) {
+            actualReachLoggedMillis[stopIndex] = nowMillis;
+            passageInferred[stopIndex] = false;
+        }
 
         StopEntity stop = orderedStops.get(stopIndex);
         String cellId = readCellIdSafely();
         long movingNow = analyzer != null ? analyzer.getTotalMovingSec() : lastLeaveMovingSec;
         long trafficNow = analyzer != null ? analyzer.getTotalTrafficDelaySec() : lastLeaveTrafficSec;
+        long unexpectedNow = analyzer != null ? analyzer.getTotalUnexpectedHaltSec()
+                : lastLeaveUnexpectedSec;
         long segmentMovingSec = Math.max(0L, movingNow - lastLeaveMovingSec);
         long segmentTrafficSec = Math.max(0L, trafficNow - lastLeaveTrafficSec);
+        long segmentUnexpectedSec = Math.max(0L, unexpectedNow - lastLeaveUnexpectedSec);
         long predictedReach = stopIndex < predictedReachMillis.length
                 ? predictedReachMillis[stopIndex] : nowMillis;
         long predictedLeave = stopIndex < predictedLeaveMillis.length
@@ -1430,21 +1764,35 @@ public class LiveTrackingService extends Service {
         Long initialBaselineReach = (stopIndex < baselineReachMillis.length
                 && baselineReachMillis[stopIndex] > 0L)
                 ? baselineReachMillis[stopIndex] : null;
+        long segmentDelayEstimateSec = Math.max(0L, (nowMillis - predictedReach) / 1000L);
+        long currentDelaySec = Math.max(0L, computeAccumulatedDelaySec(
+                movingNow,
+                analyzer != null ? analyzer.getTotalStopDwellSec() : 0L,
+                trafficNow,
+                unexpectedNow));
+        Long livePredictedReach = predictedReach + currentDelaySec * 1000L;
+        Long livePredictedLeave = predictedLeave + currentDelaySec * 1000L;
+
         StopTimeLogEntity entity = new StopTimeLogEntity(
                 tripId,
                 stop.stopId,
                 predictedReach,
                 predictedLeave,
                 initialBaselineReach,
-                null,
-                null,
+                livePredictedReach,
+                livePredictedLeave,
                 nowMillis,
                 0L,
                 segmentMovingSec,
                 segmentTrafficSec,
+                segmentDelayEstimateSec,
+                segmentUnexpectedSec,
+                0L,
                 HaltReason.NONE,
                 cellId,
                 false,
+                false,
+                "OBSERVED",
                 stop.stopName,
                 StopCodeRules.normalizeCode(stop.stopCode, stop.stopType),
                 stop.stopType != null ? stop.stopType.name() : null
@@ -1462,6 +1810,135 @@ public class LiveTrackingService extends Service {
         });
     }
 
+    /**
+     * Creates logs for stops whose passages were skipped by a GPS jump, and records the
+     * stops as inferred so historical learning never treats them as observed evidence.
+     */
+    private void inferSkippedStops(int fromIndex, int toIndexExclusive, long nowMillis) {
+        if (toIndexExclusive <= fromIndex || fromIndex < 0
+                || toIndexExclusive > orderedStops.size()) {
+            return;
+        }
+        int lastIndex = toIndexExclusive - 1;
+        long startTime = inferenceStartTimeMillis(nowMillis);
+        for (int i = fromIndex; i <= lastIndex; i++) {
+            // Dedup: stops that already have logged evidence are never overwritten.
+            if (i < actualReachLoggedMillis.length
+                    && actualReachLoggedMillis[i] > 0L) {
+                continue;
+            }
+            double fraction = skippedPassageFraction(i, fromIndex, toIndexExclusive);
+            long reachMillis = clampTime(
+                    interpolateTime(startTime, nowMillis, fraction), startTime, nowMillis);
+            long expectedDwell = i < expectedDwellSec.length ? expectedDwellSec[i] : 0L;
+            long leaveMillis = Math.min(nowMillis, reachMillis + expectedDwell * 1000L);
+            if (leaveMillis < reachMillis) {
+                leaveMillis = reachMillis;
+            }
+            createInferredStopLog(i, reachMillis, leaveMillis);
+        }
+    }
+
+    private long interpolateTime(long startTime, long endTime, double fraction) {
+        return (long) Math.round(
+                startTime + (endTime - startTime) * Math.max(0.0, Math.min(1.0, fraction)));
+    }
+
+    private long clampTime(long value, long min, long max) {
+        if (value < min) {
+            return min;
+        }
+        if (value > max) {
+            return max;
+        }
+        return value;
+    }
+
+    private double skippedPassageFraction(int stopIndex, int fromIndex, int toIndexExclusive) {
+        long anchorOffset = routeOffsetSec(fromIndex - 1);
+        long lastOffset = routeOffsetSec(toIndexExclusive - 1);
+        long span = lastOffset - anchorOffset;
+        if (span <= 0L) {
+            return (double) (stopIndex - fromIndex)
+                    / Math.max(1L, (long) (toIndexExclusive - fromIndex - 1));
+        }
+        double offset = routeOffsetSec(stopIndex) - anchorOffset;
+        return Math.max(0.0, Math.min(1.0, offset / (double) span));
+    }
+
+    private long routeOffsetSec(int index) {
+        if (index < 0 || index >= orderedRouteStops.size()) {
+            return 0L;
+        }
+        RouteStopEntity routeStop = orderedRouteStops.get(index);
+        return routeStop != null ? routeStop.mapBaselineOffsetSec : 0L;
+    }
+
+    private long inferenceStartTimeMillis(long fallbackMillis) {
+        if (lastLeaveStopMillis > 0L) {
+            return lastLeaveStopMillis;
+        }
+        if (actualBoardingMillis != null) {
+            return actualBoardingMillis;
+        }
+        if (observedOriginDepartureMillis != null) {
+            return observedOriginDepartureMillis;
+        }
+        if (inferredOriginDepartureMillis != null) {
+            return inferredOriginDepartureMillis;
+        }
+        if (baselineReferenceMillis > 0L) {
+            return baselineReferenceMillis;
+        }
+        return fallbackMillis - 1_000L;
+    }
+
+    private void createInferredStopLog(int stopIndex, long reachMillis, long leaveMillis) {
+        if (stopIndex < 0 || stopIndex >= orderedStops.size()) {
+            return;
+        }
+        if (stopIndex < actualReachLoggedMillis.length) {
+            actualReachLoggedMillis[stopIndex] = reachMillis;
+            passageInferred[stopIndex] = true;
+        }
+        StopEntity stop = orderedStops.get(stopIndex);
+        String cellId = readCellIdSafely();
+        long predictedReach = stopIndex < predictedReachMillis.length
+                ? predictedReachMillis[stopIndex] : reachMillis;
+        long predictedLeave = stopIndex < predictedLeaveMillis.length
+                ? predictedLeaveMillis[stopIndex] : leaveMillis;
+        Long initialBaselineReach = (stopIndex < baselineReachMillis.length
+                && baselineReachMillis[stopIndex] > 0L)
+                ? baselineReachMillis[stopIndex] : null;
+        long segmentDelayEstimateSec = Math.max(0L, (reachMillis - predictedReach) / 1000L);
+        long dwellSec = Math.max(0L, (leaveMillis - reachMillis) / 1000L);
+        StopTimeLogEntity entity = new StopTimeLogEntity(
+                tripId,
+                stop.stopId,
+                predictedReach,
+                predictedLeave,
+                initialBaselineReach,
+                null,
+                null,
+                reachMillis,
+                leaveMillis,
+                0L,
+                0L,
+                segmentDelayEstimateSec,
+                0L,
+                dwellSec,
+                HaltReason.NONE,
+                cellId,
+                false,
+                true,
+                "INFERRED_PASSAGE",
+                stop.stopName,
+                StopCodeRules.normalizeCode(stop.stopCode, stop.stopType),
+                stop.stopType != null ? stop.stopType.name() : null
+        );
+        executors.diskIO().execute(() -> db.stopTimeLogDao().insert(entity));
+    }
+
     private void leaveStop(int stopIndex, long nowMillis) {
         StopLogHandle handle = activeStopLog;
         activeStopLog = null;
@@ -1470,17 +1947,28 @@ public class LiveTrackingService extends Service {
 
         long leaveMovingSec = analyzer != null ? analyzer.getTotalMovingSec() : lastLeaveMovingSec;
         long leaveTrafficSec = analyzer != null ? analyzer.getTotalTrafficDelaySec() : lastLeaveTrafficSec;
+        long leaveUnexpectedSec = analyzer != null ? analyzer.getTotalUnexpectedHaltSec() : lastLeaveUnexpectedSec;
 
         if (handle == null || handle.stopIndex != stopIndex) {
             lastLeaveMovingSec = leaveMovingSec;
             lastLeaveTrafficSec = leaveTrafficSec;
+            lastLeaveUnexpectedSec = leaveUnexpectedSec;
             return;
         }
 
         String leaveCellId = readCellIdSafely();
         final StopTimeLogEntity updateEntity = copyLogEntity(handle.entity);
         updateEntity.actualLeaveMillis = nowMillis;
+        if (stopIndex < actualLeaveLoggedMillis.length) {
+            actualLeaveLoggedMillis[stopIndex] = nowMillis;
+        }
         updateEntity.haltReason = reason;
+        long reach = updateEntity.actualReachMillis;
+        if (nowMillis > reach && reach > 0L) {
+            updateEntity.dwellSec = (nowMillis - reach) / 1000L;
+        }
+        updateEntity.segmentUnexpectedHaltSec = Math.max(0L, leaveUnexpectedSec - lastLeaveUnexpectedSec);
+        updateEntity.segmentTrafficDelaySec = Math.max(0L, leaveTrafficSec - lastLeaveTrafficSec);
         if (leaveCellId != null && !leaveCellId.isEmpty()) {
             updateEntity.observedCellId = leaveCellId;
         }
@@ -1498,6 +1986,8 @@ public class LiveTrackingService extends Service {
 
         lastLeaveMovingSec = leaveMovingSec;
         lastLeaveTrafficSec = leaveTrafficSec;
+        lastLeaveUnexpectedSec = leaveUnexpectedSec;
+        lastLeaveStopMillis = nowMillis;
     }
 
     private static StopTimeLogEntity copyLogEntity(@NonNull StopTimeLogEntity source) {
@@ -1513,9 +2003,14 @@ public class LiveTrackingService extends Service {
                 source.actualLeaveMillis,
                 source.segmentMovingSec,
                 source.segmentTrafficDelaySec,
+                source.segmentDelayEstimateSec,
+                source.segmentUnexpectedHaltSec,
+                source.dwellSec,
                 source.haltReason,
                 source.observedCellId,
                 source.isManuallyEdited,
+                source.isPassageInferred,
+                source.timingSource,
                 source.stopNameSnapshot,
                 source.stopCodeSnapshot,
                 source.stopTypeSnapshot
@@ -1653,7 +2148,11 @@ public class LiveTrackingService extends Service {
                 || journeyStatus == JourneyStatus.PAUSED);
         boolean snapshotPaused = tracking && paused;
         double speedKmh = snapshotPaused || !tracking ? 0.0 : lastReportedSpeedKmh;
-        long delaySec = computeAccumulatedDelaySec(movingSec, dwellSec, trafficSec);
+
+        long unexpectedHaltSec = analysis != null ? analysis.getTotalUnexpectedHaltSec() : 0L;
+        long slowCongestionSec = analysis != null ? analysis.getTotalSlowCongestionSec() : 0L;
+        long delaySec = computeAccumulatedDelaySec(movingSec, dwellSec, trafficSec,
+                unexpectedHaltSec);
 
         TrackingSessionStore.LiveSnapshot snapshot = new TrackingSessionStore.LiveSnapshot(
                 routeId,
@@ -1677,7 +2176,20 @@ public class LiveTrackingService extends Service {
                 finalized,
                 System.currentTimeMillis(),
                 sessionNoticeMessage != null ? sessionNoticeMessage : "",
-                originDepartureAnchorMillis()
+                originDepartureAnchorMillis(),
+                currentDistanceAlongRouteKm,
+                currentProgressFraction,
+                totalDistanceMeters,
+                Math.max(0.0, getRemainingDistanceMeters()),
+                distanceToNextStopMeters,
+                lastAcceptedBearingDegrees,
+                currentStopId(),
+                nextStopId(),
+                trackingQuality,
+                arrivalConfirmationPending,
+                unexpectedHaltSec,
+                slowCongestionSec,
+                buildLiveStopSnapshots()
         );
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
@@ -1687,12 +2199,15 @@ public class LiveTrackingService extends Service {
             long movingSec,
             long dwellSec,
             long trafficSec,
+            long unexpectedHaltSec,
+            long slowCongestionSec,
             double avgSpeedKmh,
             double topSpeed,
             @NonNull TripState tripState,
             @NonNull JourneyStatus status,
             @Nullable String noticeMessage) {
-        long delaySec = computeAccumulatedDelaySec(movingSec, dwellSec, trafficSec);
+        long delaySec = computeAccumulatedDelaySec(movingSec, dwellSec, trafficSec,
+                unexpectedHaltSec);
         TrackingSessionStore.LiveSnapshot snapshot = new TrackingSessionStore.LiveSnapshot(
                 routeId,
                 false,
@@ -1715,7 +2230,20 @@ public class LiveTrackingService extends Service {
                 true,
                 System.currentTimeMillis(),
                 noticeMessage != null ? noticeMessage : "",
-                originDepartureAnchorMillis()
+                originDepartureAnchorMillis(),
+                currentDistanceAlongRouteKm,
+                currentProgressFraction,
+                totalDistanceMeters,
+                Math.max(0.0, getRemainingDistanceMeters()),
+                distanceToNextStopMeters,
+                lastAcceptedBearingDegrees,
+                currentStopId(),
+                nextStopId(),
+                trackingQuality,
+                arrivalConfirmationPending,
+                unexpectedHaltSec,
+                slowCongestionSec,
+                buildLiveStopSnapshots()
         );
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
@@ -1731,16 +2259,100 @@ public class LiveTrackingService extends Service {
         return 0L;
     }
 
-    private long computeAccumulatedDelaySec(long movingSec, long dwellSec, long trafficSec) {
+    private long computeAccumulatedDelaySec(
+            long movingSec, long dwellSec, long trafficSec, long unexpectedHaltSec) {
         if (mapBaselineDurationSec <= 0L) {
-            return Math.max(0L, dwellSec + trafficSec);
+            return Math.max(0L, dwellSec + trafficSec + unexpectedHaltSec);
         }
-        long activeElapsedSec = movingSec + dwellSec + trafficSec;
+        long activeElapsedSec = movingSec + dwellSec + trafficSec + unexpectedHaltSec;
         double scaledBaselineSec = ServiceClassProfile.of(serviceClass)
                 .computeRunningDurationSec(mapBaselineDurationSec);
         double expectedElapsedSec = scaledBaselineSec
                 * Math.max(0.0, Math.min(1.0, lastProgressFraction));
         return Math.max(0L, Math.round(activeElapsedSec - expectedElapsedSec));
+    }
+
+    private double getRemainingDistanceMeters() {
+        if (routeMatcher != null) {
+            double total = routeMatcher.getTotalLengthMeters();
+            double along = lastAcceptedAlongRouteMeters >= 0.0 ? lastAcceptedAlongRouteMeters : 0.0;
+            return Math.max(0.0, total - along);
+        }
+        return 0.0;
+    }
+
+    @Nullable
+    private String currentStopId() {
+        if (currentStopIndex >= 0 && currentStopIndex < orderedStops.size()) {
+            return orderedStops.get(currentStopIndex).stopId;
+        }
+        return null;
+    }
+
+    @Nullable
+    private String nextStopId() {
+        int next = currentStopIndex + 1;
+        if (next >= 0 && next < orderedStops.size()) {
+            return orderedStops.get(next).stopId;
+        }
+        return null;
+    }
+
+    @NonNull
+    private List<TrackingSessionStore.LiveStopSnapshot> buildLiveStopSnapshots() {
+        int count = orderedStops.size();
+        long liveDelayMs = currentAccumulatedDelayMs();
+        List<TrackingSessionStore.LiveStopSnapshot> snapshots = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            StopEntity stop = orderedStops.get(i);
+            StopProgressStatus status;
+            if (i < currentStopIndex) {
+                status = StopProgressStatus.PASSED;
+            } else if (i == currentStopIndex) {
+                status = StopProgressStatus.CURRENT;
+            } else {
+                status = StopProgressStatus.UPCOMING;
+            }
+            // Baseline semantics: the raw map-baseline reach/leave, not the
+            // service-class expected (predicted) times.
+            long baselineReach = i < baselineReachMillis.length ? baselineReachMillis[i] : 0L;
+            long baselineLeave = i < baselineLeaveMillis.length ? baselineLeaveMillis[i] : 0L;
+            long liveReach = 0L;
+            long liveLeave = 0L;
+            boolean hasObservedReach = false;
+            boolean hasObservedLeave = false;
+            if (i < actualReachLoggedMillis.length && actualReachLoggedMillis[i] > 0L) {
+                liveReach = actualReachLoggedMillis[i];
+                hasObservedReach = !(i < passageInferred.length && passageInferred[i]);
+            }
+            if (liveReach <= 0L && i < predictedReachMillis.length) {
+                liveReach = predictedReachMillis[i] + liveDelayMs;
+            }
+            if (i < actualLeaveLoggedMillis.length && actualLeaveLoggedMillis[i] > 0L) {
+                liveLeave = actualLeaveLoggedMillis[i];
+                hasObservedLeave = !(i < passageInferred.length && passageInferred[i]);
+            }
+            if (liveLeave <= 0L && i < predictedLeaveMillis.length) {
+                liveLeave = predictedLeaveMillis[i] + liveDelayMs;
+            }
+            boolean inferred = i < passageInferred.length && passageInferred[i];
+            snapshots.add(new TrackingSessionStore.LiveStopSnapshot(
+                    i, stop.stopId, status, baselineReach, baselineLeave,
+                    liveReach, liveLeave, hasObservedReach, hasObservedLeave, inferred));
+        }
+        return snapshots;
+    }
+
+    private long currentAccumulatedDelayMs() {
+        if (analyzer == null) {
+            return 0L;
+        }
+        long delaySec = Math.max(0L, computeAccumulatedDelaySec(
+                analyzer.getTotalMovingSec(),
+                analyzer.getTotalStopDwellSec(),
+                analyzer.getTotalTrafficDelaySec(),
+                analyzer.getTotalUnexpectedHaltSec()));
+        return delaySec * 1000L;
     }
 
     private void resetSessionState() {
@@ -1785,11 +2397,27 @@ public class LiveTrackingService extends Service {
         orderedRouteStops = new ArrayList<>();
         expectedDwellSec = new int[0];
         baselineReachMillis = new long[0];
+        baselineLeaveMillis = new long[0];
         predictedReachMillis = new long[0];
         predictedLeaveMillis = new long[0];
         telemetrySampler.reset();
         lastProgressPersistElapsedMillis = 0L;
         analyzer = null;
+        routeMatcher = null;
+        gpsFixFilter = null;
+        trackingQuality = TrackingQuality.OK;
+        consecutiveRejectedFixes = 0;
+        lastAcceptedBearingDegrees = Double.NaN;
+        currentDistanceAlongRouteKm = 0.0;
+        currentProgressFraction = 0.0;
+        distanceToNextStopMeters = Double.NaN;
+        lastAcceptedAlongRouteMeters = -1.0;
+        arrivalConfirmationPending = false;
+        actualReachLoggedMillis = new long[0];
+        actualLeaveLoggedMillis = new long[0];
+        passageInferred = new boolean[0];
+        lastLeaveUnexpectedSec = 0L;
+        lastLeaveStopMillis = 0L;
         previousLocation = null;
         lastReportedSpeedKmh = 0.0;
         topSpeedKmh = 0.0;
@@ -1942,12 +2570,18 @@ public class LiveTrackingService extends Service {
         switch (state) {
             case WAITING:
                 return getString(R.string.notification_tracking_state_waiting_departure);
+            case APPROACHING_STOP:
+                return getString(R.string.notification_tracking_state_approaching_stop);
             case BOARDING_DWELL:
                 return getString(R.string.notification_tracking_state_boarding);
-            case TRAFFIC_BLOCK:
-                return getString(R.string.notification_tracking_state_traffic);
             case CREEPING_CONGESTION:
                 return getString(R.string.notification_tracking_state_creeping);
+            case UNEXPECTED_HALT:
+                return getString(R.string.notification_tracking_state_unexpected_halt);
+            case TRAFFIC_BLOCK:
+                return getString(R.string.notification_tracking_state_traffic);
+            case ARRIVAL_PENDING:
+                return getString(R.string.notification_tracking_state_arrival_pending);
             case ARRIVED:
                 return getString(R.string.notification_tracking_state_arrived);
             case MOVING:

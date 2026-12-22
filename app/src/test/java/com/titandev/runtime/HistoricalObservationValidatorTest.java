@@ -154,4 +154,19 @@ public class HistoricalObservationValidatorTest {
         assertEquals(0L, sample.dwellSec);
         assertEquals(ServiceClass.LS, sample.serviceClass);
     }
+
+    @Test
+    public void inferredPassageObservationIsRejected() {
+        assertNull(HistoricalObservationValidator.toSample(
+                "stop-1",
+                DEPARTURE,
+                DEPARTURE + 3_600_000L,
+                DEPARTURE + 600_000L,
+                DEPARTURE + 640_000L,
+                ServiceClass.ORD,
+                3,
+                450,
+                false,
+                true));
+    }
 }

@@ -2,6 +2,7 @@ package com.titandev.runtime.data.local.entity;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
@@ -182,6 +183,18 @@ public class TripEntity {
 
     public long totalTrafficDelaySec;
 
+    /**
+     * Stationary halt time not explained by stop dwell or trustworthy traffic evidence.
+     */
+    @ColumnInfo(defaultValue = "0")
+    public long totalUnexpectedHaltSec;
+
+    /**
+     * Sustained slow movement outside stop approach (GPS congestion estimate, not traffic).
+     */
+    @ColumnInfo(defaultValue = "0")
+    public long totalSlowCongestionSec;
+
     public double avgSpeedKmh;
 
     public double topSpeedKmh;
@@ -253,6 +266,8 @@ public class TripEntity {
         this.totalMovingSec = totalMovingSec;
         this.totalStopDwellSec = totalStopDwellSec;
         this.totalTrafficDelaySec = totalTrafficDelaySec;
+        this.totalUnexpectedHaltSec = 0L;
+        this.totalSlowCongestionSec = 0L;
         this.avgSpeedKmh = avgSpeedKmh;
         this.topSpeedKmh = topSpeedKmh;
         this.mapBaselineDurationSec = mapBaselineDurationSec;

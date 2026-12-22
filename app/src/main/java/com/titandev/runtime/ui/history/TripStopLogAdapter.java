@@ -44,12 +44,25 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                     StopTimeLogEntity a = oldItem.log;
                     StopTimeLogEntity b = newItem.log;
                     return a.tripId == b.tripId
+                            && a.predictedReachMillis == b.predictedReachMillis
+                            && a.predictedLeaveMillis == b.predictedLeaveMillis
+                            && Objects.equals(a.initialBaselineReachMillis,
+                                    b.initialBaselineReachMillis)
+                            && Objects.equals(a.livePredictedReachMillis,
+                                    b.livePredictedReachMillis)
+                            && Objects.equals(a.livePredictedLeaveMillis,
+                                    b.livePredictedLeaveMillis)
                             && a.actualReachMillis == b.actualReachMillis
                             && a.actualLeaveMillis == b.actualLeaveMillis
-                            && a.predictedReachMillis == b.predictedReachMillis
                             && a.segmentMovingSec == b.segmentMovingSec
                             && a.segmentTrafficDelaySec == b.segmentTrafficDelaySec
+                            && a.segmentDelayEstimateSec == b.segmentDelayEstimateSec
+                            && a.segmentUnexpectedHaltSec == b.segmentUnexpectedHaltSec
+                            && a.dwellSec == b.dwellSec
                             && a.haltReason == b.haltReason
+                            && a.isPassageInferred == b.isPassageInferred
+                            && Objects.equals(a.timingSource, b.timingSource)
+                            && Objects.equals(a.observedCellId, b.observedCellId)
                             && Objects.equals(oldItem.stopName, newItem.stopName)
                             && Objects.equals(oldItem.stopCode, newItem.stopCode)
                             && oldItem.stopType == newItem.stopType;
@@ -96,7 +109,15 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                 binding.tvLogStopCode.setVisibility(View.GONE);
             }
 
-            if (log.haltReason == HaltReason.BOARDING_DWELL) {
+            boolean inferredPassage = log.isPassageInferred
+                    || "INFERRED_PASSAGE".equalsIgnoreCase(log.timingSource);
+            if (inferredPassage) {
+                binding.tvLogHaltTag.setVisibility(View.VISIBLE);
+                binding.tvLogHaltTag.setText(R.string.history_log_inferred);
+                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_neutral);
+                binding.tvLogHaltTag.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_surface_variant));
+            } else if (log.haltReason == HaltReason.BOARDING_DWELL) {
                 binding.tvLogHaltTag.setVisibility(View.VISIBLE);
                 binding.tvLogHaltTag.setText(R.string.timeline_halt_boarding);
                 binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_warning);
@@ -108,31 +129,51 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                 binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
                 binding.tvLogHaltTag.setTextColor(
                         ContextCompat.getColor(ctx, R.color.rt_on_error));
+            } else if (log.haltReason == HaltReason.UNEXPECTED_HALT) {
+                binding.tvLogHaltTag.setVisibility(View.VISIBLE);
+                binding.tvLogHaltTag.setText(R.string.timeline_halt_unexpected);
+                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
+                binding.tvLogHaltTag.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_error));
             } else {
                 binding.tvLogHaltTag.setVisibility(View.GONE);
             }
 
             long reachMillis = log.actualReachMillis > 0L
                     ? log.actualReachMillis
-                    : log.predictedReachMillis;
+                    : (log.livePredictedReachMillis != null
+                            ? log.livePredictedReachMillis : log.predictedReachMillis);
             String reachLabel = HistoryFormats.time(reachMillis);
-            String leaveLabel = log.actualLeaveMillis > 0L
-                    ? HistoryFormats.time(log.actualLeaveMillis)
+            long leaveMillis = log.actualLeaveMillis > 0L
+                    ? log.actualLeaveMillis
+                    : (log.livePredictedLeaveMillis != null
+                            ? log.livePredictedLeaveMillis : log.predictedLeaveMillis);
+            String leaveLabel = leaveMillis > 0L
+                    ? HistoryFormats.time(leaveMillis)
                     : ctx.getString(R.string.history_log_leave_pending);
             binding.tvLogTimes.setText(ctx.getString(
                     R.string.history_log_reach_leave_format,
                     reachLabel,
                     leaveLabel));
 
-            long dwellSec = log.actualLeaveMillis > log.actualReachMillis
-                    && log.actualReachMillis > 0L
-                    ? (log.actualLeaveMillis - log.actualReachMillis) / 1000L
-                    : 0L;
-            binding.tvLogSegment.setText(ctx.getString(
-                    R.string.timeline_timers_fmt,
+            long dwellSec = log.dwellSec > 0L
+                    ? log.dwellSec
+                    : (log.actualLeaveMillis > log.actualReachMillis
+                            && log.actualReachMillis > 0L
+                            ? (log.actualLeaveMillis - log.actualReachMillis) / 1000L
+                            : 0L);
+            String segmentText = ctx.getString(
+                    R.string.history_log_segment_v2_format,
                     HistoryFormats.duration(Math.max(0L, log.segmentMovingSec)),
                     HistoryFormats.duration(dwellSec),
-                    HistoryFormats.duration(Math.max(0L, log.segmentTrafficDelaySec))));
+                    HistoryFormats.duration(Math.max(0L, log.segmentUnexpectedHaltSec)),
+                    HistoryFormats.duration(Math.max(0L, log.segmentTrafficDelaySec)));
+            if (log.segmentDelayEstimateSec > 0L) {
+                segmentText += ctx.getString(
+                        R.string.history_log_segment_estimate_suffix,
+                        HistoryFormats.duration(log.segmentDelayEstimateSec));
+            }
+            binding.tvLogSegment.setText(segmentText);
         }
     }
 }

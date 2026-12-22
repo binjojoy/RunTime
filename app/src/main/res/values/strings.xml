@@ -51,16 +51,21 @@
     <string name="history_detail_stop_logs">Stop time logs</string>
     <string name="history_detail_empty_logs">No stop logs were recorded for this trip.</string>
     <string name="history_detail_missing_trip">This trip is no longer available.</string>
-    <string name="history_detail_delay_format">+%1$d min traffic halt</string>
+    <string name="history_detail_delay_format">+%1$d min halt</string>
     <string name="history_detail_breakdown_title">Where the %1$s went</string>
     <string name="history_detail_breakdown_moving">Moving</string>
     <string name="history_detail_breakdown_dwell">Dwell</string>
     <string name="history_detail_breakdown_traffic">Traffic</string>
+    <string name="history_detail_breakdown_unexpected">Unexpected halt</string>
+    <string name="history_detail_slow_congestion">Slow movement estimate %1$s</string>
     <string name="history_breakdown_legend_format">%1$s %2$s</string>
     <string name="history_log_reach_leave_format">Reach %1$s · Leave %2$s</string>
     <string name="history_log_leave_pending">Leave pending</string>
     <string name="history_log_segment_format">Move %1$s · Traffic %2$s</string>
     <string name="history_log_dwell_format">Dwell %1$s</string>
+    <string name="history_log_segment_v2_format">Move %1$s · Dwell %2$s · Halt %3$s · Traffic %4$s</string>
+    <string name="history_log_segment_estimate_suffix"> · Estimated delay %1$s</string>
+    <string name="history_log_inferred">Inferred passage</string>
 
     <string name="settings_subtitle">Local preferences and thresholds</string>
     <string name="settings_section_display">Display &amp; tracking</string>
@@ -229,11 +234,15 @@
     <string name="timeline_timers_fmt">Move %1$s · Dwell %2$s · Traffic %3$s</string>
     <string name="timeline_halt_boarding">Boarding dwell</string>
     <string name="timeline_halt_traffic">Traffic block</string>
+    <string name="timeline_halt_unexpected">Unexpected halt</string>
     <string name="timeline_state_moving">Moving</string>
     <string name="timeline_state_boarding">Boarding dwell</string>
     <string name="timeline_state_traffic">Traffic block</string>
     <string name="timeline_state_creeping">Creeping congestion</string>
     <string name="timeline_state_arrived">Arrived</string>
+    <string name="timeline_state_approaching_stop">Approaching stop</string>
+    <string name="timeline_state_unexpected_halt">Unexpected halt</string>
+    <string name="timeline_state_arrival_pending">Arrival pending</string>
     <string name="timeline_traffic_alert_fmt">Traffic block detected near %1$s · +%2$d min delay</string>
     <string name="timeline_traffic_alert_generic">Traffic block detected · +%1$d min delay</string>
     <string name="timeline_dismiss_alert">Dismiss traffic alert</string>
@@ -248,6 +257,8 @@
     <string name="timeline_state_paused">Paused</string>
     <string name="timeline_state_interrupted">Interrupted</string>
     <string name="timeline_confirm_departure">Confirm departure</string>
+    <string name="timeline_confirm_arrival">Confirm arrival</string>
+    <string name="timeline_notice_confirm_arrival">Reached destination. Confirm arrival to complete the trip.</string>
 
     <!-- Phase 2D: live tracking permissions & battery hint -->
     <string name="permission_location_denied_title">Location permission needed</string>
@@ -271,6 +282,9 @@
     <string name="notification_tracking_state_boarding">Boarding dwell</string>
     <string name="notification_tracking_state_traffic">Traffic block</string>
     <string name="notification_tracking_state_creeping">Creeping congestion</string>
+    <string name="notification_tracking_state_approaching_stop">Approaching stop</string>
+    <string name="notification_tracking_state_unexpected_halt">Unexpected halt</string>
+    <string name="notification_tracking_state_arrival_pending">Arrival pending</string>
     <string name="notification_tracking_state_arrived">Arrived</string>
     <string name="notification_tracking_state_verifying">Verifying location</string>
     <string name="notification_tracking_state_waiting_origin">Waiting at origin</string>

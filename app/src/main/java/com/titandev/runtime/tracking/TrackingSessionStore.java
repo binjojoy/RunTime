@@ -7,7 +7,13 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
+import com.titandev.runtime.domain.StopProgressStatus;
+import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TripState;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Static, context-free LiveData holder for live trip snapshots published by
@@ -15,6 +21,47 @@ import com.titandev.runtime.domain.TripState;
  * Holds no Activity or Context references, so there is zero Activity leak risk.
  */
 public final class TrackingSessionStore {
+
+    /**
+     * Per-stop live/baseline snapshot built only from accepted fixes and mapped stops.
+     */
+    public static final class LiveStopSnapshot {
+        public final int stopIndex;
+        @NonNull
+        public final String stopId;
+        @NonNull
+        public final StopProgressStatus status;
+        public final long baselineReachMillis;
+        public final long baselineLeaveMillis;
+        public final long liveReachMillis;
+        public final long liveLeaveMillis;
+        public final boolean hasObservedReach;
+        public final boolean hasObservedLeave;
+        public final boolean passageInferred;
+
+        public LiveStopSnapshot(
+                int stopIndex,
+                @NonNull String stopId,
+                @NonNull StopProgressStatus status,
+                long baselineReachMillis,
+                long baselineLeaveMillis,
+                long liveReachMillis,
+                long liveLeaveMillis,
+                boolean hasObservedReach,
+                boolean hasObservedLeave,
+                boolean passageInferred) {
+            this.stopIndex = stopIndex;
+            this.stopId = stopId;
+            this.status = status;
+            this.baselineReachMillis = baselineReachMillis;
+            this.baselineLeaveMillis = baselineLeaveMillis;
+            this.liveReachMillis = liveReachMillis;
+            this.liveLeaveMillis = liveLeaveMillis;
+            this.hasObservedReach = hasObservedReach;
+            this.hasObservedLeave = hasObservedLeave;
+            this.passageInferred = passageInferred;
+        }
+    }
 
     /**
      * Immutable telemetry snapshot emitted by the tracking service.
@@ -54,6 +101,100 @@ public final class TrackingSessionStore {
          */
         public final long originDepartureAnchorMillis;
 
+        // Extended live snapshot fields (Fix 6).
+        public final double distanceAlongRouteKm;
+        public final double progressFraction;
+        public final double distanceTravelledMeters;
+        public final double remainingDistanceMeters;
+        public final double distanceToNextStopMeters;
+        public final double bearingDegrees;
+        @Nullable
+        public final String currentStopId;
+        @Nullable
+        public final String nextStopId;
+        @NonNull
+        public final TrackingQuality trackingQuality;
+        public final boolean arrivalConfirmationPending;
+        public final long unexpectedHaltSec;
+        public final long slowCongestionSec;
+        @NonNull
+        public final List<LiveStopSnapshot> stops;
+
+        public LiveSnapshot(
+                @Nullable String routeId,
+                boolean isTracking,
+                boolean isPaused,
+                @NonNull TripState tripState,
+                double speedKmh,
+                int currentStopIndex,
+                long accumulatedDelaySec,
+                long movingSec,
+                long dwellSec,
+                long trafficSec,
+                long currentHaltDurationSec,
+                boolean stationaryWarningActive,
+                @NonNull HaltReason activeHaltReason,
+                boolean offRoute,
+                double topSpeedKmh,
+                double distanceKm,
+                long tripId,
+                @NonNull JourneyStatus journeyStatus,
+                boolean finalized,
+                long timestampMillis,
+                @NonNull String noticeMessage,
+                long originDepartureAnchorMillis,
+                double distanceAlongRouteKm,
+                double progressFraction,
+                double distanceTravelledMeters,
+                double remainingDistanceMeters,
+                double distanceToNextStopMeters,
+                double bearingDegrees,
+                @Nullable String currentStopId,
+                @Nullable String nextStopId,
+                @NonNull TrackingQuality trackingQuality,
+                boolean arrivalConfirmationPending,
+                long unexpectedHaltSec,
+                long slowCongestionSec,
+                @Nullable List<LiveStopSnapshot> stops) {
+            this.routeId = routeId;
+            this.isTracking = isTracking;
+            this.isPaused = isPaused;
+            this.tripState = tripState;
+            this.speedKmh = speedKmh;
+            this.currentStopIndex = currentStopIndex;
+            this.accumulatedDelaySec = accumulatedDelaySec;
+            this.movingSec = movingSec;
+            this.dwellSec = dwellSec;
+            this.trafficSec = trafficSec;
+            this.currentHaltDurationSec = currentHaltDurationSec;
+            this.stationaryWarningActive = stationaryWarningActive;
+            this.activeHaltReason = activeHaltReason;
+            this.offRoute = offRoute;
+            this.topSpeedKmh = topSpeedKmh;
+            this.distanceKm = distanceKm;
+            this.tripId = tripId;
+            this.journeyStatus = journeyStatus;
+            this.finalized = finalized;
+            this.timestampMillis = timestampMillis;
+            this.noticeMessage = noticeMessage;
+            this.originDepartureAnchorMillis = originDepartureAnchorMillis;
+            this.distanceAlongRouteKm = distanceAlongRouteKm;
+            this.progressFraction = progressFraction;
+            this.distanceTravelledMeters = distanceTravelledMeters;
+            this.remainingDistanceMeters = remainingDistanceMeters;
+            this.distanceToNextStopMeters = distanceToNextStopMeters;
+            this.bearingDegrees = bearingDegrees;
+            this.currentStopId = currentStopId;
+            this.nextStopId = nextStopId;
+            this.trackingQuality = trackingQuality;
+            this.arrivalConfirmationPending = arrivalConfirmationPending;
+            this.unexpectedHaltSec = unexpectedHaltSec;
+            this.slowCongestionSec = slowCongestionSec;
+            this.stops = stops != null
+                    ? Collections.unmodifiableList(new ArrayList<>(stops))
+                    : Collections.<LiveStopSnapshot>emptyList();
+        }
+
         public LiveSnapshot(
                 @Nullable String routeId,
                 boolean isTracking,
@@ -77,28 +218,15 @@ public final class TrackingSessionStore {
                 long timestampMillis,
                 @NonNull String noticeMessage,
                 long originDepartureAnchorMillis) {
-            this.routeId = routeId;
-            this.isTracking = isTracking;
-            this.isPaused = isPaused;
-            this.tripState = tripState;
-            this.speedKmh = speedKmh;
-            this.currentStopIndex = currentStopIndex;
-            this.accumulatedDelaySec = accumulatedDelaySec;
-            this.movingSec = movingSec;
-            this.dwellSec = dwellSec;
-            this.trafficSec = trafficSec;
-            this.currentHaltDurationSec = currentHaltDurationSec;
-            this.stationaryWarningActive = stationaryWarningActive;
-            this.activeHaltReason = activeHaltReason;
-            this.offRoute = offRoute;
-            this.topSpeedKmh = topSpeedKmh;
-            this.distanceKm = distanceKm;
-            this.tripId = tripId;
-            this.journeyStatus = journeyStatus;
-            this.finalized = finalized;
-            this.timestampMillis = timestampMillis;
-            this.noticeMessage = noticeMessage;
-            this.originDepartureAnchorMillis = originDepartureAnchorMillis;
+            this(routeId, isTracking, isPaused, tripState, speedKmh, currentStopIndex,
+                    accumulatedDelaySec, movingSec, dwellSec, trafficSec, currentHaltDurationSec,
+                    stationaryWarningActive, activeHaltReason, offRoute, topSpeedKmh, distanceKm,
+                    tripId, journeyStatus, finalized, timestampMillis, noticeMessage,
+                    originDepartureAnchorMillis,
+                    0.0, 0.0, 0.0, 0.0, Double.NaN, Double.NaN,
+                    null, null,
+                    offRoute ? TrackingQuality.OFF_ROUTE : TrackingQuality.OK,
+                    false, 0L, 0L, Collections.<LiveStopSnapshot>emptyList());
         }
 
         public LiveSnapshot(

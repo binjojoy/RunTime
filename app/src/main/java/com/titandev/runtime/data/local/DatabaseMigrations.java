@@ -78,6 +78,41 @@ public final class DatabaseMigrations {
     };
 
     /**
+     * Version 4 -> 5:
+     * - Adds honest halt/congestion totals to trips (unexpected halt and GPS slow-congestion
+     *   estimate) without touching existing timing values.
+     * - Adds stop-log dwell, observed delay estimate, segment unexpected halt, passage-inference
+     *   provenance and timing source so observed vs inferred vs manual values stay distinct.
+     * Existing rows are preserved and legacy dwell is derived only when both timestamps exist.
+     */
+    public static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `trips` ADD COLUMN `totalUnexpectedHaltSec` "
+                    + "INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `trips` ADD COLUMN `totalSlowCongestionSec` "
+                    + "INTEGER NOT NULL DEFAULT 0");
+
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `segmentDelayEstimateSec` "
+                    + "INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `segmentUnexpectedHaltSec` "
+                    + "INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `dwellSec` "
+                    + "INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `isPassageInferred` "
+                    + "INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `timingSource` TEXT");
+
+            db.execSQL("UPDATE `stop_time_logs` SET `dwellSec` = "
+                    + "CAST((`actualLeaveMillis` - `actualReachMillis`) / 1000 AS INTEGER) "
+                    + "WHERE `actualReachMillis` > 0 AND `actualLeaveMillis` > `actualReachMillis`");
+            db.execSQL("UPDATE `stop_time_logs` SET `timingSource` = "
+                    + "CASE WHEN `isManuallyEdited` = 1 THEN 'MANUAL' ELSE 'OBSERVED' END "
+                    + "WHERE `timingSource` IS NULL");
+        }
+    };
+
+    /**
      * Installs the SQLite triggers that enforce the stop-code invariant for every database,
      * whether it was freshly created at v4 or upgraded through {@link #MIGRATION_3_4}.
      */

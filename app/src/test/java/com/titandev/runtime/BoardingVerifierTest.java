@@ -223,6 +223,63 @@ public class BoardingVerifierTest {
     }
 
     @Test
+    public void stationaryWaitingAtOrigin_neverConfirmsDeparture() {
+        BoardingVerifier.DepartureEvidence evidence = new BoardingVerifier.DepartureEvidence();
+        boolean confirmed = false;
+        for (int i = 0; i <= 10; i++) {
+            long t = T0 + i * 3000L;
+            BoardingVerifier.FixSample sample =
+                    fix(t, 10.0000, 76.3000, 8.0, 0.0, Double.NaN);
+            RouteSnapper.SnapResult snap = geometry.snap(sample.latitude, sample.longitude);
+            boolean result = evidence.observe(
+                    sample, snap, geometry, 20_000L, 8.0, 50.0, 60.0);
+            confirmed = confirmed || result;
+            assertFalse(evidence.isActive());
+        }
+        assertFalse(confirmed);
+    }
+
+    @Test
+    public void intermediateStopSustainedForwardMovement_confirmsDeparture() {
+        BoardingVerifier.DepartureEvidence evidence = new BoardingVerifier.DepartureEvidence();
+        boolean confirmedAt18Sec = false;
+        boolean confirmedAt21Sec = false;
+        for (int i = 0; i <= 7; i++) {
+            long t = T0 + i * 3000L;
+            double lat = 10.0050 + i * 0.0003;
+            BoardingVerifier.FixSample sample = fix(t, lat, 76.3000, 8.0, 36.0, 0.0);
+            RouteSnapper.SnapResult snap = geometry.snap(sample.latitude, sample.longitude);
+            boolean result = evidence.observe(
+                    sample, snap, geometry, 20_000L, 8.0, 50.0, 60.0);
+            if (t - T0 == 18_000L) {
+                confirmedAt18Sec = result;
+            }
+            if (t - T0 == 21_000L) {
+                confirmedAt21Sec = result;
+            }
+        }
+        assertFalse(confirmedAt18Sec);
+        assertTrue(confirmedAt21Sec);
+    }
+
+    @Test
+    public void offRouteFixDuringWaiting_resetsDepartureEvidence() {
+        BoardingVerifier.DepartureEvidence evidence = new BoardingVerifier.DepartureEvidence();
+        BoardingVerifier.FixSample forward = fix(T0, 10.0003, 76.3000, 8.0, 30.0, 0.0);
+        assertFalse(evidence.observe(
+                forward, geometry.snap(forward.latitude, forward.longitude),
+                geometry, 20_000L, 8.0, 50.0, 60.0));
+        assertTrue(evidence.isActive());
+        // ~330m east of the corridor: departure evidence must reset and not confirm.
+        BoardingVerifier.FixSample offRoute = fix(T0 + 3000L, 10.0006, 76.3030, 8.0, 30.0, 0.0);
+        RouteSnapper.SnapResult offSnap = geometry.snap(offRoute.latitude, offRoute.longitude);
+        assertTrue(offSnap.offRoute);
+        assertFalse(evidence.observe(
+                offRoute, offSnap, geometry, 20_000L, 8.0, 50.0, 60.0));
+        assertFalse(evidence.isActive());
+    }
+
+    @Test
     public void routeTangentBearingFollowsForwardPolylineDirection() {
         RouteSnapper.SnapResult snap = geometry.snap(10.0050, 76.3000);
         double tangent = geometry.tangentBearingDegrees(snap.currentSegmentIndex);

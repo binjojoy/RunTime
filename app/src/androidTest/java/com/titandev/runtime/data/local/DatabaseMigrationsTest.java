@@ -22,6 +22,7 @@ public class DatabaseMigrationsTest {
 
     private static final String DATABASE_NAME = "migration-2-3-test";
     private static final String DATABASE_NAME_V4 = "migration-3-4-test";
+    private static final String DATABASE_NAME_V5 = "migration-4-5-test";
 
     @Test
     public void migrationPreservesCoordinatesAndMarksNewUnmappedStops() throws Exception {
@@ -236,6 +237,117 @@ public class DatabaseMigrationsTest {
         } finally {
             helper.close();
             context.deleteDatabase(DATABASE_NAME_V4);
+        }
+    }
+
+    @Test
+    public void migration4To5AddsHaltTotalsAndStopLogFields() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context.deleteDatabase(DATABASE_NAME_V5);
+        SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
+                SupportSQLiteOpenHelper.Configuration.builder(context)
+                        .name(DATABASE_NAME_V5)
+                        .callback(new SupportSQLiteOpenHelper.Callback(4) {
+                            @Override
+                            public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                                db.execSQL(
+                                        "CREATE TABLE `trips` ("
+                                                + "`tripId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)");
+                                db.execSQL(
+                                        "CREATE TABLE `stop_time_logs` ("
+                                                + "`logId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                                                + "`actualReachMillis` INTEGER NOT NULL, "
+                                                + "`actualLeaveMillis` INTEGER NOT NULL, "
+                                                + "`isManuallyEdited` INTEGER NOT NULL DEFAULT 0)");
+                            }
+
+                            @Override
+                            public void onUpgrade(
+                                    @NonNull SupportSQLiteDatabase db,
+                                    int oldVersion,
+                                    int newVersion) {
+                                throw new IllegalStateException("Unexpected test DB upgrade.");
+                            }
+                        })
+                        .build());
+        SupportSQLiteDatabase migrated = helper.getWritableDatabase();
+        try {
+            migrated.execSQL(
+                    "INSERT INTO `stop_time_logs` (`logId`, `actualReachMillis`, "
+                            + "`actualLeaveMillis`) VALUES (1, 1000, 6000)");
+            DatabaseMigrations.MIGRATION_4_5.migrate(migrated);
+            migrated.setVersion(5);
+            assertEquals(5, migrated.getVersion());
+
+            boolean tripsHasTotalUnexpected = false;
+            boolean tripsHasTotalSlowCongestion = false;
+            Cursor tripsCols = migrated.rawQuery("PRAGMA table_info(trips)");
+            try {
+                while (tripsCols.moveToNext()) {
+                    String name = tripsCols.getString(1);
+                    if ("totalUnexpectedHaltSec".equals(name)) {
+                        tripsHasTotalUnexpected = true;
+                    }
+                    if ("totalSlowCongestionSec".equals(name)) {
+                        tripsHasTotalSlowCongestion = true;
+                    }
+                }
+            } finally {
+                tripsCols.close();
+            }
+            assertTrue("trips.totalUnexpectedHaltSec must exist",
+                    tripsHasTotalUnexpected);
+            assertTrue("trips.totalSlowCongestionSec must exist",
+                    tripsHasTotalSlowCongestion);
+            boolean logHasDelayEstimate = false;
+            boolean logHasUnexpectedHalt = false;
+            boolean logHasDwell = false;
+            boolean logHasPassageInferred = false;
+            boolean logHasTimingSource = false;
+            Cursor logCols = migrated.rawQuery("PRAGMA table_info(stop_time_logs)");
+            try {
+                while (logCols.moveToNext()) {
+                    String name = logCols.getString(1);
+                    if ("segmentDelayEstimateSec".equals(name)) {
+                        logHasDelayEstimate = true;
+                    }
+                    if ("segmentUnexpectedHaltSec".equals(name)) {
+                        logHasUnexpectedHalt = true;
+                    }
+                    if ("dwellSec".equals(name)) {
+                        logHasDwell = true;
+                    }
+                    if ("isPassageInferred".equals(name)) {
+                        logHasPassageInferred = true;
+                    }
+                    if ("timingSource".equals(name)) {
+                        logHasTimingSource = true;
+                    }
+                }
+            } finally {
+                logCols.close();
+            }
+            assertTrue("stop_time_logs.segmentDelayEstimateSec must exist",
+                    logHasDelayEstimate);
+            assertTrue("stop_time_logs.segmentUnexpectedHaltSec must exist",
+                    logHasUnexpectedHalt);
+            assertTrue("stop_time_logs.dwellSec must exist", logHasDwell);
+            assertTrue("stop_time_logs.isPassageInferred must exist", logHasPassageInferred);
+            assertTrue("stop_time_logs.timingSource must exist", logHasTimingSource);
+
+            Cursor row = migrated.query(
+                    "SELECT `dwellSec`, `timingSource` FROM `stop_time_logs` "
+                            + "WHERE `logId` = 1");
+            try {
+                assertTrue(row.moveToFirst());
+                assertEquals(5L, row.getLong(0));
+                assertEquals("OBSERVED", row.getString(1));
+            } finally {
+                row.close();
+            }
+        } finally {
+            helper.close();
+            context.deleteDatabase(DATABASE_NAME_V5);
         }
     }
 }

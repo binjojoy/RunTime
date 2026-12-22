@@ -51,7 +51,14 @@ public final class RoomConverters {
 
     @TypeConverter
     public static HaltReason toHaltReason(String value) {
-        return value != null ? HaltReason.valueOf(value) : null;
+        if (value == null) {
+            return null;
+        }
+        try {
+            return HaltReason.valueOf(value);
+        } catch (IllegalArgumentException ignored) {
+            return HaltReason.NONE;
+        }
     }
 
     @TypeConverter

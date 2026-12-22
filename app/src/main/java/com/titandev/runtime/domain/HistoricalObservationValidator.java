@@ -33,7 +33,31 @@ public final class HistoricalObservationValidator {
             int dayOfWeek,
             int departureMinuteOfDay,
             boolean manuallyEdited) {
-        if (stopId == null || stopId.trim().isEmpty() || serviceClass == null || manuallyEdited) {
+        return toSample(stopId, departureReferenceMillis, completionMillis,
+                actualReachMillis, actualLeaveMillis, serviceClass, dayOfWeek,
+                departureMinuteOfDay, manuallyEdited, false);
+    }
+
+    /**
+     * Overload that also rejects inferred-passage logs so estimated stop times never feed
+     * historical ETA learning as observed evidence.
+     *
+     * @param passageInferred true when the stop passage was inferred rather than observed
+     */
+    @Nullable
+    public static EtaPredictionEngine.HistoricalStopSample toSample(
+            @Nullable String stopId,
+            long departureReferenceMillis,
+            long completionMillis,
+            long actualReachMillis,
+            long actualLeaveMillis,
+            @Nullable ServiceClass serviceClass,
+            int dayOfWeek,
+            int departureMinuteOfDay,
+            boolean manuallyEdited,
+            boolean passageInferred) {
+        if (stopId == null || stopId.trim().isEmpty() || serviceClass == null
+                || manuallyEdited || passageInferred) {
             return null;
         }
         if (dayOfWeek < 1 || dayOfWeek > 7
