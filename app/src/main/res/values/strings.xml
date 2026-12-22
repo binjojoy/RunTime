@@ -18,6 +18,7 @@
     <string name="home_recent_on_time">On time</string>
     <string name="home_recent_delay_format">+%1$d min</string>
     <string name="home_recent_meta_format">%1$s · Avg %2$.1f km/h</string>
+    <string name="home_recent_meta_no_speed_format">%1$s · Avg unavailable</string>
 
     <string name="history_title">Journey history</string>
     <string name="history_subtitle">Recorded journeys</string>
@@ -31,7 +32,7 @@
     <string name="history_filter_empty_title">No trips in this filter</string>
     <string name="history_filter_empty_body">Switch the filter to see other completed journeys.</string>
     <string name="history_summary_trips">Trips</string>
-    <string name="history_summary_moving">Moving time</string>
+    <string name="history_summary_moving">Journey time</string>
     <string name="history_summary_avg_speed">Average speed</string>
     <string name="history_speed_value_format">%1$.1f km/h</string>
     <string name="history_speed_pair_format">Avg %1$.1f km/h · Max %2$.1f km/h</string>
@@ -407,4 +408,84 @@
     <string name="home_suggestion_dismissed">Suggestion dismissed</string>
     <string name="home_suggestion_action_failed">Could not update this suggestion. Please try again.</string>
     <string name="home_suggestion_disabled">Automatic suggestions turned off</string>
+
+    <!-- Fix 9: history arrival status, analytics, manual stop edit, safe delete and local export -->
+    <string name="history_status_on_time">On time</string>
+    <string name="history_status_late_format">Late by %1$d min</string>
+    <string name="history_status_early_format">Early by %1$d min</string>
+    <string name="history_status_unavailable">Arrival status unavailable</string>
+
+    <string name="history_detail_actual_duration">Actual duration</string>
+    <string name="history_detail_expected_duration">Expected duration</string>
+    <string name="history_detail_confirmed_traffic">Confirmed traffic</string>
+    <string name="history_detail_estimated_delay">Estimated delay</string>
+    <string name="history_detail_unexpected_halt">Unexpected halt</string>
+    <string name="history_detail_unavailable">Unavailable</string>
+    <string name="history_detail_speed_value_unavailable">Unavailable</string>
+
+    <string name="history_detail_speed_profile_title">Speed across route (km/h)</string>
+    <string name="history_detail_speed_profile_note">From %1$d accepted speed samples. %2$d rejected.</string>
+    <string name="history_detail_speed_profile_synthetic">Speed profile unavailable: this is synthetic debug data.</string>
+    <string name="history_detail_speed_profile_no_samples">Speed profile unavailable: no accepted telemetry samples were stored.</string>
+    <string name="history_detail_speed_profile_time_unavailable">Speed profile unavailable: the trip time window is invalid.</string>
+    <string name="history_detail_speed_profile_not_enough">Speed profile unavailable: not enough accepted samples (%1$d of %2$d).</string>
+    <string name="history_detail_speed_profile_empty">Speed profile unavailable.</string>
+    <string name="history_detail_speed_profile_axis_speed">km/h</string>
+    <string name="history_detail_speed_profile_content_desc">Speed profile line with %1$d accepted telemetry points</string>
+
+    <string name="history_action_export">Export summary</string>
+    <string name="history_action_delete">Delete journey</string>
+    <string name="history_export_dialog_title">Export journey summary</string>
+    <string name="history_export_dialog_body">Choose a format to save this journey\'s summary, stop timings and stored speed samples. Nothing is uploaded.</string>
+    <string name="history_export_format_csv">CSV (.csv)</string>
+    <string name="history_export_format_json">JSON (.json)</string>
+    <string name="history_export_format_text">Plain text (.txt)</string>
+    <string name="history_export_format_zip">ZIP archive (.zip)</string>
+    <string name="history_export_cancel">Cancel</string>
+    <string name="history_export_choose_location">Choose where to save the export</string>
+    <string name="history_export_saved">Journey exported locally</string>
+    <string name="history_export_failed">Could not write the export. Choose another location and try again.</string>
+    <string name="history_export_trip_missing">This journey is no longer available to export.</string>
+    <string name="history_export_chooser_unavailable">No document picker is available on this device.</string>
+
+    <string name="history_delete_dialog_title">Delete this journey?</string>
+    <string name="history_delete_dialog_body">This removes the journey, its stop timings and stored speed samples from this device. Saved routes, stops, buses and other journeys stay.</string>
+    <string name="history_delete_keep">Keep</string>
+    <string name="history_delete_confirm">Delete</string>
+    <string name="history_delete_done">Journey deleted</string>
+    <string name="history_delete_already_missing">This journey was already removed</string>
+    <string name="history_delete_failed">Could not delete this journey. Please try again.</string>
+
+    <string name="history_stop_source_observed">GPS observed</string>
+    <string name="history_stop_source_inferred">Inferred passage</string>
+    <string name="history_stop_source_manual">Manually edited</string>
+    <string name="history_stop_action_edit">Edit</string>
+    <string name="history_stop_edit_title_format">Edit stop time - %1$s</string>
+    <string name="history_stop_edit_reach_label">Actual reach</string>
+    <string name="history_stop_edit_leave_label">Actual leave</string>
+    <string name="history_stop_edit_halt_label">Halt reason</string>
+    <string name="history_stop_halt_none">None</string>
+    <string name="history_stop_halt_boarding">Boarding dwell</string>
+    <string name="history_stop_halt_traffic">Traffic block</string>
+    <string name="history_stop_halt_unexpected">Unexpected halt</string>
+    <string name="history_stop_location_title">Stop location</string>
+    <string name="history_stop_location_current_format">Current: %1$s</string>
+    <string name="history_stop_location_missing">No saved coordinate for this stop</string>
+    <string name="history_stop_location_selected_format">Selected: %1$s (%2$.6f, %3$.6f)</string>
+    <string name="history_stop_location_adjust">Adjust stop location from map</string>
+    <string name="history_stop_location_search_hint">Search place or stand</string>
+    <string name="history_stop_location_search">Search</string>
+    <string name="history_stop_location_searching">Searching places...</string>
+    <string name="history_stop_location_search_failed">Place search failed. Check your connection and try again.</string>
+    <string name="history_stop_location_no_results">No matching places found.</string>
+    <string name="history_stop_location_invalid">The selected place has invalid coordinates.</string>
+    <string name="history_stop_edit_cancel">Cancel</string>
+    <string name="history_stop_edit_save">Save time</string>
+    <string name="history_stop_edit_saved">Stop timing updated</string>
+    <string name="history_stop_edit_missing">This stop log is no longer available.</string>
+    <string name="history_stop_edit_invalid_reach">Enter a valid actual reach time.</string>
+    <string name="history_stop_edit_invalid_leave">Enter a valid actual leave time.</string>
+    <string name="history_stop_edit_leave_before_reach">Actual leave must not be before actual reach.</string>
+    <string name="history_stop_edit_failed">Could not save this stop edit. Please try again.</string>
+    <string name="history_stop_edit_manual_note">Saving marks this stop as manually edited and excludes it from automatic ETA learning.</string>
 </resources>

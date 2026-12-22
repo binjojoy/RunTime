@@ -26,6 +26,9 @@ public interface TripDao {
     @Delete
     void delete(TripEntity trip);
 
+    @Query("DELETE FROM trips WHERE tripId = :tripId")
+    int deleteById(long tripId);
+
     @Query("SELECT * FROM trips ORDER BY requestedAtMillis DESC")
     LiveData<List<TripEntity>> observeAllTrips();
 

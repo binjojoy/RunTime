@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/editStopRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet"
+    android:fillViewport="true"
+    android:paddingHorizontal="@dimen/rt_space_lg"
+    android:paddingTop="@dimen/rt_space_md"
+    android:paddingBottom="@dimen/rt_space_xl">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_sheet_handle" />
+
+        <TextView
+            android:id="@+id/tvEditStopTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_medium"
+            android:textAppearance="@style/TextAppearance.RunTime.TitleLg"
+            android:textColor="@color/rt_on_surface" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/rt_space_sm"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/history_stop_edit_reach_label"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEditReach"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:textAllCaps="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/history_stop_edit_leave_label"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEditLeave"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:textAllCaps="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/history_stop_edit_halt_label"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupEditHalt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            app:selectionRequired="true"
+            app:singleLine="false"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipHaltNone"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/history_stop_halt_none"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipHaltBoarding"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/history_stop_halt_boarding"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipHaltTraffic"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/history_stop_halt_traffic"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipHaltUnexpected"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/history_stop_halt_unexpected"
+                android:textAllCaps="false" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/history_stop_location_title"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvEditStopLocation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:fontFeatureSettings="tnum"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEditStopLocationToggle"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/rt_touch_target_min"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/history_stop_location_adjust"
+            android:textAllCaps="false"
+            app:icon="@drawable/ic_my_location" />
+
+        <LinearLayout
+            android:id="@+id/editStopLocationSearchContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/rt_space_sm"
+                    android:layout_weight="1"
+                    android:hint="@string/history_stop_location_search_hint"
+                    app:boxBackgroundColor="@color/rt_surface_container_low"
+                    app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                    app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                    app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                    app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etEditStopLocationQuery"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnEditStopLocationSearch"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/history_stop_location_search"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEditStopLocationStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:fontFamily="@font/dm_sans_regular"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvEditStopLocationResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:background="@color/rt_surface_container_low"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvEditStopMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_regular"
+            android:textColor="@color/rt_error"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_regular"
+            android:text="@string/history_stop_edit_manual_note"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditStopCancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/rt_button_height"
+                android:layout_weight="1"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/history_stop_edit_cancel"
+                android:textAllCaps="false" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditStopSave"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/rt_button_height"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:layout_weight="1"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/history_stop_edit_save"
+                android:textAllCaps="false" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

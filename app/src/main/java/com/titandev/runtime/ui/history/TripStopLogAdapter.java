@@ -23,24 +23,40 @@ import java.util.Objects;
 
 /**
  * RecyclerView adapter for per-stop {@link StopTimeLogEntity} rows inside the trip detail sheet.
+ *
+ * <p>Each row shows whether its timing came from GPS observation, inferred passage or a manual
+ * edit, plus the halt reason and segment counters. Tapping Edit opens the manual stop-time and
+ * location correction sheet.</p>
  */
 public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogAdapter.LogViewHolder> {
 
-    public TripStopLogAdapter() {
+    public interface OnStopLogClickListener {
+        void onStopLogClick(@NonNull StopTimeLogRow row);
+    }
+
+    @Nullable
+    private final OnStopLogClickListener listener;
+
+    public TripStopLogAdapter(@Nullable OnStopLogClickListener listener) {
         super(DIFF_CALLBACK);
+        this.listener = listener;
     }
 
     private static final DiffUtil.ItemCallback<StopTimeLogRow> DIFF_CALLBACK =
-            new DiffUtil.ItemCallback<>() {
+            new DiffUtil.ItemCallback<StopTimeLogRow>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull StopTimeLogRow oldItem,
                                                @NonNull StopTimeLogRow newItem) {
-                    return oldItem.log.logId == newItem.log.logId;
+                    return oldItem.log != null && newItem.log != null
+                            && oldItem.log.logId == newItem.log.logId;
                 }
 
                 @Override
                 public boolean areContentsTheSame(@NonNull StopTimeLogRow oldItem,
                                                   @NonNull StopTimeLogRow newItem) {
+                    if (oldItem.log == null || newItem.log == null) {
+                        return oldItem.log == newItem.log;
+                    }
                     StopTimeLogEntity a = oldItem.log;
                     StopTimeLogEntity b = newItem.log;
                     return a.tripId == b.tripId
@@ -60,6 +76,7 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                             && a.segmentUnexpectedHaltSec == b.segmentUnexpectedHaltSec
                             && a.dwellSec == b.dwellSec
                             && a.haltReason == b.haltReason
+                            && a.isManuallyEdited == b.isManuallyEdited
                             && a.isPassageInferred == b.isPassageInferred
                             && Objects.equals(a.timingSource, b.timingSource)
                             && Objects.equals(a.observedCellId, b.observedCellId)
@@ -82,7 +99,7 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
         holder.bind(getItem(position));
     }
 
-    static final class LogViewHolder extends RecyclerView.ViewHolder {
+    final class LogViewHolder extends RecyclerView.ViewHolder {
         private final ItemTripStopLogBinding binding;
 
         LogViewHolder(ItemTripStopLogBinding binding) {
@@ -93,6 +110,9 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
         void bind(@NonNull StopTimeLogRow row) {
             Context ctx = binding.getRoot().getContext();
             StopTimeLogEntity log = row.log;
+            if (log == null) {
+                return;
+            }
 
             String name = row.stopName != null && !row.stopName.trim().isEmpty()
                     ? row.stopName.trim()
@@ -109,15 +129,29 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                 binding.tvLogStopCode.setVisibility(View.GONE);
             }
 
-            boolean inferredPassage = log.isPassageInferred
-                    || "INFERRED_PASSAGE".equalsIgnoreCase(log.timingSource);
-            if (inferredPassage) {
-                binding.tvLogHaltTag.setVisibility(View.VISIBLE);
-                binding.tvLogHaltTag.setText(R.string.history_log_inferred);
-                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_neutral);
-                binding.tvLogHaltTag.setTextColor(
+            boolean manuallyEdited = log.isManuallyEdited
+                    || StopTimeEditRulesSource.MANUAL.equalsIgnoreCase(log.timingSource);
+            boolean inferredPassage = !manuallyEdited
+                    && (log.isPassageInferred
+                    || StopTimeEditRulesSource.INFERRED_PASSAGE.equalsIgnoreCase(log.timingSource));
+            if (manuallyEdited) {
+                binding.tvLogTimingSource.setText(R.string.history_stop_source_manual);
+                binding.tvLogTimingSource.setBackgroundResource(R.drawable.bg_tag_warning);
+                binding.tvLogTimingSource.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_warning));
+            } else if (inferredPassage) {
+                binding.tvLogTimingSource.setText(R.string.history_stop_source_inferred);
+                binding.tvLogTimingSource.setBackgroundResource(R.drawable.bg_tag_neutral);
+                binding.tvLogTimingSource.setTextColor(
                         ContextCompat.getColor(ctx, R.color.rt_on_surface_variant));
-            } else if (log.haltReason == HaltReason.BOARDING_DWELL) {
+            } else {
+                binding.tvLogTimingSource.setText(R.string.history_stop_source_observed);
+                binding.tvLogTimingSource.setBackgroundResource(R.drawable.bg_tag_primary);
+                binding.tvLogTimingSource.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_primary_container));
+            }
+
+            if (log.haltReason == HaltReason.BOARDING_DWELL) {
                 binding.tvLogHaltTag.setVisibility(View.VISIBLE);
                 binding.tvLogHaltTag.setText(R.string.timeline_halt_boarding);
                 binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_warning);
@@ -174,6 +208,22 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                         HistoryFormats.duration(log.segmentDelayEstimateSec));
             }
             binding.tvLogSegment.setText(segmentText);
+
+            View.OnClickListener editClick = v -> {
+                if (listener != null) {
+                    listener.onStopLogClick(row);
+                }
+            };
+            binding.btnLogEdit.setOnClickListener(editClick);
+            binding.getRoot().setOnClickListener(editClick);
         }
+    }
+
+    /**
+     * Timing provenance string constants kept local to avoid coupling the adapter to persistence.
+     */
+    private static final class StopTimeEditRulesSource {
+        static final String MANUAL = "MANUAL";
+        static final String INFERRED_PASSAGE = "INFERRED_PASSAGE";
     }
 }

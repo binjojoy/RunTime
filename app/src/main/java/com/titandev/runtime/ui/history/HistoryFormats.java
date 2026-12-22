@@ -1,32 +1,46 @@
 package com.titandev.runtime.ui.history;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.time.temporal.WeekFields;
 import java.util.Locale;
 
 /**
  * Shared local formatting for history rows and the trip detail sheet.
- * All numeric output uses tabular-friendly fixed-width segments and compact units.
+ *
+ * <p>Date labels use the device local time zone: {@code Today}, {@code Yesterday}, the weekday
+ * name when the date falls in the current or previous calendar week (locale week fields), and
+ * otherwise {@code MMM dd}. Numeric output uses tabular-friendly fixed-width segments and compact
+ * units.</p>
  */
 public final class HistoryFormats {
-
-    private static final DateTimeFormatter DAY_MONTH =
-            DateTimeFormatter.ofPattern("d MMM", Locale.getDefault());
-    private static final DateTimeFormatter DAY_MONTH_YEAR =
-            DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault());
 
     private HistoryFormats() {
     }
 
     public static String dateTime(long millis) {
+        return dateTime(millis, ZoneId.systemDefault(), LocalDate.now(), Locale.getDefault());
+    }
+
+    @NonNull
+    public static String dateTime(
+            long millis,
+            @NonNull ZoneId zone,
+            @NonNull LocalDate today,
+            @NonNull Locale locale) {
         if (millis <= 0L) {
             return "-";
         }
-        ZonedDateTime dateTime = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault());
-        return dateLabel(dateTime.toLocalDate()) + ", " + formatClock(dateTime);
+        ZonedDateTime dateTime = Instant.ofEpochMilli(millis).atZone(zone);
+        return dateLabel(dateTime.toLocalDate(), today, locale) + ", " + formatClock(dateTime);
     }
 
     public static String time(long millis) {
@@ -37,23 +51,90 @@ public final class HistoryFormats {
     }
 
     public static String timeRange(long startMillis, long endMillis) {
+        return timeRange(
+                startMillis,
+                endMillis,
+                ZoneId.systemDefault(),
+                LocalDate.now(),
+                Locale.getDefault());
+    }
+
+    @NonNull
+    public static String timeRange(
+            long startMillis,
+            long endMillis,
+            @NonNull ZoneId zone,
+            @NonNull LocalDate today,
+            @NonNull Locale locale) {
         if (startMillis <= 0L && endMillis <= 0L) {
             return "-";
         }
         if (startMillis <= 0L) {
-            return dateTime(endMillis);
+            return dateTime(endMillis, zone, today, locale);
         }
         if (endMillis <= 0L) {
-            return dateTime(startMillis);
+            return dateTime(startMillis, zone, today, locale);
         }
-        ZonedDateTime start = Instant.ofEpochMilli(startMillis).atZone(ZoneId.systemDefault());
-        ZonedDateTime end = Instant.ofEpochMilli(endMillis).atZone(ZoneId.systemDefault());
+        ZonedDateTime start = Instant.ofEpochMilli(startMillis).atZone(zone);
+        ZonedDateTime end = Instant.ofEpochMilli(endMillis).atZone(zone);
         if (start.toLocalDate().equals(end.toLocalDate())) {
-            return dateLabel(start.toLocalDate()) + ", "
+            return dateLabel(start.toLocalDate(), today, locale) + ", "
                     + formatClock(start) + " \u2013 " + formatClock(end);
         }
-        return dateLabel(start.toLocalDate()) + ", " + formatClock(start)
-                + " \u2013 " + dateLabel(end.toLocalDate()) + ", " + formatClock(end);
+        return dateLabel(start.toLocalDate(), today, locale) + ", " + formatClock(start)
+                + " \u2013 " + dateLabel(end.toLocalDate(), today, locale) + ", "
+                + formatClock(end);
+    }
+
+    /**
+     * Date-only label for a timestamp in the supplied zone and locale.
+     */
+    @NonNull
+    public static String dateLabel(
+            long millis,
+            @NonNull ZoneId zone,
+            @NonNull LocalDate today,
+            @NonNull Locale locale) {
+        if (millis <= 0L) {
+            return "-";
+        }
+        LocalDate date = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate();
+        return dateLabel(date, today, locale);
+    }
+
+    @NonNull
+    public static String dateLabel(
+            @NonNull LocalDate date,
+            @NonNull LocalDate today,
+            @NonNull Locale locale) {
+        if (date.equals(today)) {
+            return "Today";
+        }
+        if (date.equals(today.minusDays(1))) {
+            return "Yesterday";
+        }
+        if (inCurrentOrPreviousCalendarWeek(date, today, locale)) {
+            DayOfWeek dayOfWeek = date.getDayOfWeek();
+            return dayOfWeek.getDisplayName(TextStyle.FULL, locale);
+        }
+        return DateTimeFormatter.ofPattern("MMM dd", locale).format(date);
+    }
+
+    private static boolean inCurrentOrPreviousCalendarWeek(
+            @NonNull LocalDate date,
+            @NonNull LocalDate today,
+            @NonNull Locale locale) {
+        WeekFields weekFields = WeekFields.of(locale);
+        LocalDate previousWeek = today.minusWeeks(1);
+        boolean inCurrentWeek = date.get(weekFields.weekBasedYear())
+                == today.get(weekFields.weekBasedYear())
+                && date.get(weekFields.weekOfWeekBasedYear())
+                == today.get(weekFields.weekOfWeekBasedYear());
+        boolean inPreviousWeek = date.get(weekFields.weekBasedYear())
+                == previousWeek.get(weekFields.weekBasedYear())
+                && date.get(weekFields.weekOfWeekBasedYear())
+                == previousWeek.get(weekFields.weekOfWeekBasedYear());
+        return inCurrentWeek || inPreviousWeek;
     }
 
     /**
@@ -76,18 +157,15 @@ public final class HistoryFormats {
         return String.format(Locale.US, "%dm", minutes);
     }
 
-    private static String dateLabel(LocalDate date) {
-        LocalDate today = LocalDate.now();
-        if (date.equals(today)) {
-            return "Today";
+    /**
+     * Formats a nullable duration honestly; missing values are never shown as zero.
+     */
+    @NonNull
+    public static String durationOrUnavailable(@Nullable Long totalSec) {
+        if (totalSec == null) {
+            return "Unavailable";
         }
-        if (date.equals(today.minusDays(1))) {
-            return "Yesterday";
-        }
-        if (date.getYear() == today.getYear()) {
-            return DAY_MONTH.format(date);
-        }
-        return DAY_MONTH_YEAR.format(date);
+        return duration(totalSec);
     }
 
     private static String formatClock(ZonedDateTime dateTime) {

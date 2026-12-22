@@ -9,7 +9,6 @@ import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -30,11 +29,13 @@ import com.titandev.runtime.data.local.model.JourneySuggestionRow;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
 import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.TripAnalytics;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.history.HistoryFormats;
 import com.titandev.runtime.ui.history.TripDetailBottomSheet;
+import com.titandev.runtime.ui.history.TripHistoryAdapter;
 import com.titandev.runtime.ui.settings.SettingsActivity;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
@@ -407,40 +408,33 @@ public class HomeFragment extends Fragment {
         binding.recentSection.setVisibility(View.VISIBLE);
         binding.tvHomeRecentCorridor.setText(buildCorridorLabel(recentRow));
 
-        long start = recentRow.trip.getDisplayStartMillis();
-        long end = recentRow.trip.getEffectiveEndMillis();
-        long summedSec = Math.max(0L, recentRow.trip.totalMovingSec)
-                + Math.max(0L, recentRow.trip.totalStopDwellSec)
-                + Math.max(0L, recentRow.trip.totalTrafficDelaySec);
-        long durationSec = end > start ? (end - start) / 1000L : summedSec;
-        if (durationSec > 0L && end <= start) {
-            end = start + durationSec * 1000L;
-        }
-
+        TripEntity trip = recentRow.trip;
+        TripAnalytics analytics = TripAnalytics.from(trip, null);
+        long start = analytics.startMillis;
+        long end = analytics.endMillis;
         binding.tvHomeRecentTime.setText(end > start
                 ? HistoryFormats.timeRange(start, end)
                 : HistoryFormats.dateTime(start));
 
-        long trafficSec = Math.max(0L, recentRow.trip.totalTrafficDelaySec);
-        if (trafficSec > 0L) {
-            int delayedMin = (int) Math.max(1L, Math.round(trafficSec / 60.0));
-            binding.tvHomeRecentBadge.setBackgroundResource(R.drawable.bg_tag_warning);
-            binding.tvHomeRecentBadge.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.rt_on_warning));
-            binding.tvHomeRecentBadge.setText(
-                    getString(R.string.home_recent_delay_format, delayedMin));
-        } else {
-            binding.tvHomeRecentBadge.setBackgroundResource(R.drawable.bg_tag_primary);
-            binding.tvHomeRecentBadge.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.rt_on_primary_container));
-            binding.tvHomeRecentBadge.setText(R.string.home_recent_on_time);
-        }
+        binding.tvHomeRecentBadge.setText(
+                TripHistoryAdapter.statusLabel(requireContext(), analytics.arrival));
+        TripHistoryAdapter.applyStatusStyle(
+                requireContext(), binding.tvHomeRecentBadge, analytics.arrival);
 
-        double avgSpeed = Math.max(0.0, recentRow.trip.avgSpeedKmh);
-        binding.tvHomeRecentMeta.setText(getString(
-                R.string.home_recent_meta_format,
-                HistoryFormats.duration(durationSec),
-                avgSpeed));
+        double avgSpeed = Double.isFinite(trip.avgSpeedKmh)
+                ? Math.max(0.0, trip.avgSpeedKmh) : 0.0;
+        String durationText = HistoryFormats.durationOrUnavailable(
+                analytics.actualDurationSec);
+        if (avgSpeed > 0.0) {
+            binding.tvHomeRecentMeta.setText(getString(
+                    R.string.home_recent_meta_format,
+                    durationText,
+                    avgSpeed));
+        } else {
+            binding.tvHomeRecentMeta.setText(getString(
+                    R.string.home_recent_meta_no_speed_format,
+                    durationText));
+        }
     }
 
     @NonNull

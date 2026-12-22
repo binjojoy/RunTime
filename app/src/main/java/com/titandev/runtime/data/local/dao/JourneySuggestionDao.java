@@ -43,6 +43,9 @@ public interface JourneySuggestionDao {
     @Query("SELECT * FROM journey_suggestions WHERE suggestionId = :suggestionId LIMIT 1")
     JourneySuggestionEntity getByIdSync(long suggestionId);
 
+    @Query("UPDATE journey_suggestions SET confirmedTripId = NULL WHERE confirmedTripId = :tripId")
+    int clearConfirmedTripReference(long tripId);
+
     @Query("UPDATE journey_suggestions SET status = :status "
             + "WHERE status = 'PENDING' AND suggestionId != :keepSuggestionId")
     void supersedeOtherPending(String status, long keepSuggestionId);

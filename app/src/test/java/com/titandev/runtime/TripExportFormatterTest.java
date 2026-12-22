@@ -1,0 +1,297 @@
+package com.titandev.runtime;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.titandev.runtime.data.export.TripExportFormat;
+import com.titandev.runtime.data.export.TripExportFormatter;
+import com.titandev.runtime.data.local.entity.BusEntity;
+import com.titandev.runtime.data.local.entity.RouteEntity;
+import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
+import com.titandev.runtime.data.local.entity.TripEntity;
+import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
+import com.titandev.runtime.data.local.model.StopTimeLogRow;
+import com.titandev.runtime.domain.EtaEstimateSource;
+import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyStatus;
+import com.titandev.runtime.domain.Operator;
+import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.StopType;
+
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+public class TripExportFormatterTest {
+
+    private static final long START = 1_700_000_000_000L;
+    private static final long EXPECTED_ARRIVAL = START + 600_000L;
+    // Manual destination correction: actual reach is on time; completion (leave) is later.
+    private static final long ACTUAL_ARRIVAL = EXPECTED_ARRIVAL + 30_000L;
+    private static final long COMPLETION = EXPECTED_ARRIVAL + 75_000L;
+
+    private static TripEntity buildTrip() {
+        TripEntity trip = new TripEntity(
+                "route_1",
+                null,
+                Operator.KSRTC,
+                ServiceClass.ORD,
+                "stop_origin",
+                "stop_dest",
+                "stop_origin",
+                null,
+                JourneyStatus.COMPLETED,
+                START,
+                null,
+                null,
+                null,
+                null,
+                COMPLETION,
+                null,
+                EXPECTED_ARRIVAL,
+                null,
+                ACTUAL_ARRIVAL,
+                0,
+                EtaEstimateSource.SERVICE_CLASS_BASELINE,
+                0.8,
+                2,
+                500L,
+                30L,
+                10L,
+                30.5,
+                45.0,
+                1_800L,
+                false,
+                false);
+        trip.tripId = 77L;
+        return trip;
+    }
+
+    private static RouteEntity buildRoute() {
+        return new RouteEntity(
+                "route_1",
+                "Route, \"A\"",
+                "stop_origin",
+                "stop_dest",
+                12.0,
+                1_800L,
+                null,
+                "OSM",
+                1_700_000_000_000L);
+    }
+
+    private static BusEntity buildBus() {
+        return new BusEntity(
+                "KSRTC Fast", "KL01AB1234", Operator.KSRTC, ServiceClass.ORD, 420, null);
+    }
+
+    private static StopEntity buildStop(String id, String name, String code, StopType type) {
+        return new StopEntity(
+                id, name, code, type, false, 10.0, 76.0, 30, null, "seed",
+                true, "mapped_bus_stop");
+    }
+
+    private static StopTimeLogRow buildLogRow() {
+        StopTimeLogEntity log = new StopTimeLogEntity(
+                77L,
+                "stop_dest",
+                EXPECTED_ARRIVAL,
+                EXPECTED_ARRIVAL + 30_000L,
+                null,
+                null,
+                null,
+                ACTUAL_ARRIVAL,
+                COMPLETION,
+                450L,
+                0L,
+                20L,
+                0L,
+                45L,
+                HaltReason.NONE,
+                null,
+                true,
+                false,
+                "MANUAL",
+                "Destination \"Stand\"",
+                "DST",
+                StopType.STAND.name());
+        log.logId = 91L;
+        StopTimeLogRow row = new StopTimeLogRow();
+        row.log = log;
+        row.stopName = "Destination \"Stand\"";
+        row.stopCode = "DST";
+        row.stopType = StopType.STAND;
+        return row;
+    }
+
+    private static TripTelemetrySampleEntity buildSample(long timestamp, double speed) {
+        return new TripTelemetrySampleEntity(
+                77L, timestamp, 4.2, 0.35, speed, 8.5, 90.0, "stop_origin", 1);
+    }
+
+    @Test
+    public void jsonExportContainsSummaryStopTimingsAndTelemetryWithHonestValues() {
+        String json = TripExportFormatter.buildJson(
+                buildTrip(),
+                buildRoute(),
+                buildBus(),
+                buildStop("stop_origin", "Origin", "ORG", StopType.STAND),
+                buildStop("stop_dest", "Destination \"Stand\"", "DST", StopType.STAND),
+                Collections.singletonList(buildLogRow()),
+                Collections.singletonList(buildSample(START + 100_000L, 32.5)));
+
+        JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+        assertEquals(1, root.get("formatVersion").getAsInt());
+        JsonObject trip = root.getAsJsonObject("trip");
+        assertEquals(77L, trip.get("tripId").getAsLong());
+        assertEquals("Route, \"A\"", trip.get("routeName").getAsString());
+        assertEquals("KSRTC Fast", trip.get("busName").getAsString());
+        assertEquals("ON_TIME", trip.get("arrivalStatus").getAsString());
+        assertEquals("On time", trip.get("arrivalStatusLabel").getAsString());
+        assertEquals(ACTUAL_ARRIVAL, trip.get("actualArrivalMillis").getAsLong());
+        assertEquals(COMPLETION, trip.get("actualCompletionMillis").getAsLong());
+        assertEquals(675L, trip.get("actualDurationSec").getAsLong());
+        assertEquals(600L, trip.get("expectedDurationSec").getAsLong());
+        assertEquals(20L, trip.get("estimatedSegmentDelaySec").getAsLong());
+        assertEquals(10L, trip.get("confirmedTrafficDelaySec").getAsLong());
+        assertEquals(0, trip.get("arrivalDeviationMinutes").getAsInt());
+
+        JsonArray stopTimings = root.getAsJsonArray("stopTimings");
+        assertEquals(1, stopTimings.size());
+        JsonObject stopLog = stopTimings.get(0).getAsJsonObject();
+        assertEquals(91L, stopLog.get("logId").getAsLong());
+        assertTrue(stopLog.get("isManuallyEdited").getAsBoolean());
+        assertEquals("MANUAL", stopLog.get("timingSource").getAsString());
+        assertEquals(45L, stopLog.get("dwellSec").getAsLong());
+
+        JsonArray telemetry = root.getAsJsonArray("telemetry");
+        assertEquals(1, telemetry.size());
+        assertEquals(32.5, telemetry.get(0).getAsJsonObject().get("speedKmh").getAsDouble(),
+                1e-9);
+    }
+
+    @Test
+    public void jsonAndTextExportUnavailableValuesInsteadOfInventingData() {
+        String json = TripExportFormatter.buildJson(
+                buildTrip(), null, null, null, null, null, null);
+        JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+        JsonObject trip = root.getAsJsonObject("trip");
+        assertTrue(trip.get("estimatedSegmentDelaySec").isJsonNull());
+        assertTrue(trip.get("routeName").isJsonNull());
+        assertTrue(trip.get("busName").isJsonNull());
+        assertEquals(0, root.getAsJsonArray("stopTimings").size());
+        assertEquals(0, root.getAsJsonArray("telemetry").size());
+
+        String text = TripExportFormatter.buildText(
+                buildTrip(), null, null, null, null, null, null);
+        assertTrue(text.contains("Estimated segment delay (s): Unavailable"));
+        assertTrue(text.contains("No stop time logs recorded."));
+        assertTrue(text.contains("No telemetry samples recorded."));
+        assertTrue(text.contains("Arrival result: On time"));
+        assertTrue(text.contains("Synthetic debug data: no"));
+        assertTrue(text.contains("Route: route_1"));
+    }
+
+    @Test
+    public void csvExportEscapesFieldsAndSeparatesSections() {
+        String csv = TripExportFormatter.buildCsv(
+                buildTrip(),
+                buildRoute(),
+                buildBus(),
+                buildStop("stop_origin", "Origin", "ORG", StopType.STAND),
+                buildStop("stop_dest", "Destination \"Stand\"", "DST", StopType.STAND),
+                Collections.singletonList(buildLogRow()),
+                Collections.singletonList(buildSample(START + 100_000L, 32.5)));
+
+        assertTrue(csv.contains("field,value"));
+        assertTrue(csv.contains("\"Route, \"\"A\"\"\""));
+        assertTrue(csv.contains("actualArrivalMillis," + ACTUAL_ARRIVAL));
+        assertTrue(csv.contains("actualCompletionMillis," + COMPLETION));
+        assertTrue(csv.contains("arrivalStatus,ON_TIME"));
+        assertTrue(csv.contains("estimatedSegmentDelaySec,20"));
+
+        assertTrue(csv.contains("logId,tripId,stopId,stopName"));
+        assertTrue(csv.contains("\"Destination \"\"Stand\"\"\""));
+        assertTrue(csv.contains(",20,0,NONE,true,false,MANUAL"));
+
+        assertTrue(csv.contains("sampleId,tripId,timestampMillis"));
+        assertTrue(csv.contains("32.50"));
+        // Empty optional values are empty CSV cells, never fabricated numbers.
+        assertTrue(csv.contains("bearingDegrees"));
+    }
+
+    @Test
+    public void zipExportContainsSummaryStopTimingsAndTelemetryEntries() throws IOException {
+        byte[] bytes = TripExportFormatter.buildBytes(
+                TripExportFormat.ZIP,
+                buildTrip(),
+                buildRoute(),
+                buildBus(),
+                buildStop("stop_origin", "Origin", "ORG", StopType.STAND),
+                buildStop("stop_dest", "Destination \"Stand\"", "DST", StopType.STAND),
+                Collections.singletonList(buildLogRow()),
+                Collections.singletonList(buildSample(START + 100_000L, 32.5)));
+
+        Map<String, String> entries = readZip(bytes);
+        assertEquals(4, entries.size());
+        assertNotNull(entries.get("summary.json"));
+        assertNotNull(entries.get("summary.txt"));
+        assertNotNull(entries.get("stop-timings.csv"));
+        assertNotNull(entries.get("telemetry.csv"));
+        assertTrue(entries.get("summary.json").contains("\"tripId\": 77"));
+        assertTrue(entries.get("stop-timings.csv").contains("MANUAL"));
+        assertTrue(entries.get("telemetry.csv").contains("32.50"));
+    }
+
+    @Test
+    public void allFormatsAreUtf8BytesAndFileNameUsesTripAndExtension() {
+        TripEntity trip = buildTrip();
+
+        String txt = new String(
+                TripExportFormatter.buildBytes(
+                        TripExportFormat.TEXT,
+                        trip, null, null, null, null,
+                        Collections.<StopTimeLogRow>emptyList(),
+                        Collections.<TripTelemetrySampleEntity>emptyList()),
+                StandardCharsets.UTF_8);
+        assertTrue(txt.startsWith("RunTime journey summary"));
+        assertTrue(txt.contains("Trip ID: 77"));
+
+        String baseName = TripExportFormatter.buildFileName(trip, TripExportFormat.CSV, 1_700_000_000_000L);
+        assertTrue(baseName.startsWith("runtime-journey-77-"));
+        assertTrue(baseName.endsWith(".csv"));
+        assertTrue(TripExportFormatter.buildFileName(trip, TripExportFormat.ZIP, 0L).endsWith(".zip"));
+        assertEquals("text/plain", TripExportFormat.TEXT.mimeType);
+        assertEquals("txt", TripExportFormat.TEXT.extension);
+    }
+
+    private static Map<String, String> readZip(byte[] bytes) throws IOException {
+        Map<String, String> entries = new HashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            ZipEntry entry;
+            byte[] buffer = new byte[1024];
+            while ((entry = zip.getNextEntry()) != null) {
+                StringBuilder content = new StringBuilder();
+                int read;
+                while ((read = zip.read(buffer)) > 0) {
+                    content.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
+                }
+                entries.put(entry.getName(), content.toString());
+                zip.closeEntry();
+            }
+        }
+        return entries;
+    }
+}

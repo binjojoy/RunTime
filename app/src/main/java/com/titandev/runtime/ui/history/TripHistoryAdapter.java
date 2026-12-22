@@ -1,11 +1,13 @@
 package com.titandev.runtime.ui.history;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -14,11 +16,16 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.ItemTripHistoryBinding;
+import com.titandev.runtime.domain.TripAnalytics;
+import com.titandev.runtime.domain.TripArrivalStatus;
 
 import java.util.Objects;
 
 /**
  * RecyclerView adapter for completed trips in {@code HistoryFragment}.
+ *
+ * <p>Rows show only the start-to-destination corridor, local date/start-end times, actual
+ * duration and the shared arrival status; overlapping analyzer counters are never shown here.</p>
  */
 public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryAdapter.TripViewHolder> {
 
@@ -46,19 +53,25 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
                                                   @NonNull TripHistoryRow newItem) {
                     TripEntity a = oldItem.trip;
                     TripEntity b = newItem.trip;
-                    return a.getEffectiveEndMillis() == b.getEffectiveEndMillis()
-                            && a.totalMovingSec == b.totalMovingSec
-                            && a.totalStopDwellSec == b.totalStopDwellSec
-                            && a.totalTrafficDelaySec == b.totalTrafficDelaySec
-                            && Double.compare(a.avgSpeedKmh, b.avgSpeedKmh) == 0
-                            && Double.compare(a.topSpeedKmh, b.topSpeedKmh) == 0
-                            && a.isManualEntry == b.isManualEntry
+                    return a.requestedAtMillis == b.requestedAtMillis
+                            && Objects.equals(a.observedOriginDepartureMillis,
+                                    b.observedOriginDepartureMillis)
+                            && Objects.equals(a.inferredOriginDepartureMillis,
+                                    b.inferredOriginDepartureMillis)
+                            && Objects.equals(a.actualBoardingMillis, b.actualBoardingMillis)
+                            && Objects.equals(a.boardingStandReachedMillis,
+                                    b.boardingStandReachedMillis)
+                            && Objects.equals(a.actualCompletionMillis, b.actualCompletionMillis)
+                            && Objects.equals(a.actualArrivalMillis, b.actualArrivalMillis)
+                            && Objects.equals(a.initialExpectedArrivalMillis,
+                                    b.initialExpectedArrivalMillis)
                             && Objects.equals(oldItem.routeName, newItem.routeName)
-                            && Objects.equals(oldItem.busDisplayName, newItem.busDisplayName)
                             && Objects.equals(oldItem.originStopName, newItem.originStopName)
                             && Objects.equals(oldItem.originStopCode, newItem.originStopCode)
-                            && Objects.equals(oldItem.destinationStopName, newItem.destinationStopName)
-                            && Objects.equals(oldItem.destinationStopCode, newItem.destinationStopCode);
+                            && Objects.equals(oldItem.destinationStopName,
+                                    newItem.destinationStopName)
+                            && Objects.equals(oldItem.destinationStopCode,
+                                    newItem.destinationStopCode);
                 }
             };
 
@@ -84,6 +97,7 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
         }
 
         void bind(@NonNull TripHistoryRow row) {
+            Context ctx = binding.getRoot().getContext();
             TripEntity trip = row.trip;
             String originLabel = formatStopLabel(row.originStopCode, row.originStopName);
             String destLabel = formatStopLabel(row.destinationStopCode, row.destinationStopName);
@@ -93,50 +107,21 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
             } else if (row.routeName != null && !row.routeName.trim().isEmpty()) {
                 corridorTitle = row.routeName.trim();
             } else {
-                corridorTitle = binding.getRoot().getContext().getString(R.string.history_unknown_route);
+                corridorTitle = ctx.getString(R.string.history_unknown_route);
             }
             binding.tvTripCorridor.setText(corridorTitle);
 
-            boolean showRouteName = row.routeName != null
-                    && !row.routeName.trim().isEmpty()
-                    && !row.routeName.trim().equals(corridorTitle);
-            if (showRouteName) {
-                binding.tvTripRouteName.setVisibility(View.VISIBLE);
-                binding.tvTripRouteName.setText(row.routeName.trim());
-            } else {
-                binding.tvTripRouteName.setVisibility(View.GONE);
-            }
+            long startMillis = trip.getDisplayStartMillis();
+            long endMillis = trip.getEffectiveEndMillis();
+            binding.tvTripDate.setText(HistoryFormats.timeRange(startMillis, endMillis));
 
-            binding.tvTripDate.setText(HistoryFormats.timeRange(
-                    trip.getDisplayStartMillis(), trip.getEffectiveEndMillis()));
+            TripAnalytics analytics = TripAnalytics.from(trip, null);
+            binding.tvTripDuration.setText(HistoryFormats.durationOrUnavailable(
+                    analytics.actualDurationSec));
 
-            binding.tvTripService.setText(binding.getRoot().getContext().getString(
-                    R.string.history_service_format,
-                    formatOperator(trip.operator),
-                    trip.serviceClass.name()));
-
-            boolean hasBus = row.busDisplayName != null && !row.busDisplayName.trim().isEmpty();
-            if (hasBus) {
-                binding.tvTripBus.setVisibility(View.VISIBLE);
-                binding.tvTripBus.setText(binding.getRoot().getContext().getString(
-                        R.string.history_bus_format, row.busDisplayName.trim()));
-            } else {
-                binding.tvTripBus.setVisibility(View.GONE);
-            }
-
-            binding.tvTripManual.setVisibility(trip.isManualEntry ? View.VISIBLE : View.GONE);
-
-            binding.tvTripTotals.setText(binding.getRoot().getContext().getString(
-                    R.string.timeline_timers_fmt,
-                    HistoryFormats.duration(trip.totalMovingSec),
-                    HistoryFormats.duration(trip.totalStopDwellSec),
-                    HistoryFormats.duration(trip.totalTrafficDelaySec)));
-
-            binding.tvTripSpeeds.setText(binding.getRoot().getContext().getString(
-                    R.string.history_speed_pair_format,
-                    Math.max(0.0, trip.avgSpeedKmh),
-                    Math.max(0.0, trip.topSpeedKmh)));
-
+            TripArrivalStatus arrival = analytics.arrival;
+            binding.tvTripStatus.setText(statusLabel(ctx, arrival));
+            applyStatusStyle(ctx, binding.tvTripStatus, arrival);
             binding.getRoot().setOnClickListener(v -> listener.onTripClick(row));
         }
 
@@ -150,19 +135,47 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
             }
             return null;
         }
+    }
 
-        @NonNull
-        private String formatOperator(@Nullable com.titandev.runtime.domain.Operator operator) {
-            if (operator == com.titandev.runtime.domain.Operator.KSRTC) {
-                return "KSRTC";
-            }
-            if (operator == com.titandev.runtime.domain.Operator.PRIVATE) {
-                return "Private";
-            }
-            if (operator == com.titandev.runtime.domain.Operator.OTHER) {
-                return "Other";
-            }
-            return "";
+    @NonNull
+    public static String statusLabel(@NonNull Context ctx, @NonNull TripArrivalStatus status) {
+        switch (status.kind) {
+            case ON_TIME:
+                return ctx.getString(R.string.history_status_on_time);
+            case LATE:
+                return ctx.getString(R.string.history_status_late_format,
+                        (int) status.deviationMinutes);
+            case EARLY:
+                return ctx.getString(R.string.history_status_early_format,
+                        (int) status.deviationMinutes);
+            case UNAVAILABLE:
+            default:
+                return ctx.getString(R.string.history_status_unavailable);
+        }
+    }
+
+    public static void applyStatusStyle(
+            @NonNull Context ctx,
+            @NonNull android.widget.TextView view,
+            @NonNull TripArrivalStatus status) {
+        switch (status.kind) {
+            case ON_TIME:
+                view.setBackgroundResource(R.drawable.bg_tag_primary);
+                view.setTextColor(ContextCompat.getColor(ctx, R.color.rt_on_primary_container));
+                break;
+            case LATE:
+                view.setBackgroundResource(R.drawable.bg_tag_alert);
+                view.setTextColor(ContextCompat.getColor(ctx, R.color.rt_on_error));
+                break;
+            case EARLY:
+                view.setBackgroundResource(R.drawable.bg_tag_warning);
+                view.setTextColor(ContextCompat.getColor(ctx, R.color.rt_on_warning));
+                break;
+            case UNAVAILABLE:
+            default:
+                view.setBackgroundResource(R.drawable.bg_tag_neutral);
+                view.setTextColor(ContextCompat.getColor(ctx, R.color.rt_on_surface_variant));
+                break;
         }
     }
 }

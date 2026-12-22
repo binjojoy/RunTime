@@ -15,6 +15,8 @@ import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHistoryBinding;
+import com.titandev.runtime.domain.TripAnalytics;
+import com.titandev.runtime.domain.TripArrivalStatus;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -102,10 +104,11 @@ public class HistoryFragment extends Fragment {
             if (row == null || row.trip == null) {
                 continue;
             }
-            if (row.trip.totalTrafficDelaySec > 0L) {
-                delayedCount++;
-            } else {
+            TripArrivalStatus arrival = TripArrivalStatus.evaluate(row.trip);
+            if (arrival.isOnTime()) {
                 onTimeCount++;
+            } else if (arrival.isLate()) {
+                delayedCount++;
             }
         }
         binding.chipFilterAll.setText(
@@ -120,9 +123,11 @@ public class HistoryFragment extends Fragment {
             if (row == null || row.trip == null) {
                 continue;
             }
-            boolean delayed = row.trip.totalTrafficDelaySec > 0L;
+            TripArrivalStatus arrival = TripArrivalStatus.evaluate(row.trip);
+            boolean onTime = arrival.isOnTime();
+            boolean delayed = arrival.isLate();
             if (filterMode == FILTER_ALL
-                    || (filterMode == FILTER_ON_TIME && !delayed)
+                    || (filterMode == FILTER_ON_TIME && onTime)
                     || (filterMode == FILTER_DELAYED && delayed)) {
                 filtered.add(row);
             }
@@ -142,7 +147,8 @@ public class HistoryFragment extends Fragment {
     }
 
     private void renderSummary(@NonNull List<TripHistoryRow> rows) {
-        long totalMovingSec = 0L;
+        long totalJourneySec = 0L;
+        boolean hasJourneyDuration = false;
         double speedSum = 0.0;
         int speedCount = 0;
         int validTrips = 0;
@@ -151,8 +157,12 @@ public class HistoryFragment extends Fragment {
                 continue;
             }
             validTrips++;
-            totalMovingSec += Math.max(0L, row.trip.totalMovingSec);
-            if (row.trip.avgSpeedKmh > 0.0) {
+            TripAnalytics analytics = TripAnalytics.from(row.trip, null);
+            if (analytics.actualDurationSec != null) {
+                totalJourneySec += analytics.actualDurationSec;
+                hasJourneyDuration = true;
+            }
+            if (Double.isFinite(row.trip.avgSpeedKmh) && row.trip.avgSpeedKmh > 0.0) {
                 speedSum += row.trip.avgSpeedKmh;
                 speedCount++;
             }
@@ -160,8 +170,12 @@ public class HistoryFragment extends Fragment {
         double averageSpeed = speedCount > 0 ? speedSum / speedCount : 0.0;
 
         binding.tvSummaryTripCount.setText(String.valueOf(validTrips));
-        binding.tvSummaryMoving.setText(HistoryFormats.duration(totalMovingSec));
-        binding.tvSummaryAvgSpeed.setText(getString(R.string.history_speed_value_format, averageSpeed));
+        binding.tvSummaryMoving.setText(hasJourneyDuration
+                ? HistoryFormats.duration(totalJourneySec)
+                : getString(R.string.history_detail_unavailable));
+        binding.tvSummaryAvgSpeed.setText(speedCount > 0
+                ? getString(R.string.history_speed_value_format, averageSpeed)
+                : getString(R.string.history_detail_unavailable));
     }
 
     private void showEmptyState(int titleRes, int bodyRes) {

@@ -68,6 +68,7 @@ import com.titandev.runtime.domain.TelemetrySampler;
 import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TrafficAndHaltAnalyzer;
 import com.titandev.runtime.domain.TrafficEvidence;
+import com.titandev.runtime.domain.TripArrivalStatus;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
@@ -1050,9 +1051,11 @@ public class LiveTrackingService extends Service {
         final Long completionMillis = end == SessionEnd.COMPLETED ? nowMillis : null;
         final Long arrivalMillis = end == SessionEnd.COMPLETED ? nowMillis : null;
         final Integer deviationMinutes;
-        if (end == SessionEnd.COMPLETED && initialExpectedArrivalMillis > 0L) {
-            deviationMinutes = (int) Math.round(
-                    (nowMillis - initialExpectedArrivalMillis) / 60000.0);
+        if (end == SessionEnd.COMPLETED) {
+            deviationMinutes = TripArrivalStatus.evaluate(
+                    nowMillis,
+                    initialExpectedArrivalMillis,
+                    resolveDisplayStartReferenceMillis()).signedDeviationMinutesOrNull();
         } else {
             deviationMinutes = null;
         }
@@ -1132,6 +1135,26 @@ public class LiveTrackingService extends Service {
         sessionInitialized = false;
         paused = false;
         stopForegroundAndStopSelf();
+    }
+
+    /**
+     * Mirrors {@link TripEntity#getDisplayStartMillis()} so final arrival status uses the same
+     * recorded start reference that history rows will later compare against the expected arrival.
+     */
+    private long resolveDisplayStartReferenceMillis() {
+        if (observedOriginDepartureMillis != null && observedOriginDepartureMillis > 0L) {
+            return observedOriginDepartureMillis;
+        }
+        if (inferredOriginDepartureMillis != null && inferredOriginDepartureMillis > 0L) {
+            return inferredOriginDepartureMillis;
+        }
+        if (actualBoardingMillis != null && actualBoardingMillis > 0L) {
+            return actualBoardingMillis;
+        }
+        if (boardingStandReachedMillis != null && boardingStandReachedMillis > 0L) {
+            return boardingStandReachedMillis;
+        }
+        return Math.max(0L, requestedAtMillis);
     }
 
     private void stopForegroundAndStopSelf() {

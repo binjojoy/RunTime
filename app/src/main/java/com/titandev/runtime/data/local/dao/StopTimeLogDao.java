@@ -34,6 +34,12 @@ public interface StopTimeLogDao {
             + "ORDER BY logId ASC LIMIT 1")
     StopTimeLogEntity getLogForTripStopSync(long tripId, String stopId);
 
+    @Query("SELECT * FROM stop_time_logs WHERE logId = :logId LIMIT 1")
+    StopTimeLogEntity getByIdSync(long logId);
+
+    @Query("DELETE FROM stop_time_logs WHERE tripId = :tripId")
+    int deleteLogsForTrip(long tripId);
+
     @Query("SELECT l.*, "
             + "COALESCE(l.stopNameSnapshot, s.stopName) AS stopName, "
             + "COALESCE(l.stopCodeSnapshot, s.stopCode) AS stopCode, "
