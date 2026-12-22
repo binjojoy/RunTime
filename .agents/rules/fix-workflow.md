@@ -12,6 +12,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
 5. Implement **only** the scope of the current numbered fix. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or the UI backlog unless explicitly assigned.
 6. Do not bump `versionName`/`versionCode` per prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`).
+7. Before making any changes for a new fix, run `git status`. If there are uncommitted changes from the previous fix, stop and ask the developer for confirmation to commit all of them before starting the new fix.
 
 ## 2. Definition of done for a fix (agent side)
 

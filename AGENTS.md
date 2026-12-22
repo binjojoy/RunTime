@@ -6,7 +6,7 @@ PACKAGE: com.titandev.runtime
 
 ## Per-fix workflow — mandatory
 
-Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checklist, report format, developer preferences) and the **"Mandatory repository reconciliation rules"** section of `genral_fix_instructions.md`. The agent never runs Gradle and never commits; the developer does. The "Important reconciliations applied" section is background context, summarised in `fix-workflow.md`, and is not a work list.
+Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checklist, report format, developer preferences) and the **"Mandatory repository reconciliation rules"** section of `genral_fix_instructions.md`. Before making any changes for a new fix, check `git status`; if uncommitted changes from the previous fix exist, stop and ask the developer to confirm committing them before starting the new fix. The agent never runs Gradle and never commits; the developer does. The "Important reconciliations applied" section is background context, summarised in `fix-workflow.md`, and is not a work list.
 
 ## Version management — mandatory
 

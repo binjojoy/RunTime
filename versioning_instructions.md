@@ -16,7 +16,7 @@
 
 ## Rules to follow
 
-1. **Do not bump the version for every commit.** Keep the current version while implementing a milestone. Move to the next version only after all fixes assigned to that milestone are complete and tested.
+1. **Do not bump the version for every commit.** Keep the current version while implementing a milestone. Move to the next version only after all fixes assigned to that milestone are complete and tested. Every version on this roadmap must be released on GitHub after all fixes assigned to it are complete, built, and tested.
 2. Set Gradle `versionName` to the exact version in the roadmap. Keep the `-alpha` suffix until a later release decision changes it.
 3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build.
 4. Before marking a milestone complete, run the relevant unit tests and build checks. Do not bump the version or claim completion when required checks fail; report blockers instead.
