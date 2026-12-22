@@ -113,6 +113,47 @@ public final class DatabaseMigrations {
     };
 
     /**
+     * Version 5 -> 6:
+     * - Adds local-only pending bus-journey suggestions produced by opt-in automatic detection.
+     * Existing routes, stops, buses, trips, stop logs and telemetry rows are untouched.
+     */
+    public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `journey_suggestions` ("
+                    + "`suggestionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`routeId` TEXT NOT NULL, "
+                    + "`originStopId` TEXT NOT NULL, "
+                    + "`destinationStopId` TEXT NOT NULL, "
+                    + "`detectedStartMillis` INTEGER NOT NULL, "
+                    + "`detectedEndMillis` INTEGER NOT NULL, "
+                    + "`movingSec` INTEGER NOT NULL, "
+                    + "`avgSpeedKmh` REAL NOT NULL, "
+                    + "`maxSpeedKmh` REAL NOT NULL, "
+                    + "`confidence` REAL NOT NULL, "
+                    + "`onRouteFraction` REAL NOT NULL, "
+                    + "`sampleCount` INTEGER NOT NULL, "
+                    + "`status` TEXT NOT NULL, "
+                    + "`createdAtMillis` INTEGER NOT NULL, "
+                    + "`confirmedTripId` INTEGER, "
+                    + "FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE , "
+                    + "FOREIGN KEY(`originStopId`) REFERENCES `stops`(`stopId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE , "
+                    + "FOREIGN KEY(`destinationStopId`) REFERENCES `stops`(`stopId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journey_suggestions_routeId` "
+                    + "ON `journey_suggestions` (`routeId`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journey_suggestions_originStopId` "
+                    + "ON `journey_suggestions` (`originStopId`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journey_suggestions_destinationStopId` "
+                    + "ON `journey_suggestions` (`destinationStopId`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_journey_suggestions_status` "
+                    + "ON `journey_suggestions` (`status`)");
+        }
+    };
+
+    /**
      * Installs the SQLite triggers that enforce the stop-code invariant for every database,
      * whether it was freshly created at v4 or upgraded through {@link #MIGRATION_3_4}.
      */

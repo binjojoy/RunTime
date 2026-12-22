@@ -277,6 +277,98 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Automatic journey suggestions (opt-in, off by default) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/settings_auto_detection_section"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_primary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/rt_space_lg">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_sensors"
+                        android:tint="@color/rt_on_surface_variant" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_md"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_auto_detection_title"
+                            android:textAppearance="@style/TextAppearance.RunTime.TitleSm"
+                            android:textColor="@color/rt_on_surface" />
+
+                        <TextView
+                            android:id="@+id/tvAutoDetectionSummary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/settings_auto_detection_summary_off"
+                            android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                            android:textColor="@color/rt_on_surface_variant" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchAutoDetection"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/settings_auto_detection_title"
+                        android:minHeight="@dimen/rt_touch_target_min" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:lineSpacingMultiplier="1.2"
+                    android:text="@string/settings_auto_detection_explanation"
+                    android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                    android:textColor="@color/rt_on_surface_variant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDeleteDetectionData"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/rt_touch_target_min"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/settings_auto_detection_delete"
+                    android:textAllCaps="false" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- About -->
         <TextView
             android:layout_width="wrap_content"

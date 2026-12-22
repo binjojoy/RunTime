@@ -23,6 +23,7 @@ public class DatabaseMigrationsTest {
     private static final String DATABASE_NAME = "migration-2-3-test";
     private static final String DATABASE_NAME_V4 = "migration-3-4-test";
     private static final String DATABASE_NAME_V5 = "migration-4-5-test";
+    private static final String DATABASE_NAME_V6 = "migration-5-6-test";
 
     @Test
     public void migrationPreservesCoordinatesAndMarksNewUnmappedStops() throws Exception {
@@ -348,6 +349,93 @@ public class DatabaseMigrationsTest {
         } finally {
             helper.close();
             context.deleteDatabase(DATABASE_NAME_V5);
+        }
+    }
+
+    @Test
+    public void migration5To6AddsJourneySuggestionsTable() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context.deleteDatabase(DATABASE_NAME_V6);
+        SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
+                SupportSQLiteOpenHelper.Configuration.builder(context)
+                        .name(DATABASE_NAME_V6)
+                        .callback(new SupportSQLiteOpenHelper.Callback(5) {
+                            @Override
+                            public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                                db.execSQL(
+                                        "CREATE TABLE `stops` (`stopId` TEXT NOT NULL, "
+                                                + "`stopName` TEXT NOT NULL, `stopCode` TEXT, "
+                                                + "`stopType` TEXT NOT NULL, "
+                                                + "`isFareStage` INTEGER NOT NULL, "
+                                                + "`latitude` REAL NOT NULL, "
+                                                + "`longitude` REAL NOT NULL, "
+                                                + "`hasCoordinates` INTEGER NOT NULL DEFAULT 1, "
+                                                + "`coordinateStatus` TEXT NOT NULL, "
+                                                + "`defaultDwellSec` INTEGER NOT NULL, "
+                                                + "`knownCellIds` TEXT, `source` TEXT NOT NULL, "
+                                                + "PRIMARY KEY(`stopId`))");
+                                db.execSQL(
+                                        "CREATE TABLE `routes` (`routeId` TEXT NOT NULL, "
+                                                + "`routeName` TEXT NOT NULL, "
+                                                + "`originStopId` TEXT NOT NULL, "
+                                                + "`destinationStopId` TEXT NOT NULL, "
+                                                + "`totalDistanceKm` REAL NOT NULL, "
+                                                + "`mapBaselineDurationSec` INTEGER NOT NULL, "
+                                                + "`routePolylineEncoded` TEXT, "
+                                                + "`mapProviderSource` TEXT NOT NULL, "
+                                                + "`lastSyncedMillis` INTEGER NOT NULL, "
+                                                + "PRIMARY KEY(`routeId`))");
+                            }
+
+                            @Override
+                            public void onUpgrade(
+                                    @NonNull SupportSQLiteDatabase db,
+                                    int oldVersion,
+                                    int newVersion) {
+                                throw new IllegalStateException("Unexpected test DB upgrade.");
+                            }
+                        })
+                        .build());
+        SupportSQLiteDatabase migrated = helper.getWritableDatabase();
+        try {
+            migrated.execSQL(
+                    "INSERT INTO `stops` (`stopId`, `stopName`, `stopCode`, `stopType`, "
+                            + "`isFareStage`, `latitude`, `longitude`, `hasCoordinates`, "
+                            + "`coordinateStatus`, `defaultDwellSec`, `knownCellIds`, `source`) "
+                            + "VALUES ('existing-stop', 'Existing stop', NULL, 'PASSING_STOP', "
+                            + "0, 10.0, 76.0, 1, 'mapped_bus_stop', 25, NULL, 'test')");
+            migrated.execSQL(
+                    "INSERT INTO `routes` (`routeId`, `routeName`, `originStopId`, "
+                            + "`destinationStopId`, `totalDistanceKm`, `mapBaselineDurationSec`, "
+                            + "`routePolylineEncoded`, `mapProviderSource`, `lastSyncedMillis`) "
+                            + "VALUES ('existing-route', 'Existing route', 'existing-stop', "
+                            + "'existing-stop', 1.0, 120, NULL, 'test', 1)");
+            DatabaseMigrations.MIGRATION_5_6.migrate(migrated);
+            migrated.setVersion(6);
+            assertEquals(6, migrated.getVersion());
+            boolean found = false;
+            Cursor tables = migrated.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' "
+                            + "AND name = 'journey_suggestions'");
+            try {
+                found = tables.moveToFirst();
+            } finally {
+                tables.close();
+            }
+            assertTrue("journey_suggestions table must exist", found);
+            Cursor preserved = migrated.rawQuery(
+                    "SELECT (SELECT COUNT(*) FROM stops WHERE stopId = 'existing-stop'), "
+                            + "(SELECT COUNT(*) FROM routes WHERE routeId = 'existing-route')");
+            try {
+                assertTrue(preserved.moveToFirst());
+                assertEquals(1, preserved.getInt(0));
+                assertEquals(1, preserved.getInt(1));
+            } finally {
+                preserved.close();
+            }
+        } finally {
+            helper.close();
+            context.deleteDatabase(DATABASE_NAME_V6);
         }
     }
 }

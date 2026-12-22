@@ -48,6 +48,15 @@
             android:name=".tracking.LiveTrackingService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <receiver
+            android:name=".tracking.JourneyDetectionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.titandev.runtime.action.ACTIVITY_TRANSITION" />
+                <action android:name="com.titandev.runtime.action.DETECTION_LOCATION" />
+                <action android:name="com.titandev.runtime.action.DETECTION_TIMEOUT" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

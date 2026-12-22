@@ -10,6 +10,7 @@ import androidx.room.TypeConverters;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.titandev.runtime.data.local.dao.BusDao;
+import com.titandev.runtime.data.local.dao.JourneySuggestionDao;
 import com.titandev.runtime.data.local.dao.RouteDao;
 import com.titandev.runtime.data.local.dao.StopDao;
 import com.titandev.runtime.data.local.dao.StopTimeLogDao;
@@ -17,6 +18,7 @@ import com.titandev.runtime.data.local.dao.TripDao;
 import com.titandev.runtime.data.local.dao.TripTelemetryDao;
 import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.BusRouteEntity;
+import com.titandev.runtime.data.local.entity.JourneySuggestionEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
@@ -37,9 +39,10 @@ import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
                 BusRouteEntity.class,
                 TripEntity.class,
                 StopTimeLogEntity.class,
-                TripTelemetrySampleEntity.class
+                TripTelemetrySampleEntity.class,
+                JourneySuggestionEntity.class
         },
-        version = 5,
+        version = 6,
         exportSchema = true
 )
 @TypeConverters({RoomConverters.class})
@@ -60,6 +63,8 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract TripTelemetryDao tripTelemetryDao();
 
+    public abstract JourneySuggestionDao journeySuggestionDao();
+
     public static AppDatabase getInstance(Context context) {
         if (instance == null) {
             synchronized (AppDatabase.class) {
@@ -78,7 +83,8 @@ public abstract class AppDatabase extends RoomDatabase {
                             DatabaseMigrations.MIGRATION_1_2,
                             DatabaseMigrations.MIGRATION_2_3,
                             DatabaseMigrations.MIGRATION_3_4,
-                            DatabaseMigrations.MIGRATION_4_5
+                            DatabaseMigrations.MIGRATION_4_5,
+                            DatabaseMigrations.MIGRATION_5_6
                     ).build();
                 }
             }

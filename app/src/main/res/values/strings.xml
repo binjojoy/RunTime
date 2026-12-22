@@ -371,4 +371,40 @@
     <string name="edit_bus_sheet_subtitle">Update saved details and choose which routes this bus serves.</string>
     <string name="edit_bus_save_button">Save changes</string>
     <string name="routes_new_bus_sheet_subtitle">Save a bus and choose which routes it serves.</string>
+
+    <!-- Fix 8: opt-in automatic bus-journey suggestions -->
+    <string name="settings_auto_detection_section">Automatic journey suggestions</string>
+    <string name="settings_auto_detection_title">Suggest bus journeys</string>
+    <string name="settings_auto_detection_summary_off">Off · no background detection</string>
+    <string name="settings_auto_detection_summary_on">On · activity recognition with brief location checks during detected vehicle windows</string>
+    <string name="settings_auto_detection_summary_missing_permissions">On, but required permissions are missing. Turn off and on again to grant them.</string>
+    <string name="settings_auto_detection_explanation">Off by default. When enabled, RunTime uses Android activity recognition to notice when you are in a vehicle. It then briefly checks location during that vehicle window to see whether the movement follows one of your saved routes in the expected direction. It does not record your daily movement history and only creates a suggestion for you to confirm. Activity recognition runs in the background while enabled, and location is checked only during detected vehicle windows. All detection data stays on this device. You can turn detection off at any time and delete recorded detection data below.</string>
+    <string name="settings_auto_detection_enable_title">Turn on automatic journey suggestions?</string>
+    <string name="settings_auto_detection_enable_body">RunTime will use activity recognition in the background to notice when you are in a vehicle, then briefly check location to compare the movement with your saved routes. Suggestions never become trips until you confirm them. Everything stays local. You can turn this off and delete detection data at any time.</string>
+    <string name="settings_auto_detection_delete">Delete detection data</string>
+    <string name="settings_auto_detection_delete_title">Delete detection data?</string>
+    <string name="settings_auto_detection_delete_body">This removes all pending, rejected and dismissed suggestions plus any unfinished detection window. Confirmed journeys stay in your trip history.</string>
+    <string name="settings_auto_detection_delete_confirm">Delete</string>
+    <string name="settings_auto_detection_deleted">Detection data deleted</string>
+    <string name="settings_auto_detection_permission_denied">Automatic suggestions need activity recognition, location and background location permission to turn on.</string>
+    <string name="settings_auto_detection_enabled">Automatic journey suggestions turned on</string>
+    <string name="settings_auto_detection_disabled">Automatic journey suggestions turned off</string>
+    <string name="settings_auto_detection_background_title">Allow background location for suggestions</string>
+    <string name="settings_auto_detection_background_rationale">Automatic suggestions only check location during brief detected vehicle windows, but Android requires “Allow all the time” location access to check while RunTime is in the background. Open App info, choose Allow all the time, then return here. You can turn this off at any time.</string>
+    <string name="settings_auto_detection_background_settings">Open app info</string>
+
+    <string name="home_suggestion_title">Were you on a bus?</string>
+    <string name="home_suggestion_route_fallback">Saved route</string>
+    <string name="home_suggestion_time_format">Detected %1$s</string>
+    <string name="home_suggestion_meta_format">Avg %1$.1f km/h · %2$d%% confidence</string>
+    <string name="home_suggestion_explanation_format">In-vehicle for %1$d min · %2$d%% along saved route · %3$d samples</string>
+    <string name="home_suggestion_confirm">Confirm journey</string>
+    <string name="home_suggestion_reject">Not a bus</string>
+    <string name="home_suggestion_dismiss">Dismiss</string>
+    <string name="home_suggestion_disable">Disable suggestions</string>
+    <string name="home_suggestion_confirmed">Journey added to history</string>
+    <string name="home_suggestion_rejected">Suggestion rejected</string>
+    <string name="home_suggestion_dismissed">Suggestion dismissed</string>
+    <string name="home_suggestion_action_failed">Could not update this suggestion. Please try again.</string>
+    <string name="home_suggestion_disabled">Automatic suggestions turned off</string>
 </resources>

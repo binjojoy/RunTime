@@ -1,0 +1,1220 @@
+{
+    "formatVersion":  1,
+    "database":  {
+                     "version":  6,
+                     "identityHash":  "8dbf926f1d4a64e419781513e997ef6c",
+                     "entities":  [
+                                      {
+                                          "tableName":  "stops",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`stopId` TEXT NOT NULL, `stopName` TEXT NOT NULL, `stopCode` TEXT, `stopType` TEXT NOT NULL, `isFareStage` INTEGER NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `hasCoordinates` INTEGER NOT NULL, `coordinateStatus` TEXT NOT NULL, `defaultDwellSec` INTEGER NOT NULL, `knownCellIds` TEXT, `source` TEXT NOT NULL, PRIMARY KEY(`stopId`))",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "stopId",
+                                                             "columnName":  "stopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopName",
+                                                             "columnName":  "stopName",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopCode",
+                                                             "columnName":  "stopCode",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopType",
+                                                             "columnName":  "stopType",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "isFareStage",
+                                                             "columnName":  "isFareStage",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "latitude",
+                                                             "columnName":  "latitude",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "longitude",
+                                                             "columnName":  "longitude",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "hasCoordinates",
+                                                             "columnName":  "hasCoordinates",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "coordinateStatus",
+                                                             "columnName":  "coordinateStatus",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "defaultDwellSec",
+                                                             "columnName":  "defaultDwellSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "knownCellIds",
+                                                             "columnName":  "knownCellIds",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "source",
+                                                             "columnName":  "source",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  false,
+                                                             "columnNames":  [
+                                                                                 "stopId"
+                                                                             ]
+                                                         }
+                                      },
+                                      {
+                                          "tableName":  "routes",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`routeId` TEXT NOT NULL, `routeName` TEXT NOT NULL, `originStopId` TEXT NOT NULL, `destinationStopId` TEXT NOT NULL, `totalDistanceKm` REAL NOT NULL, `mapBaselineDurationSec` INTEGER NOT NULL, `routePolylineEncoded` TEXT, `mapProviderSource` TEXT NOT NULL, `lastSyncedMillis` INTEGER NOT NULL, PRIMARY KEY(`routeId`), FOREIGN KEY(`originStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`destinationStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "routeId",
+                                                             "columnName":  "routeId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeName",
+                                                             "columnName":  "routeName",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "originStopId",
+                                                             "columnName":  "originStopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "destinationStopId",
+                                                             "columnName":  "destinationStopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "totalDistanceKm",
+                                                             "columnName":  "totalDistanceKm",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "mapBaselineDurationSec",
+                                                             "columnName":  "mapBaselineDurationSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routePolylineEncoded",
+                                                             "columnName":  "routePolylineEncoded",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "mapProviderSource",
+                                                             "columnName":  "mapProviderSource",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "lastSyncedMillis",
+                                                             "columnName":  "lastSyncedMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  false,
+                                                             "columnNames":  [
+                                                                                 "routeId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_routes_originStopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "originStopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_routes_originStopId` ON `${TABLE_NAME}` (`originStopId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_routes_destinationStopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "destinationStopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_routes_destinationStopId` ON `${TABLE_NAME}` (`destinationStopId`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "RESTRICT",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "originStopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "RESTRICT",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "destinationStopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      },
+                                      {
+                                          "tableName":  "route_stops",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`routeId` TEXT NOT NULL, `stopId` TEXT NOT NULL, `sequenceOrder` INTEGER NOT NULL, `distanceFromOriginKm` REAL NOT NULL, `mapBaselineOffsetSec` INTEGER NOT NULL, `isMainStop` INTEGER NOT NULL, PRIMARY KEY(`routeId`, `stopId`), FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`stopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "routeId",
+                                                             "columnName":  "routeId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopId",
+                                                             "columnName":  "stopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "sequenceOrder",
+                                                             "columnName":  "sequenceOrder",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "distanceFromOriginKm",
+                                                             "columnName":  "distanceFromOriginKm",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "mapBaselineOffsetSec",
+                                                             "columnName":  "mapBaselineOffsetSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "isMainStop",
+                                                             "columnName":  "isMainStop",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  false,
+                                                             "columnNames":  [
+                                                                                 "routeId",
+                                                                                 "stopId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_route_stops_routeId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_route_stops_routeId` ON `${TABLE_NAME}` (`routeId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_route_stops_stopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "stopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_route_stops_stopId` ON `${TABLE_NAME}` (`stopId`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "routes",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "routeId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "stopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      },
+                                      {
+                                          "tableName":  "buses",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`busId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `displayName` TEXT NOT NULL, `fleetOrRegNumber` TEXT, `operator` TEXT NOT NULL, `serviceClass` TEXT NOT NULL, `usualDepartureMinuteOfDay` INTEGER, `notes` TEXT)",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "busId",
+                                                             "columnName":  "busId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "displayName",
+                                                             "columnName":  "displayName",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "fleetOrRegNumber",
+                                                             "columnName":  "fleetOrRegNumber",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "operator",
+                                                             "columnName":  "operator",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "serviceClass",
+                                                             "columnName":  "serviceClass",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "usualDepartureMinuteOfDay",
+                                                             "columnName":  "usualDepartureMinuteOfDay",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "notes",
+                                                             "columnName":  "notes",
+                                                             "affinity":  "TEXT"
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  true,
+                                                             "columnNames":  [
+                                                                                 "busId"
+                                                                             ]
+                                                         }
+                                      },
+                                      {
+                                          "tableName":  "bus_routes",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`busId` INTEGER NOT NULL, `routeId` TEXT NOT NULL, PRIMARY KEY(`busId`, `routeId`), FOREIGN KEY(`busId`) REFERENCES `buses`(`busId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "busId",
+                                                             "columnName":  "busId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeId",
+                                                             "columnName":  "routeId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  false,
+                                                             "columnNames":  [
+                                                                                 "busId",
+                                                                                 "routeId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_bus_routes_busId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "busId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_bus_routes_busId` ON `${TABLE_NAME}` (`busId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_bus_routes_routeId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_bus_routes_routeId` ON `${TABLE_NAME}` (`routeId`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "buses",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "busId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "busId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "routes",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "routeId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      },
+                                      {
+                                          "tableName":  "trips",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`tripId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `routeId` TEXT NOT NULL, `busId` INTEGER, `operator` TEXT NOT NULL, `serviceClass` TEXT NOT NULL, `startStopId` TEXT NOT NULL, `endStopId` TEXT NOT NULL, `routeOriginStopId` TEXT, `boardingStopId` TEXT, `journeyStatus` TEXT NOT NULL, `requestedAtMillis` INTEGER NOT NULL, `boardingStandReachedMillis` INTEGER, `actualBoardingMillis` INTEGER, `observedOriginDepartureMillis` INTEGER, `inferredOriginDepartureMillis` INTEGER, `actualCompletionMillis` INTEGER, `initialBaselineArrivalMillis` INTEGER, `initialExpectedArrivalMillis` INTEGER, `livePredictedArrivalMillis` INTEGER, `actualArrivalMillis` INTEGER, `arrivalDeviationMinutes` INTEGER, `predictionSource` TEXT NOT NULL, `predictionConfidence` REAL NOT NULL, `dayOfWeek` INTEGER NOT NULL, `totalMovingSec` INTEGER NOT NULL, `totalStopDwellSec` INTEGER NOT NULL, `totalTrafficDelaySec` INTEGER NOT NULL, `totalUnexpectedHaltSec` INTEGER NOT NULL DEFAULT 0, `totalSlowCongestionSec` INTEGER NOT NULL DEFAULT 0, `avgSpeedKmh` REAL NOT NULL, `topSpeedKmh` REAL NOT NULL, `mapBaselineDurationSec` INTEGER NOT NULL, `isManualEntry` INTEGER NOT NULL, `isSyntheticDebugData` INTEGER NOT NULL, FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`busId`) REFERENCES `buses`(`busId`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`startStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`endStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "tripId",
+                                                             "columnName":  "tripId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeId",
+                                                             "columnName":  "routeId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "busId",
+                                                             "columnName":  "busId",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "operator",
+                                                             "columnName":  "operator",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "serviceClass",
+                                                             "columnName":  "serviceClass",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "startStopId",
+                                                             "columnName":  "startStopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "endStopId",
+                                                             "columnName":  "endStopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeOriginStopId",
+                                                             "columnName":  "routeOriginStopId",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "boardingStopId",
+                                                             "columnName":  "boardingStopId",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "journeyStatus",
+                                                             "columnName":  "journeyStatus",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "requestedAtMillis",
+                                                             "columnName":  "requestedAtMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "boardingStandReachedMillis",
+                                                             "columnName":  "boardingStandReachedMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "actualBoardingMillis",
+                                                             "columnName":  "actualBoardingMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "observedOriginDepartureMillis",
+                                                             "columnName":  "observedOriginDepartureMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "inferredOriginDepartureMillis",
+                                                             "columnName":  "inferredOriginDepartureMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "actualCompletionMillis",
+                                                             "columnName":  "actualCompletionMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "initialBaselineArrivalMillis",
+                                                             "columnName":  "initialBaselineArrivalMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "initialExpectedArrivalMillis",
+                                                             "columnName":  "initialExpectedArrivalMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "livePredictedArrivalMillis",
+                                                             "columnName":  "livePredictedArrivalMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "actualArrivalMillis",
+                                                             "columnName":  "actualArrivalMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "arrivalDeviationMinutes",
+                                                             "columnName":  "arrivalDeviationMinutes",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "predictionSource",
+                                                             "columnName":  "predictionSource",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "predictionConfidence",
+                                                             "columnName":  "predictionConfidence",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "dayOfWeek",
+                                                             "columnName":  "dayOfWeek",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "totalMovingSec",
+                                                             "columnName":  "totalMovingSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "totalStopDwellSec",
+                                                             "columnName":  "totalStopDwellSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "totalTrafficDelaySec",
+                                                             "columnName":  "totalTrafficDelaySec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "totalUnexpectedHaltSec",
+                                                             "columnName":  "totalUnexpectedHaltSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true,
+                                                             "defaultValue":  "0"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "totalSlowCongestionSec",
+                                                             "columnName":  "totalSlowCongestionSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true,
+                                                             "defaultValue":  "0"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "avgSpeedKmh",
+                                                             "columnName":  "avgSpeedKmh",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "topSpeedKmh",
+                                                             "columnName":  "topSpeedKmh",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "mapBaselineDurationSec",
+                                                             "columnName":  "mapBaselineDurationSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "isManualEntry",
+                                                             "columnName":  "isManualEntry",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "isSyntheticDebugData",
+                                                             "columnName":  "isSyntheticDebugData",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  true,
+                                                             "columnNames":  [
+                                                                                 "tripId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_trips_routeId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trips_routeId` ON `${TABLE_NAME}` (`routeId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_trips_busId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "busId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trips_busId` ON `${TABLE_NAME}` (`busId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_trips_startStopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "startStopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trips_startStopId` ON `${TABLE_NAME}` (`startStopId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_trips_endStopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "endStopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trips_endStopId` ON `${TABLE_NAME}` (`endStopId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_trips_journeyStatus",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "journeyStatus"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trips_journeyStatus` ON `${TABLE_NAME}` (`journeyStatus`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "routes",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "routeId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "buses",
+                                                                  "onDelete":  "SET NULL",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "busId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "busId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "RESTRICT",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "startStopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "RESTRICT",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "endStopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      },
+                                      {
+                                          "tableName":  "stop_time_logs",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`logId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `tripId` INTEGER NOT NULL, `stopId` TEXT NOT NULL, `predictedReachMillis` INTEGER NOT NULL, `predictedLeaveMillis` INTEGER NOT NULL, `initialBaselineReachMillis` INTEGER, `livePredictedReachMillis` INTEGER, `livePredictedLeaveMillis` INTEGER, `actualReachMillis` INTEGER NOT NULL, `actualLeaveMillis` INTEGER NOT NULL, `segmentMovingSec` INTEGER NOT NULL, `segmentTrafficDelaySec` INTEGER NOT NULL, `segmentDelayEstimateSec` INTEGER NOT NULL DEFAULT 0, `segmentUnexpectedHaltSec` INTEGER NOT NULL DEFAULT 0, `dwellSec` INTEGER NOT NULL DEFAULT 0, `isPassageInferred` INTEGER NOT NULL DEFAULT 0, `timingSource` TEXT, `haltReason` TEXT NOT NULL, `observedCellId` TEXT, `isManuallyEdited` INTEGER NOT NULL, `stopNameSnapshot` TEXT, `stopCodeSnapshot` TEXT, `stopTypeSnapshot` TEXT, FOREIGN KEY(`tripId`) REFERENCES `trips`(`tripId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`stopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "logId",
+                                                             "columnName":  "logId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "tripId",
+                                                             "columnName":  "tripId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopId",
+                                                             "columnName":  "stopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "predictedReachMillis",
+                                                             "columnName":  "predictedReachMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "predictedLeaveMillis",
+                                                             "columnName":  "predictedLeaveMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "initialBaselineReachMillis",
+                                                             "columnName":  "initialBaselineReachMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "livePredictedReachMillis",
+                                                             "columnName":  "livePredictedReachMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "livePredictedLeaveMillis",
+                                                             "columnName":  "livePredictedLeaveMillis",
+                                                             "affinity":  "INTEGER"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "actualReachMillis",
+                                                             "columnName":  "actualReachMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "actualLeaveMillis",
+                                                             "columnName":  "actualLeaveMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "segmentMovingSec",
+                                                             "columnName":  "segmentMovingSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "segmentTrafficDelaySec",
+                                                             "columnName":  "segmentTrafficDelaySec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "segmentDelayEstimateSec",
+                                                             "columnName":  "segmentDelayEstimateSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true,
+                                                             "defaultValue":  "0"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "segmentUnexpectedHaltSec",
+                                                             "columnName":  "segmentUnexpectedHaltSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true,
+                                                             "defaultValue":  "0"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "dwellSec",
+                                                             "columnName":  "dwellSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true,
+                                                             "defaultValue":  "0"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "isPassageInferred",
+                                                             "columnName":  "isPassageInferred",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true,
+                                                             "defaultValue":  "0"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "timingSource",
+                                                             "columnName":  "timingSource",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "haltReason",
+                                                             "columnName":  "haltReason",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "observedCellId",
+                                                             "columnName":  "observedCellId",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "isManuallyEdited",
+                                                             "columnName":  "isManuallyEdited",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopNameSnapshot",
+                                                             "columnName":  "stopNameSnapshot",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopCodeSnapshot",
+                                                             "columnName":  "stopCodeSnapshot",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "stopTypeSnapshot",
+                                                             "columnName":  "stopTypeSnapshot",
+                                                             "affinity":  "TEXT"
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  true,
+                                                             "columnNames":  [
+                                                                                 "logId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_stop_time_logs_tripId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "tripId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_stop_time_logs_tripId` ON `${TABLE_NAME}` (`tripId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_stop_time_logs_stopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "stopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_stop_time_logs_stopId` ON `${TABLE_NAME}` (`stopId`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "trips",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "tripId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "tripId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "stopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      },
+                                      {
+                                          "tableName":  "trip_telemetry_samples",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sampleId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `tripId` INTEGER NOT NULL, `timestampMillis` INTEGER NOT NULL, `distanceAlongRouteKm` REAL NOT NULL, `routeProgressFraction` REAL NOT NULL, `speedKmh` REAL NOT NULL, `locationAccuracyMeters` REAL, `bearingDegrees` REAL, `nearestStopId` TEXT, `routeSegmentIndex` INTEGER NOT NULL, FOREIGN KEY(`tripId`) REFERENCES `trips`(`tripId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "sampleId",
+                                                             "columnName":  "sampleId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "tripId",
+                                                             "columnName":  "tripId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "timestampMillis",
+                                                             "columnName":  "timestampMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "distanceAlongRouteKm",
+                                                             "columnName":  "distanceAlongRouteKm",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeProgressFraction",
+                                                             "columnName":  "routeProgressFraction",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "speedKmh",
+                                                             "columnName":  "speedKmh",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "locationAccuracyMeters",
+                                                             "columnName":  "locationAccuracyMeters",
+                                                             "affinity":  "REAL"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "bearingDegrees",
+                                                             "columnName":  "bearingDegrees",
+                                                             "affinity":  "REAL"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "nearestStopId",
+                                                             "columnName":  "nearestStopId",
+                                                             "affinity":  "TEXT"
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeSegmentIndex",
+                                                             "columnName":  "routeSegmentIndex",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  true,
+                                                             "columnNames":  [
+                                                                                 "sampleId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_trip_telemetry_samples_tripId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "tripId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trip_telemetry_samples_tripId` ON `${TABLE_NAME}` (`tripId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_trip_telemetry_samples_timestampMillis",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "timestampMillis"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_trip_telemetry_samples_timestampMillis` ON `${TABLE_NAME}` (`timestampMillis`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "trips",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "tripId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "tripId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      },
+                                      {
+                                          "tableName":  "journey_suggestions",
+                                          "createSql":  "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`suggestionId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `routeId` TEXT NOT NULL, `originStopId` TEXT NOT NULL, `destinationStopId` TEXT NOT NULL, `detectedStartMillis` INTEGER NOT NULL, `detectedEndMillis` INTEGER NOT NULL, `movingSec` INTEGER NOT NULL, `avgSpeedKmh` REAL NOT NULL, `maxSpeedKmh` REAL NOT NULL, `confidence` REAL NOT NULL, `onRouteFraction` REAL NOT NULL, `sampleCount` INTEGER NOT NULL, `status` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `confirmedTripId` INTEGER, FOREIGN KEY(`routeId`) REFERENCES `routes`(`routeId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`originStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`destinationStopId`) REFERENCES `stops`(`stopId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                                          "fields":  [
+                                                         {
+                                                             "fieldPath":  "suggestionId",
+                                                             "columnName":  "suggestionId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "routeId",
+                                                             "columnName":  "routeId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "originStopId",
+                                                             "columnName":  "originStopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "destinationStopId",
+                                                             "columnName":  "destinationStopId",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "detectedStartMillis",
+                                                             "columnName":  "detectedStartMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "detectedEndMillis",
+                                                             "columnName":  "detectedEndMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "movingSec",
+                                                             "columnName":  "movingSec",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "avgSpeedKmh",
+                                                             "columnName":  "avgSpeedKmh",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "maxSpeedKmh",
+                                                             "columnName":  "maxSpeedKmh",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "confidence",
+                                                             "columnName":  "confidence",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "onRouteFraction",
+                                                             "columnName":  "onRouteFraction",
+                                                             "affinity":  "REAL",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "sampleCount",
+                                                             "columnName":  "sampleCount",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "status",
+                                                             "columnName":  "status",
+                                                             "affinity":  "TEXT",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "createdAtMillis",
+                                                             "columnName":  "createdAtMillis",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  true
+                                                         },
+                                                         {
+                                                             "fieldPath":  "confirmedTripId",
+                                                             "columnName":  "confirmedTripId",
+                                                             "affinity":  "INTEGER",
+                                                             "notNull":  false
+                                                         }
+                                                     ],
+                                          "primaryKey":  {
+                                                             "autoGenerate":  true,
+                                                             "columnNames":  [
+                                                                                 "suggestionId"
+                                                                             ]
+                                                         },
+                                          "indices":  [
+                                                          {
+                                                              "name":  "index_journey_suggestions_routeId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_journey_suggestions_routeId` ON `${TABLE_NAME}` (`routeId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_journey_suggestions_originStopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "originStopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_journey_suggestions_originStopId` ON `${TABLE_NAME}` (`originStopId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_journey_suggestions_destinationStopId",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "destinationStopId"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_journey_suggestions_destinationStopId` ON `${TABLE_NAME}` (`destinationStopId`)"
+                                                          },
+                                                          {
+                                                              "name":  "index_journey_suggestions_status",
+                                                              "unique":  false,
+                                                              "columnNames":  [
+                                                                                  "status"
+                                                                              ],
+                                                              "orders":  [
+
+                                                                         ],
+                                                              "createSql":  "CREATE INDEX IF NOT EXISTS `index_journey_suggestions_status` ON `${TABLE_NAME}` (`status`)"
+                                                          }
+                                                      ],
+                                          "foreignKeys":  [
+                                                              {
+                                                                  "table":  "routes",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "routeId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "routeId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "originStopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              },
+                                                              {
+                                                                  "table":  "stops",
+                                                                  "onDelete":  "CASCADE",
+                                                                  "onUpdate":  "NO ACTION",
+                                                                  "columns":  [
+                                                                                  "destinationStopId"
+                                                                              ],
+                                                                  "referencedColumns":  [
+                                                                                            "stopId"
+                                                                                        ]
+                                                              }
+                                                          ]
+                                      }
+                                  ],
+                     "setupQueries":  [
+                                          "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+                                          "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, \u00278dbf926f1d4a64e419781513e997ef6c\u0027)"
+                                      ]
+                 }
+}

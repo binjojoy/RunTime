@@ -9,6 +9,7 @@ import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.data.map.MapProvider;
 import com.titandev.runtime.data.map.OsmMapProvider;
+import com.titandev.runtime.tracking.JourneyDetectionManager;
 
 /**
  * Thin Application class exposing singleton local database, executors, preferences, and map provider.
@@ -28,6 +29,7 @@ public class RunTimeApplication extends Application {
         this.executors = new AppExecutors();
         this.database = AppDatabase.getInstance(this);
         this.mapProvider = new OsmMapProvider(preferences);
+        JourneyDetectionManager.syncOnStartup(this);
     }
 
     public AppDatabase getDatabase() {

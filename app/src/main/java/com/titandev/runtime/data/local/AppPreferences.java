@@ -30,6 +30,7 @@ public final class AppPreferences {
     private static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
     private static final String KEY_DEV_MODE_ENABLED = "dev_mode_enabled";
     private static final String KEY_DEV_VERBOSE_LOGGING = "dev_verbose_logging";
+    private static final String KEY_AUTO_DETECTION_ENABLED = "auto_journey_detection_enabled";
 
     private final SharedPreferences prefs;
 
@@ -114,5 +115,17 @@ public final class AppPreferences {
 
     public void setDevVerboseLogging(boolean enabled) {
         prefs.edit().putBoolean(KEY_DEV_VERBOSE_LOGGING, enabled).apply();
+    }
+
+    /**
+     * Opt-in automatic bus-journey suggestions. Disabled by default and never enabled without
+     * explicit user consent and the required activity-recognition/location permissions.
+     */
+    public boolean isAutoDetectionEnabled() {
+        return prefs.getBoolean(KEY_AUTO_DETECTION_ENABLED, false);
+    }
+
+    public void setAutoDetectionEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_AUTO_DETECTION_ENABLED, enabled).apply();
     }
 }

@@ -166,6 +166,144 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Opt-in automatic journey suggestion (shown only when a pending suggestion exists) -->
+        <LinearLayout
+            android:id="@+id/suggestionSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/home_suggestion_title"
+                android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
+                android:textColor="@color/rt_on_surface" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/rt_outline_variant"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <TextView
+                        android:id="@+id/tvSuggestionRoute"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:maxLines="1"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/tvSuggestionStops"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvSuggestionTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/ibm_plex_sans_regular"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvSuggestionMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/tvSuggestionExplanation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSuggestionConfirm"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:layout_marginEnd="@dimen/rt_space_sm"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/home_suggestion_confirm"
+                            android:textAllCaps="false"
+                            app:cornerRadius="@dimen/rt_radius_control" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSuggestionReject"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/home_suggestion_reject"
+                            android:textAllCaps="false"
+                            app:cornerRadius="@dimen/rt_radius_control" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSuggestionDismiss"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rt_touch_target_min"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/home_suggestion_dismiss"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSuggestionDisable"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rt_touch_target_min"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/home_suggestion_disable"
+                            android:textAllCaps="false" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
         <!-- Recent completed journey preview (shown only when real history exists) -->
         <LinearLayout
             android:id="@+id/recentSection"

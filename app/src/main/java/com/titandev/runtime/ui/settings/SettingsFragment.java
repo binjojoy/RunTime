@@ -1,24 +1,85 @@
 package com.titandev.runtime.ui.settings;
 
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.BuildConfig;
 import com.titandev.runtime.R;
+import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.FragmentSettingsBinding;
+import com.titandev.runtime.tracking.JourneyDetectionManager;
+import com.titandev.runtime.tracking.JourneyDetectionRepository;
+import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
 
 public class SettingsFragment extends Fragment {
 
     private FragmentSettingsBinding binding;
     private AppPreferences prefs;
+
+    private ActivityResultLauncher<String> activityRecognitionLauncher;
+    private ActivityResultLauncher<String[]> foregroundLocationLauncher;
+    private ActivityResultLauncher<String> backgroundLocationLauncher;
+    private boolean updatingAutoSwitch = false;
+    private boolean enableFlowPending = false;
+    private boolean awaitingBackgroundSettings = false;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        activityRecognitionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (!enableFlowPending) {
+                        return;
+                    }
+                    if (granted) {
+                        continueAutoDetectionPermissionFlow();
+                    } else {
+                        abortEnableFlow();
+                    }
+                });
+        foregroundLocationLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                result -> {
+                    if (!enableFlowPending) {
+                        return;
+                    }
+                    if (JourneyDetectionManager.hasForegroundLocationPermission(requireContext())) {
+                        continueAutoDetectionPermissionFlow();
+                    } else {
+                        abortEnableFlow();
+                    }
+                });
+        backgroundLocationLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (!enableFlowPending) {
+                        return;
+                    }
+                    if (granted || JourneyDetectionManager.hasBackgroundLocationPermission(requireContext())) {
+                        continueAutoDetectionPermissionFlow();
+                    } else {
+                        abortEnableFlow();
+                    }
+                });
+    }
 
     @Nullable
     @Override
@@ -99,6 +160,23 @@ public class SettingsFragment extends Fragment {
             Snackbar.make(binding.getRoot(), R.string.settings_thresholds_saved, Snackbar.LENGTH_SHORT).show();
         });
 
+        binding.switchAutoDetection.setChecked(prefs.isAutoDetectionEnabled());
+        updateAutoDetectionSummary();
+        binding.switchAutoDetection.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (updatingAutoSwitch) {
+                return;
+            }
+            if (isChecked) {
+                showEnableAutoDetectionDialog();
+            } else {
+                JourneyDetectionManager.setFeatureEnabled(requireContext(), false);
+                updateAutoDetectionSummary();
+                Snackbar.make(binding.getRoot(), R.string.settings_auto_detection_disabled,
+                        Snackbar.LENGTH_SHORT).show();
+            }
+        });
+        binding.btnDeleteDetectionData.setOnClickListener(v -> confirmDeleteDetectionData());
+
         boolean devMode = prefs.isDevModeEnabled();
         binding.switchDevMode.setChecked(devMode);
         binding.switchDevVerboseLogging.setChecked(prefs.isDevVerboseLogging());
@@ -110,6 +188,21 @@ public class SettingsFragment extends Fragment {
         });
         binding.switchDevVerboseLogging.setOnCheckedChangeListener((buttonView, isChecked) ->
                 prefs.setDevVerboseLogging(isChecked));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (awaitingBackgroundSettings) {
+            awaitingBackgroundSettings = false;
+            if (enableFlowPending) {
+                if (JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
+                    finishEnablingAutoDetection();
+                } else {
+                    abortEnableFlow();
+                }
+            }
+        }
     }
 
     private void updateThemeSummary(int themeMode) {
@@ -124,6 +217,152 @@ public class SettingsFragment extends Fragment {
         binding.tvThemeSummary.setText(getString(
                 R.string.settings_theme_summary_format,
                 getString(labelRes)));
+    }
+
+    private void updateAutoDetectionSummary() {
+        if (binding == null) {
+            return;
+        }
+        if (!prefs.isAutoDetectionEnabled()) {
+            binding.tvAutoDetectionSummary.setText(R.string.settings_auto_detection_summary_off);
+        } else if (!JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
+            binding.tvAutoDetectionSummary.setText(
+                    R.string.settings_auto_detection_summary_missing_permissions);
+        } else {
+            binding.tvAutoDetectionSummary.setText(R.string.settings_auto_detection_summary_on);
+        }
+    }
+
+    private void showEnableAutoDetectionDialog() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_auto_detection_enable_title)
+                .setMessage(R.string.settings_auto_detection_enable_body)
+                .setPositiveButton(R.string.permission_continue, (dialog, which) -> {
+                    enableFlowPending = true;
+                    continueAutoDetectionPermissionFlow();
+                })
+                .setNegativeButton(R.string.permission_not_now, (dialog, which) -> revertAutoSwitch())
+                .setOnCancelListener(dialog -> revertAutoSwitch())
+                .show();
+    }
+
+    private void continueAutoDetectionPermissionFlow() {
+        if (!enableFlowPending) {
+            return;
+        }
+        Context context = requireContext();
+        if (!JourneyDetectionManager.hasActivityRecognitionPermission(context)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION);
+                return;
+            }
+        }
+        if (!JourneyDetectionManager.hasForegroundLocationPermission(context)) {
+            foregroundLocationLauncher.launch(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            });
+            return;
+        }
+        if (!JourneyDetectionManager.hasBackgroundLocationPermission(context)) {
+            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+                backgroundLocationLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
+            } else {
+                showBackgroundLocationSettingsDialog();
+            }
+            return;
+        }
+        finishEnablingAutoDetection();
+    }
+
+    private void showBackgroundLocationSettingsDialog() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_auto_detection_background_title)
+                .setMessage(R.string.settings_auto_detection_background_rationale)
+                .setPositiveButton(R.string.settings_auto_detection_background_settings,
+                        (dialog, which) -> {
+                            awaitingBackgroundSettings = true;
+                            openAppSettings();
+                        })
+                .setNegativeButton(R.string.permission_not_now, (dialog, which) -> abortEnableFlow())
+                .setOnCancelListener(dialog -> abortEnableFlow())
+                .show();
+    }
+
+    private void openAppSettings() {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        intent.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
+        startActivity(intent);
+    }
+
+    private void finishEnablingAutoDetection() {
+        if (binding == null) {
+            return;
+        }
+        enableFlowPending = false;
+        awaitingBackgroundSettings = false;
+        boolean enabled = JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
+        updatingAutoSwitch = true;
+        binding.switchAutoDetection.setChecked(enabled);
+        updatingAutoSwitch = false;
+        updateAutoDetectionSummary();
+        Snackbar.make(binding.getRoot(),
+                enabled ? R.string.settings_auto_detection_enabled
+                        : R.string.settings_auto_detection_permission_denied,
+                Snackbar.LENGTH_SHORT).show();
+    }
+
+    private void abortEnableFlow() {
+        enableFlowPending = false;
+        awaitingBackgroundSettings = false;
+        if (binding == null) {
+            return;
+        }
+        updatingAutoSwitch = true;
+        binding.switchAutoDetection.setChecked(false);
+        updatingAutoSwitch = false;
+        updateAutoDetectionSummary();
+        Snackbar.make(binding.getRoot(), R.string.settings_auto_detection_permission_denied,
+                Snackbar.LENGTH_SHORT).show();
+    }
+
+    private void revertAutoSwitch() {
+        enableFlowPending = false;
+        awaitingBackgroundSettings = false;
+        if (binding == null) {
+            return;
+        }
+        updatingAutoSwitch = true;
+        binding.switchAutoDetection.setChecked(false);
+        updatingAutoSwitch = false;
+        updateAutoDetectionSummary();
+    }
+
+    private void confirmDeleteDetectionData() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_auto_detection_delete_title)
+                .setMessage(R.string.settings_auto_detection_delete_body)
+                .setPositiveButton(R.string.settings_auto_detection_delete_confirm,
+                        (dialog, which) -> deleteDetectionData())
+                .setNegativeButton(R.string.manual_stop_cancel, null)
+                .show();
+    }
+
+    private void deleteDetectionData() {
+        Context appContext = requireContext().getApplicationContext();
+        JourneyDetectionManager.stopLocationChecks(appContext);
+        JourneyDetectionManager.cancelTimeout(appContext);
+        JourneyDetectionSessionStore.clear(appContext);
+        RunTimeApplication app = (RunTimeApplication) requireActivity().getApplication();
+        app.getExecutors().diskIO().execute(() -> {
+            JourneyDetectionRepository.deleteAllSuggestions(appContext);
+            app.getExecutors().mainThread().execute(() -> {
+                if (binding != null) {
+                    Snackbar.make(binding.getRoot(), R.string.settings_auto_detection_deleted,
+                            Snackbar.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     @Override

@@ -13,19 +13,25 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.MainActivity;
 import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
+import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.BusRouteEntity;
+import com.titandev.runtime.data.local.entity.JourneySuggestionEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
+import com.titandev.runtime.data.local.model.JourneySuggestionRow;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
 import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.tracking.JourneyDetectionManager;
+import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.history.HistoryFormats;
 import com.titandev.runtime.ui.history.TripDetailBottomSheet;
@@ -58,6 +64,13 @@ public class HomeFragment extends Fragment {
     private String toFilter = "";
     @Nullable
     private TripHistoryRow recentRow;
+    @Nullable
+    private JourneySuggestionRow pendingSuggestion;
+    private AppPreferences prefs;
+
+    private static final int SUGGESTION_ACTION_CONFIRM = 1;
+    private static final int SUGGESTION_ACTION_REJECT = 2;
+    private static final int SUGGESTION_ACTION_DISMISS = 3;
 
     @Nullable
     @Override
@@ -121,6 +134,20 @@ public class HomeFragment extends Fragment {
                 TripDetailBottomSheet.newInstance(recentRow.trip.tripId)
                         .show(getParentFragmentManager(), "trip_detail_home");
             }
+        });
+
+        prefs = new AppPreferences(requireContext());
+        binding.btnSuggestionConfirm.setOnClickListener(v ->
+                handleSuggestionAction(SUGGESTION_ACTION_CONFIRM));
+        binding.btnSuggestionReject.setOnClickListener(v ->
+                handleSuggestionAction(SUGGESTION_ACTION_REJECT));
+        binding.btnSuggestionDismiss.setOnClickListener(v ->
+                handleSuggestionAction(SUGGESTION_ACTION_DISMISS));
+        binding.btnSuggestionDisable.setOnClickListener(v -> {
+            JourneyDetectionManager.setFeatureEnabled(requireContext(), false);
+            renderSuggestion();
+            Snackbar.make(binding.getRoot(), R.string.home_suggestion_disabled,
+                    Snackbar.LENGTH_SHORT).show();
         });
 
         AppDatabase db = ((RunTimeApplication) requireActivity().getApplication()).getDatabase();
@@ -202,6 +229,113 @@ public class HomeFragment extends Fragment {
             recentRow = latest;
             renderRecentJourney();
         });
+        db.journeySuggestionDao().observePendingSuggestionRows()
+                .observe(getViewLifecycleOwner(), rows -> {
+                    pendingSuggestion = rows != null && !rows.isEmpty() ? rows.get(0) : null;
+                    renderSuggestion();
+                });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        renderSuggestion();
+    }
+
+    private void handleSuggestionAction(int action) {
+        if (binding == null || pendingSuggestion == null
+                || pendingSuggestion.suggestion == null) {
+            return;
+        }
+        final long suggestionId = pendingSuggestion.suggestion.suggestionId;
+        final RunTimeApplication app =
+                (RunTimeApplication) requireActivity().getApplication();
+        final android.content.Context appContext =
+                requireContext().getApplicationContext();
+        app.getExecutors().diskIO().execute(() -> {
+            boolean ok;
+            int messageRes;
+            if (action == SUGGESTION_ACTION_CONFIRM) {
+                ok = JourneyDetectionRepository.confirmSuggestion(appContext, suggestionId);
+                messageRes = ok ? R.string.home_suggestion_confirmed
+                        : R.string.home_suggestion_action_failed;
+            } else if (action == SUGGESTION_ACTION_REJECT) {
+                ok = JourneyDetectionRepository.rejectSuggestion(appContext, suggestionId);
+                messageRes = ok ? R.string.home_suggestion_rejected
+                        : R.string.home_suggestion_action_failed;
+            } else {
+                ok = JourneyDetectionRepository.dismissSuggestion(appContext, suggestionId);
+                messageRes = ok ? R.string.home_suggestion_dismissed
+                        : R.string.home_suggestion_action_failed;
+            }
+            if (!ok) {
+                android.util.Log.d("HomeSuggestion", "Suggestion action failed");
+            }
+            final int messageToShow = messageRes;
+            app.getExecutors().mainThread().execute(() -> {
+                if (binding == null || !isAdded()) {
+                    return;
+                }
+                Snackbar.make(binding.getRoot(), messageToShow, Snackbar.LENGTH_SHORT).show();
+            });
+        });
+    }
+
+    private void renderSuggestion() {
+        if (binding == null) {
+            return;
+        }
+        if (pendingSuggestion == null || pendingSuggestion.suggestion == null) {
+            binding.suggestionSection.setVisibility(View.GONE);
+            return;
+        }
+        JourneySuggestionEntity suggestion = pendingSuggestion.suggestion;
+        binding.suggestionSection.setVisibility(View.VISIBLE);
+
+        String routeName = pendingSuggestion.routeName;
+        if (routeName == null || routeName.trim().isEmpty()) {
+            routeName = getString(R.string.home_suggestion_route_fallback);
+        }
+        binding.tvSuggestionRoute.setText(routeName.trim());
+
+        String origin = formatStopLabel(
+                pendingSuggestion.originStopCode, pendingSuggestion.originStopName);
+        String destination = formatStopLabel(
+                pendingSuggestion.destinationStopCode, pendingSuggestion.destinationStopName);
+        String stopsLabel;
+        if (origin != null && destination != null) {
+            stopsLabel = origin + " \u2192 " + destination;
+        } else if (origin != null) {
+            stopsLabel = origin;
+        } else if (destination != null) {
+            stopsLabel = destination;
+        } else {
+            stopsLabel = getString(R.string.history_unknown_route);
+        }
+        binding.tvSuggestionStops.setText(stopsLabel);
+
+        binding.tvSuggestionTime.setText(getString(
+                R.string.home_suggestion_time_format,
+                HistoryFormats.timeRange(
+                        suggestion.detectedStartMillis, suggestion.detectedEndMillis)));
+        int confidencePercent = (int) Math.round(
+                Math.max(0.0, Math.min(1.0, suggestion.confidence)) * 100.0);
+        binding.tvSuggestionMeta.setText(getString(
+                R.string.home_suggestion_meta_format,
+                Math.max(0.0, suggestion.avgSpeedKmh),
+                confidencePercent));
+        long durationMin = Math.max(1L, Math.round(
+                Math.max(0L, suggestion.detectedEndMillis - suggestion.detectedStartMillis)
+                        / 60_000.0));
+        int onRoutePercent = (int) Math.round(
+                Math.max(0.0, Math.min(1.0, suggestion.onRouteFraction)) * 100.0);
+        binding.tvSuggestionExplanation.setText(getString(
+                R.string.home_suggestion_explanation_format,
+                (int) durationMin,
+                onRoutePercent,
+                suggestion.sampleCount));
+        boolean autoEnabled = prefs != null && prefs.isAutoDetectionEnabled();
+        binding.btnSuggestionDisable.setVisibility(autoEnabled ? View.VISIBLE : View.GONE);
     }
 
     private void rebuildBusLabels() {
