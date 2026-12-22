@@ -24,7 +24,7 @@ Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checkli
    - `0.3.0-alpha` = `8`
    - `0.4.0-alpha` = `9`
    If an additional APK is distributed within a milestone, assign the next unused integer and shift later milestone codes upward as needed. Never decrease or reuse a `versionCode`.
-5. Do not create or move Git tags, publish GitHub Releases, or upload APKs unless explicitly instructed. Never overwrite a release tag, rewrite Git history, or force-push.
+5. Whenever all fixes assigned to a new version/milestone are implemented and the milestone build and tests pass, follow `versioning_instructions.md` to bump the version, build the release APK for that version, create the matching Git tag, and publish a GitHub Release with the APK attached. Never overwrite or move a release tag, rewrite Git history, or force-push.
 6. Preserve `v0.1.0-alpha` as the initial baseline. Follow the roadmap's `0.2.x` functionality milestones, `0.3.0-alpha` integration milestone, and `0.4.0-alpha` UI phase in order.
 
 ## STRICT TECHNICAL & LANGUAGE CONSTRAINTS

@@ -21,8 +21,8 @@
 3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build.
 4. Before marking a milestone complete, run the relevant unit tests and build checks. Do not bump the version or claim completion when required checks fail; report blockers instead.
 5. For each completed milestone, update the changelog/version references, commit the work, and push it to the development branch. Keep each milestone traceable to its commit.
-6. Create a Git tag and GitHub Release, and attach the APK, when that milestone is being published/distributed. Do not publish automatically unless explicitly asked to make a release.
-7. Never overwrite or move an existing release tag, rewrite Git history, or force-push. Preserve the `v0.1.0-alpha` baseline permanently.
+6. Whenever all fixes assigned to a new version/milestone are implemented and the milestone build and tests pass, publish that version: set Gradle `versionName`/`versionCode` per this roadmap and the last distributed APK, build the release APK for that version, create the matching Git tag (for example `v0.2.4-alpha`), publish a GitHub Release, and attach the APK. Do not publish from a failing or unverified build.
+7. Never overwrite or move an existing release tag, rewrite Git history, force-push, or reuse/decrease a `versionCode`. Preserve the `v0.1.0-alpha` baseline permanently.
 8. Keep the `0.2.x` phase focused on functionality. Do not start the UI/UX redesign until the core functionality milestone `0.3.0-alpha` is integrated and validated. The planned UI phase starts at `0.4.0-alpha`.
 9. Follow the repository's `AGENTS.md` and existing architecture constraints. Do not introduce unrelated refactors or dependencies as part of versioning.
 
@@ -34,4 +34,4 @@
 - [ ] `versionCode` is higher than the last distributed APK's code.
 - [ ] Changelog and version references are updated.
 - [ ] Changes are committed and pushed without rewriting history.
-- [ ] If publication was requested, the tag, GitHub Release and APK are verified.
+- [ ] The release APK for this version is built, the matching Git tag and GitHub Release are published with the APK attached, and the release is verified.
