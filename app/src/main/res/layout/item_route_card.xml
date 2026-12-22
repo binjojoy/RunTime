@@ -65,20 +65,52 @@
             android:textSize="12sp"
             android:visibility="gone" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnEditRoute"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+        <TextView
+            android:id="@+id/tvRouteSchedule"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:fontFamily="@font/dm_sans_medium"
-            android:minHeight="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="@dimen/rt_space_sm"
-            android:paddingVertical="0dp"
-            android:text="@string/route_edit_action"
-            android:textAllCaps="false"
-            android:textSize="12sp" />
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/dm_sans_regular"
+            android:lineSpacingMultiplier="1.15"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManageBuses"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_medium"
+                android:minHeight="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/rt_space_sm"
+                android:paddingVertical="0dp"
+                android:text="@string/routes_manage_buses_action"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditRoute"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_medium"
+                android:minHeight="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/rt_space_sm"
+                android:paddingVertical="0dp"
+                android:text="@string/route_edit_action"
+                android:textAllCaps="false"
+                android:textSize="12sp" />
+        </LinearLayout>
 
     </LinearLayout>
 

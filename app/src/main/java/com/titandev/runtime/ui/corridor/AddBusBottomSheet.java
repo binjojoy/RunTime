@@ -14,13 +14,19 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.chip.Chip;
 import com.titandev.runtime.R;
 import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.databinding.SheetAddBusBinding;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,6 +44,8 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
     public static final String KEY_SERVICE_CLASS = "service_class";
     public static final String KEY_DEPARTURE_MINUTE = "departure_minute";
     public static final String KEY_NOTES = "notes";
+    public static final String KEY_BUS_ID = "bus_id";
+    public static final String KEY_ROUTE_IDS = "route_ids";
 
     private static final String ARG_DISPLAY_NAME = "arg_display_name";
     private static final String ARG_FLEET = "arg_fleet";
@@ -46,6 +54,12 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
     private static final String ARG_DEPARTURE = "arg_departure";
     private static final String ARG_NOTES = "arg_notes";
     private static final String ARG_CORRIDOR_LABEL = "arg_corridor_label";
+    private static final String ARG_BUS_ID = "arg_bus_id";
+    private static final String ARG_SHOW_ROUTE_SELECTOR = "arg_show_route_selector";
+    private static final String ARG_ROUTE_OPTION_IDS = "arg_route_option_ids";
+    private static final String ARG_ROUTE_OPTION_LABELS = "arg_route_option_labels";
+    private static final String ARG_SELECTED_ROUTE_IDS = "arg_selected_route_ids";
+    private static final String STATE_SELECTED_ROUTE_IDS = "state_selected_route_ids";
 
     private static final Pattern TIME_PATTERN =
             Pattern.compile("^(\\d{1,2}):(\\d{2})\\s*([apAP][mM])?$");
@@ -54,19 +68,65 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
 
     public static AddBusBottomSheet newInstance(@Nullable BusEntity existing,
                                                 @Nullable String corridorLabel) {
+        return buildInstance(
+                existing,
+                corridorLabel,
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                false);
+    }
+
+    /**
+     * Variant used by the Routes bus manager: edits or creates a saved bus and lets the user
+     * choose every route it serves in the existing many-to-many {@code bus_routes} table.
+     */
+    public static AddBusBottomSheet newInstanceForRouteManagement(
+            @Nullable BusEntity existing,
+            @Nullable String primaryRouteLabel,
+            @Nullable List<String> selectedRouteIds,
+            @Nullable List<String> allRouteIds,
+            @Nullable List<String> allRouteLabels) {
+        return buildInstance(
+                existing,
+                primaryRouteLabel,
+                selectedRouteIds,
+                allRouteIds,
+                allRouteLabels,
+                true);
+    }
+
+    private static AddBusBottomSheet buildInstance(@Nullable BusEntity existing,
+                                                   @Nullable String corridorLabel,
+                                                   @Nullable List<String> selectedRouteIds,
+                                                   @Nullable List<String> routeOptionIds,
+                                                   @Nullable List<String> routeOptionLabels,
+                                                   boolean showRouteSelector) {
         AddBusBottomSheet sheet = new AddBusBottomSheet();
         Bundle args = new Bundle();
         if (existing != null) {
+            args.putLong(ARG_BUS_ID, existing.busId);
             args.putString(ARG_DISPLAY_NAME, existing.displayName);
             args.putString(ARG_FLEET, existing.fleetOrRegNumber);
-            args.putString(ARG_OPERATOR, existing.operator.name());
-            args.putString(ARG_SERVICE_CLASS, existing.serviceClass.name());
+            if (existing.operator != null) {
+                args.putString(ARG_OPERATOR, existing.operator.name());
+            }
+            if (existing.serviceClass != null) {
+                args.putString(ARG_SERVICE_CLASS, existing.serviceClass.name());
+            }
             if (existing.usualDepartureMinuteOfDay != null) {
                 args.putString(ARG_DEPARTURE, formatDeparture(existing.usualDepartureMinuteOfDay));
             }
             args.putString(ARG_NOTES, existing.notes);
         }
         args.putString(ARG_CORRIDOR_LABEL, corridorLabel);
+        args.putBoolean(ARG_SHOW_ROUTE_SELECTOR, showRouteSelector);
+        args.putStringArrayList(ARG_ROUTE_OPTION_IDS,
+                new ArrayList<>(routeOptionIds != null ? routeOptionIds : Collections.emptyList()));
+        args.putStringArrayList(ARG_ROUTE_OPTION_LABELS,
+                new ArrayList<>(routeOptionLabels != null ? routeOptionLabels : Collections.emptyList()));
+        args.putStringArrayList(ARG_SELECTED_ROUTE_IDS,
+                new ArrayList<>(selectedRouteIds != null ? selectedRouteIds : Collections.emptyList()));
         sheet.setArguments(args);
         return sheet;
     }
@@ -96,11 +156,29 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
         ViewCompat.requestApplyInsets(binding.getRoot());
 
         Bundle args = getArguments();
-        String corridorLabel = args != null ? args.getString(ARG_CORRIDOR_LABEL) : null;
-        if (corridorLabel != null && !corridorLabel.trim().isEmpty()) {
-            binding.tvBusCorridor.setText(corridorLabel.trim());
+        boolean editingExisting = args != null && args.getLong(ARG_BUS_ID, 0L) > 0L;
+        boolean showRouteSelector = args != null && args.getBoolean(ARG_SHOW_ROUTE_SELECTOR, false);
+        if (editingExisting) {
+            binding.tvBusSheetTitle.setText(R.string.edit_bus_sheet_title);
+            binding.tvBusSheetSubtitle.setText(R.string.edit_bus_sheet_subtitle);
+            binding.btnSaveBus.setText(R.string.edit_bus_save_button);
+        } else if (showRouteSelector) {
+            binding.tvBusSheetSubtitle.setText(R.string.routes_new_bus_sheet_subtitle);
+        }
+
+        if (showRouteSelector) {
+            binding.busRouteSelectorSection.setVisibility(View.VISIBLE);
+            binding.tvBusCorridorLabel.setVisibility(View.GONE);
+            binding.tvBusCorridor.setVisibility(View.GONE);
+            setupRouteSelector(args, savedInstanceState);
         } else {
-            binding.tvBusCorridor.setText(R.string.add_bus_primary_corridor_unspecified);
+            binding.busRouteSelectorSection.setVisibility(View.GONE);
+            String corridorLabel = args != null ? args.getString(ARG_CORRIDOR_LABEL) : null;
+            if (corridorLabel != null && !corridorLabel.trim().isEmpty()) {
+                binding.tvBusCorridor.setText(corridorLabel.trim());
+            } else {
+                binding.tvBusCorridor.setText(R.string.add_bus_primary_corridor_unspecified);
+            }
         }
 
         binding.chipGroupOperator.check(R.id.chip_operator_ksrtc);
@@ -131,6 +209,44 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
         }
 
         binding.btnSaveBus.setOnClickListener(v -> saveBus());
+    }
+
+    private void setupRouteSelector(@Nullable Bundle args, @Nullable Bundle savedInstanceState) {
+        ArrayList<String> optionIds = args != null
+                ? args.getStringArrayList(ARG_ROUTE_OPTION_IDS) : null;
+        ArrayList<String> optionLabels = args != null
+                ? args.getStringArrayList(ARG_ROUTE_OPTION_LABELS) : null;
+        ArrayList<String> selectedIds = savedInstanceState != null
+                ? savedInstanceState.getStringArrayList(STATE_SELECTED_ROUTE_IDS)
+                : (args != null ? args.getStringArrayList(ARG_SELECTED_ROUTE_IDS) : null);
+        Set<String> selectedSet = new HashSet<>();
+        if (selectedIds != null) {
+            selectedSet.addAll(selectedIds);
+        }
+
+        binding.chipGroupBusRoutes.removeAllViews();
+        if (optionIds == null || optionIds.isEmpty()) {
+            binding.tvBusRoutesEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        binding.tvBusRoutesEmpty.setVisibility(View.GONE);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < optionIds.size(); i++) {
+            String routeId = optionIds.get(i);
+            if (routeId == null || routeId.trim().isEmpty()) {
+                continue;
+            }
+            String label = optionLabels != null && i < optionLabels.size()
+                    ? optionLabels.get(i) : routeId;
+            Chip chip = (Chip) inflater.inflate(
+                    R.layout.chip_route_option, binding.chipGroupBusRoutes, false);
+            chip.setId(View.generateViewId());
+            chip.setText(label != null && !label.trim().isEmpty() ? label.trim() : routeId);
+            chip.setTag(routeId);
+            chip.setCheckable(true);
+            binding.chipGroupBusRoutes.addView(chip);
+            chip.setChecked(selectedSet.contains(routeId));
+        }
     }
 
     @Override
@@ -167,6 +283,8 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
         }
 
         Bundle result = new Bundle();
+        Bundle args = getArguments();
+        result.putLong(KEY_BUS_ID, args != null ? args.getLong(ARG_BUS_ID, 0L) : 0L);
         result.putString(KEY_DISPLAY_NAME, displayName);
         String fleet = textOf(binding.etBusReg);
         result.putString(KEY_FLEET, fleet.isEmpty() ? null : fleet);
@@ -175,9 +293,49 @@ public class AddBusBottomSheet extends BottomSheetDialogFragment {
         result.putInt(KEY_DEPARTURE_MINUTE, departureMinute != null ? departureMinute : -1);
         String notes = textOf(binding.etBusNotes);
         result.putString(KEY_NOTES, notes.isEmpty() ? null : notes);
+        result.putStringArrayList(KEY_ROUTE_IDS, collectSelectedRouteIds());
 
         getParentFragmentManager().setFragmentResult(RESULT_KEY, result);
         dismiss();
+    }
+
+    @NonNull
+    private ArrayList<String> collectSelectedRouteIds() {
+        ArrayList<String> selected = new ArrayList<>();
+        if (binding != null
+                && binding.busRouteSelectorSection.getVisibility() == View.VISIBLE) {
+            for (int i = 0; i < binding.chipGroupBusRoutes.getChildCount(); i++) {
+                View child = binding.chipGroupBusRoutes.getChildAt(i);
+                if (!(child instanceof Chip)) {
+                    continue;
+                }
+                Chip chip = (Chip) child;
+                if (!chip.isChecked()) {
+                    continue;
+                }
+                Object tag = chip.getTag();
+                if (tag instanceof String && !((String) tag).trim().isEmpty()) {
+                    selected.add(((String) tag).trim());
+                }
+            }
+            return selected;
+        }
+        Bundle args = getArguments();
+        ArrayList<String> original = args != null
+                ? args.getStringArrayList(ARG_SELECTED_ROUTE_IDS) : null;
+        if (original != null) {
+            selected.addAll(original);
+        }
+        return selected;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (binding != null
+                && binding.busRouteSelectorSection.getVisibility() == View.VISIBLE) {
+            outState.putStringArrayList(STATE_SELECTED_ROUTE_IDS, collectSelectedRouteIds());
+        }
     }
 
     private Operator selectedOperator() {

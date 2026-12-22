@@ -22,6 +22,7 @@
             android:background="@drawable/bg_sheet_handle" />
 
         <TextView
+            android:id="@+id/tvBusSheetTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/rt_space_lg"
@@ -30,6 +31,7 @@
             android:textColor="@color/rt_on_surface" />
 
         <TextView
+            android:id="@+id/tvBusSheetSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/rt_space_xs"
@@ -37,7 +39,52 @@
             android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
             android:textColor="@color/rt_on_surface_variant" />
 
+        <LinearLayout
+            android:id="@+id/busRouteSelectorSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/routes_bus_sheet_routes_label"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/dm_sans_regular"
+                android:text="@string/routes_bus_sheet_routes_hint"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupBusRoutes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                app:singleSelection="false" />
+
+            <TextView
+                android:id="@+id/tvBusRoutesEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:fontFamily="@font/dm_sans_regular"
+                android:text="@string/routes_bus_sheet_no_routes_available"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <TextView
+            android:id="@+id/tvBusCorridorLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/rt_space_lg"

@@ -25,12 +25,6 @@ After every completed fix, review this file against the current build, add any i
 - [ ] This is partly deferred to Fix 4 / `0.2.2-alpha`, not a FIX 1 completion item.
 - [ ] Future check: keep baseline untouched, but verify realistic remaining-time updates under real movement and delays.
 
-#### 5. Multi-route bus linking is only partially completed
-- [ ] `BusRouteEntity` and `bus_routes` DAO/schema support multiple routes per bus.
-- [ ] Corridor save can create a link for a newly created bus.
-- [ ] There is still no complete runtime workflow/tests for attaching an existing bus to additional routes, editing links, or verifying multi-route conflict behaviour.
-- [ ] Future check: verify schema/DAO operations with one bus linked to multiple routes and ensure HOME/Timeline/ETA/history consumers use the join table consistently.
-
 #### 6. Telemetry lifecycle is incomplete
 - [ ] Sampled telemetry is stored, but there is no retention policy, size cap, pruning job, or automatic cleanup.
 - [ ] `deleteSamplesForTrip` exists but is not wired into normal cancellation/discard cleanup; cancelled/mock trips can leave telemetry samples behind.
@@ -84,6 +78,13 @@ After every completed fix, review this file against the current build, add any i
 - [ ] Live timeline stopwatch removal and the final trip-summary breakdown (moving, dwell, confirmed traffic, unexpected halt and slow-congestion estimate) need visual/device verification.
 - [ ] Stop time logs gain segment delay estimate, segment unexpected halt, dwell, passage-inference flag and timing source, but end-to-end verification of these fields on device is pending.
 
+#### 14. FIX 7 follow-up checks (non-UI)
+
+- [ ] Host `assembleDebug`/`testDebugUnitTest`, instrumentation execution for `BusRouteRepositoryTest`, and phone verification of the Routes destination, discovery filters, existing-bus multi-route attach/detach/edit, and schedule evidence have not been run yet.
+- [ ] Schedule evidence only learns one typical departure per route/service class or per bus from at least three valid completed trips; it does not yet segment by weekday/weekend or departure time window, and it never provides a verified timetable or live schedule feed.
+- [ ] Completed trips with no valid observed (non-inferred, non-manual) stop log are excluded from schedule learning; older or partial history can therefore show the "not enough completed trips" state.
+- [ ] Saved-bus management supports add, edit, attach and detach from Routes; deleting a saved bus record is not offered from that sheet.
+
 ### runtime_version_0.2.pdf — Missing Functions & Features Checklist
 
 Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline. No status audit has been performed against this checklist yet.
@@ -96,11 +97,11 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 
 #### Corridor Discovery, Search & Stops
 - [ ] Explicit origin/destination search and selectable results
-- [ ] Available-bus discovery and filtering by operator and service class
+- [x] Available-bus discovery and filtering by operator and service class (Fix 7: Routes destination filters saved routes by from/to, bus name/fleet, operator, service class and user-entered usual departure window)
 - [x] Corridor builder with full ordered intermediate stops (not just origin and destination)
 - [ ] Manual stop addition, editing, reordering, and stand/hub code rules (codes only on stands/hubs, never on passing stops)
-- [ ] Bus/transport metadata management decoupled from a single corridor
-- [ ] Friendly offline, empty-result, and retry states
+- [x] Bus/transport metadata management decoupled from a single corridor (Fix 7: saved buses can be added, edited, attached to multiple routes and detached from one route via `bus_routes`)
+- [ ] Friendly offline, empty-result, and retry states (Routes and bus sheets have honest empty/no-match states; full device verification pending)
 
 #### Live Trip Tracking & Timeline
 - [ ] Vertical stop-by-stop timeline showing passed, current, and upcoming stops with baseline vs. predicted times
@@ -120,6 +121,7 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 
 ## Fixed
 
+- **Fix 7 saved-route, bus and schedule discovery**: Added the Routes bottom-navigation destination with saved-route cards, empty/no-match states and Add Route action (Home saved-route cards and empty behaviour preserved). Added local discovery filters for from/to stops or route name, linked bus name/fleet registration, operator, service class and user-entered usual departure within a 60-minute window (midnight-safe); bus-specific filters exclude routes without a matching linked bus. Extended bus management with a per-route Buses sheet to list saved buses, attach/detach the current route link, add a new bus, and edit an existing bus with multi-route chip selection over the existing `bus_routes` table without a new join table or schema migration; `BusRouteRepository` transactionally syncs links, preserves bus IDs on edit, and leaves other route links untouched. Added honest schedule evidence distinguishing user-entered usual departure, learned pattern only after at least three valid completed non-manual/non-synthetic trips with valid observed logs, predicted departure from learned evidence only, and explicit "verified timetable unavailable"; the opt-in seed catalogue remains non-live and the app still starts empty. Added pure-Java `RouteDiscoveryTest`, `ScheduleEvidenceTest`, `BusRouteLinkRulesTest`, instrumentation `BusRouteRepositoryTest`, and replacement of user-facing "corridor" wording with "Route" without renaming Java classes/tables/IDs. Host build/unit tests, instrumentation and device verification pending developer run.
 - **Fix 1 follow-up #3 superseded (arrival confirmation)**: Reaching the destination no longer auto-completes the trip after 15 seconds inside the radius. Fix 6 requires sustained stationary evidence (~30 s) at the destination before entering `ARRIVAL_PENDING` and then explicit user confirmation (or a future real vehicle-exit signal). The remaining ActivityRecognition/vehicle-exit gap is tracked under Fix 6 follow-up checks.
 - **Fix 1 follow-up #4 superseded (dwell and traffic classification)**: Excess stationary time at a stop is no longer classified as traffic delay; it becomes `UNEXPECTED_HALT` (with boarding dwell limited to expected dwell plus grace). Low-speed/stationary GPS no longer infers confirmed traffic: sustained slow movement outside approach is a `CREEPING_CONGESTION` estimate only, and `TRAFFIC_BLOCK` requires trustworthy external `TrafficEvidence`. Learned stop-specific dwell and live traffic-feed integration remain open under Fix 6 follow-up checks.
 - **Fix 1 follow-up #9 superseded (movement/location verification implementation)**: Fixes 5–6 implemented verified `WAITING_AT_ORIGIN → ACTIVE → COMPLETED` lifecycle handling, observed departure/arrival timestamps, baseline vs live ETA updates, GPS gap re-anchoring, pause/resume anchoring, off-route/route-rejoin handling and telemetry sampling in code. On-device/mock-location verification of these flows remains pending under Fix 6 follow-up checks.

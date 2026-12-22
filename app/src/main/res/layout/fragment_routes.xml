@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/rt_screen_gutter"
+            android:paddingTop="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_screen_gutter"
+            android:paddingBottom="96dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_route"
+                    android:tint="@color/rt_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:layout_weight="1"
+                    android:text="@string/routes_title"
+                    android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
+                    android:textColor="@color/rt_on_surface" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/routes_subtitle"
+                android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
+                android:textColor="@color/rt_on_surface_variant" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:text="@string/routes_filter_title"
+                android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
+                android:textColor="@color/rt_on_surface" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/rt_outline_variant"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/rt_space_sm"
+                            android:layout_weight="1"
+                            android:hint="@string/routes_filter_from_hint"
+                            app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                            app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                            app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                            app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRoutesFrom"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:imeOptions="actionNext"
+                                android:inputType="text"
+                                android:maxLines="1" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:hint="@string/routes_filter_to_hint"
+                            app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                            app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                            app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                            app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRoutesTo"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:imeOptions="actionNext"
+                                android:inputType="text"
+                                android:maxLines="1" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilRoutesBus"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:hint="@string/routes_filter_bus_hint"
+                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRoutesBus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:imeOptions="actionNext"
+                            android:inputType="text"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilRoutesDeparture"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:hint="@string/routes_filter_departure_hint"
+                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
+                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etRoutesDeparture"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_regular"
+                            android:fontFeatureSettings="tnum"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:maxLength="8"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/routes_filter_operator_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupRoutesOperator"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_operator_all"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/routes_filter_all"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_operator_ksrtc"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_operator_ksrtc"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_operator_private"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_operator_private"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_operator_other"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_operator_other"
+                            android:textAllCaps="false" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/routes_filter_service_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chipGroupRoutesService"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_all"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/routes_filter_all"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_ord"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_service_ord"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_fsls"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_service_fsls"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_ls"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_service_ls"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_fp"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_service_fp"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_tt"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_service_tt"
+                            android:textAllCaps="false" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_routes_service_sf"
+                            style="@style/Widget.Material3.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/add_bus_service_sf"
+                            android:textAllCaps="false" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:text="@string/routes_filter_note"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:gravity="end"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRoutesClear"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:layout_marginEnd="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/routes_filter_clear"
+                            android:textAllCaps="false"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRoutesSearch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/routes_filter_search"
+                            android:textAllCaps="false"
+                            app:cornerRadius="@dimen/rt_radius_control" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:text="@string/home_saved_section"
+                android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
+                android:textColor="@color/rt_on_surface" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:fontFamily="@font/dm_sans_regular"
+                android:text="@string/routes_verified_schedule_note"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/emptyRoutesCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/rt_outline_variant"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_route"
+                        android:tint="@color/rt_primary" />
+
+                    <TextView
+                        android:id="@+id/tvRoutesEmptyTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:text="@string/routes_empty_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="18sp" />
+
+                    <TextView
+                        android:id="@+id/tvRoutesEmptyBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="@string/routes_empty_body"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvRoutes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabAddRoute"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="20dp"
+        android:fontFamily="@font/dm_sans_medium"
+        android:text="@string/routes_add_action"
+        android:textAllCaps="false"
+        app:icon="@drawable/ic_add_circle"
+        app:iconTint="@color/rt_on_primary" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

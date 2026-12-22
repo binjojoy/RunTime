@@ -10,6 +10,6 @@
         android:title="@string/nav_history" />
     <item
         android:id="@+id/nav_add_route"
-        android:icon="@drawable/ic_add_circle"
-        android:title="@string/nav_add_route" />
+        android:icon="@drawable/ic_route"
+        android:title="@string/nav_routes" />
 </menu>

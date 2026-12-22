@@ -24,6 +24,7 @@ import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.history.HistoryFragment;
 import com.titandev.runtime.ui.home.HomeFragment;
+import com.titandev.runtime.ui.routes.RoutesFragment;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -62,8 +63,8 @@ public class MainActivity extends AppCompatActivity {
                 switchFragment(new HistoryFragment());
                 return true;
             } else if (id == R.id.nav_add_route) {
-                startActivity(new Intent(this, AddCorridorActivity.class));
-                return false;
+                switchFragment(new RoutesFragment());
+                return true;
             }
             return false;
         });

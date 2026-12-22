@@ -48,6 +48,31 @@ public interface TripDao {
             + "ORDER BY requestedAtMillis DESC LIMIT :limit")
     List<TripEntity> getCompletedTripsByRouteSync(String routeId, int limit);
 
+    /**
+     * Completed, non-manual, non-synthetic trips observed on this device, used to display
+     * schedule evidence. A trip only contributes when it has an observed origin departure and
+     * at least one valid non-inferred, non-manual stop log within the departure-to-completion
+     * window (mirroring the exclusions used for historical ETA samples).
+     */
+    @Query("SELECT t.* FROM trips t WHERE t.journeyStatus = 'COMPLETED' "
+            + "AND t.actualCompletionMillis IS NOT NULL "
+            + "AND t.observedOriginDepartureMillis IS NOT NULL "
+            + "AND t.observedOriginDepartureMillis > 0 "
+            + "AND t.observedOriginDepartureMillis < t.actualCompletionMillis "
+            + "AND t.isSyntheticDebugData = 0 AND t.isManualEntry = 0 "
+            + "AND EXISTS (SELECT 1 FROM stop_time_logs l WHERE l.tripId = t.tripId "
+            + "AND l.stopId IS NOT NULL AND TRIM(l.stopId) != '' "
+            + "AND l.isPassageInferred = 0 AND l.isManuallyEdited = 0 "
+            + "AND (l.timingSource IS NULL OR UPPER(l.timingSource) "
+            + "NOT IN ('INFERRED_PASSAGE', 'MANUAL')) "
+            + "AND l.actualReachMillis > 0 "
+            + "AND l.actualReachMillis >= t.observedOriginDepartureMillis "
+            + "AND l.actualReachMillis <= t.actualCompletionMillis "
+            + "AND (l.actualLeaveMillis <= 0 OR (l.actualLeaveMillis >= l.actualReachMillis "
+            + "AND l.actualLeaveMillis <= t.actualCompletionMillis))) "
+            + "ORDER BY t.actualCompletionMillis DESC")
+    LiveData<List<TripEntity>> observeCompletedTripsForSchedule();
+
     @Query("SELECT t.*, r.routeName AS routeName, b.displayName AS busDisplayName, "
             + "so.stopName AS originStopName, so.stopCode AS originStopCode, "
             + "sd.stopName AS destinationStopName, sd.stopCode AS destinationStopCode "

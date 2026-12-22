@@ -36,11 +36,21 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
         void onRouteEditClick(@NonNull RouteEntity route);
     }
 
+    public interface OnRouteBusesClickListener {
+        void onRouteBusesClick(@NonNull RouteEntity route);
+    }
+
     @Nullable
     private OnRouteEditClickListener editListener;
+    @Nullable
+    private OnRouteBusesClickListener busesListener;
 
     public void setOnRouteEditClickListener(@Nullable OnRouteEditClickListener listener) {
         this.editListener = listener;
+    }
+
+    public void setOnRouteBusesClickListener(@Nullable OnRouteBusesClickListener listener) {
+        this.busesListener = listener;
     }
 
     private final List<RouteEntity> routes = new ArrayList<>();
@@ -49,6 +59,7 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
     private Map<String, ServiceClass> serviceClassByRoute = Collections.emptyMap();
     private Set<String> mixedServiceClassRoutes = Collections.emptySet();
     private Map<String, List<RouteStopEntity>> routeStopsByRoute = Collections.emptyMap();
+    private Map<String, String> scheduleSummaryByRoute = Collections.emptyMap();
     private final OnRouteClickListener listener;
 
     public RouteAdapter(@NonNull OnRouteClickListener listener) {
@@ -73,6 +84,17 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
                            @NonNull Map<String, ServiceClass> newServiceClassByRoute,
                            @NonNull Set<String> newMixedServiceClassRoutes,
                            @NonNull Map<String, List<RouteStopEntity>> newRouteStopsByRoute) {
+        submitData(newRoutes, newStopMap, newBusLabelsByRoute, newServiceClassByRoute,
+                newMixedServiceClassRoutes, newRouteStopsByRoute, Collections.emptyMap());
+    }
+
+    public void submitData(@NonNull List<RouteEntity> newRoutes,
+                           @NonNull Map<String, StopEntity> newStopMap,
+                           @NonNull Map<String, String> newBusLabelsByRoute,
+                           @NonNull Map<String, ServiceClass> newServiceClassByRoute,
+                           @NonNull Set<String> newMixedServiceClassRoutes,
+                           @NonNull Map<String, List<RouteStopEntity>> newRouteStopsByRoute,
+                           @NonNull Map<String, String> newScheduleSummaryByRoute) {
         routes.clear();
         routes.addAll(newRoutes);
         stopMap = newStopMap;
@@ -80,6 +102,7 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
         serviceClassByRoute = newServiceClassByRoute;
         mixedServiceClassRoutes = newMixedServiceClassRoutes;
         routeStopsByRoute = newRouteStopsByRoute;
+        scheduleSummaryByRoute = newScheduleSummaryByRoute;
         notifyDataSetChanged();
     }
 
@@ -134,6 +157,22 @@ public class RouteAdapter extends RecyclerView.Adapter<RouteAdapter.RouteViewHol
                         R.string.history_bus_format, busLabel.trim()));
             } else {
                 binding.tvRouteBus.setVisibility(View.GONE);
+            }
+
+            String scheduleSummary = scheduleSummaryByRoute.get(route.routeId);
+            if (scheduleSummary != null && !scheduleSummary.trim().isEmpty()) {
+                binding.tvRouteSchedule.setVisibility(View.VISIBLE);
+                binding.tvRouteSchedule.setText(scheduleSummary.trim());
+            } else {
+                binding.tvRouteSchedule.setVisibility(View.GONE);
+            }
+
+            if (busesListener != null) {
+                binding.btnManageBuses.setVisibility(View.VISIBLE);
+                binding.btnManageBuses.setOnClickListener(v -> busesListener.onRouteBusesClick(route));
+            } else {
+                binding.btnManageBuses.setVisibility(View.GONE);
+                binding.btnManageBuses.setOnClickListener(null);
             }
 
             binding.getRoot().setOnClickListener(v -> listener.onRouteClick(route));

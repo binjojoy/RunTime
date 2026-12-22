@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/rt_space_lg"
+        android:paddingTop="@dimen/rt_space_md"
+        android:paddingEnd="@dimen/rt_space_lg"
+        android:paddingBottom="@dimen/rt_space_xl">
+
+        <View
+            android:layout_width="40dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_sheet_handle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:text="@string/routes_buses_sheet_title"
+            android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
+            android:textColor="@color/rt_on_surface" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:text="@string/routes_buses_sheet_subtitle"
+            android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
+            android:textColor="@color/rt_on_surface_variant" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/routes_buses_route_label"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvBusesRouteLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:background="@drawable/bg_tag_neutral"
+            android:fontFamily="@font/dm_sans_medium"
+            android:paddingHorizontal="@dimen/rt_space_md"
+            android:paddingVertical="@dimen/rt_space_sm"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/dm_sans_regular"
+            android:text="@string/routes_verified_schedule_note"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddNewBus"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/rt_button_height"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/routes_buses_add_action"
+            android:textAllCaps="false"
+            app:cornerRadius="@dimen/rt_radius_control" />
+
+        <LinearLayout
+            android:id="@+id/emptyBusesState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical"
+            android:paddingVertical="@dimen/rt_space_lg"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_medium"
+                android:text="@string/routes_buses_empty_title"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:fontFamily="@font/dm_sans_regular"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/routes_buses_empty_body"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvRouteBuses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:nestedScrollingEnabled="false" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
