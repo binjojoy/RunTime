@@ -8,34 +8,36 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix.
 2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`.
 3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`). Do **not** switch branches, merge, rebase, force-push or rewrite history.
-   - `main` is the default post-Fix #11 baseline (`v0.3.0-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
+   - `main` is the default post-Fix #12 baseline (`v0.3.1-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
 4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
 5. Implement **only** the scope of the current numbered fix. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or the UI backlog unless explicitly assigned.
 6. Do not bump `versionName`/`versionCode` per prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`).
-7. Before making any changes for a new fix, run `git status`. If there are uncommitted changes from the previous fix, stop and ask the developer for confirmation to commit all of them before starting the new fix.
+7. Before making any changes for a new fix, run `git status`. If there are uncommitted changes from the previous fix, commit them (and push to the remote) as the previous fix before starting the new fix. Do not start a new fix with uncommitted previous work left behind.
 
 ## 2. Definition of done for a fix (agent side)
 
 - Code changes complete, minimal functional wiring only, no visual redesign during Fixes #3–#17 (pre-UI functionality follow-ups are Fix #12–#17; UI redesign stays deferred to `0.4.0-alpha`). No broad performance optimisation, speculative caching, large refactors or telemetry retention work.
 - Room changes (if any) use a new non-destructive migration from the current schema version, with exported schemas updated; existing user data, trip history, stop logs and telemetry preserved.
 - `not_fixed.md` updated (move verified-fixed items to `## Fixed`, add newly discovered gaps to `## Not fixed`).
-- **Do NOT run `.\gradlew.bat assembleDebug`, `.\gradlew.bat testDebugUnitTest`, `connectedDebugAndroidTest`, or install/manipulate APKs/devices.**
-- **Do NOT commit, push, tag, build a release APK, or publish a release.**
-- Stop and tell the developer the work is finished.
+- **Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` (plus `connectedDebugAndroidTest`/install when appropriate), fixing any failures.**
+- Tell the developer all work is finished and wait for the developer to run `.\gradlew.bat` once and give the green flag.
+- **After the green flag: commit and push completed work; at milestone completion, bump the version, build the release APK, create the tag and publish the GitHub Release per `versioning_instructions.md`.**
+- The developer performs manual on-device app testing and reports results; the agent must never claim unperformed device results.
+- Stop and tell the developer the work is finished and ready for the green flag/manual testing.
 
 ## 3. Report format after each fix
 
-1. **Finished** — one line stating the fix is complete and waiting for the developer's build/test run.
+1. **Finished** — one line stating the fix is complete with build/test status and ready for manual app testing.
 2. **Non-technical summary** — what was fixed/added, in plain language a non-engineer understands (no class names, no jargon). Group as "Fixed" / "Added".
 3. **What to test and how** — a short manual checklist the developer can follow on the phone, one line per check, each saying *what to do* and *what should happen*. Mark anything that needs real travel/GPS, or the local mock OSM server (`tools/local_osm_mock_server.py`, `adb reverse tcp:8080 tcp:8080`).
 4. **Still not fixed / newly discovered** — including any new `not_fixed.md` entries.
-5. **Technical appendix** — files changed, migrations added, tests written but not executed, known limitations.
-6. Then wait. The developer runs the Gradle commands, reports errors, and requests device testing manually. Fix reported errors when given. Ask about committing only after the developer approves the fix.
+5. **Technical appendix** — files changed, migrations added, tests written and executed, build/test results, known limitations.
+6. Then wait for the developer's manual app-testing result and `.\gradlew.bat` green flag. Fix reported errors when given. Only after the green flag, commit/push; for a completed milestone, handle version bump, release APK, tag and GitHub Release.
 
 ## 4. Standing developer preferences
 
-- Developer runs builds and tests; the agent must never claim build/test/device results it did not obtain.
-- Device verification is manual and developer-performed; the agent only supplies the checklist.
+- Developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; only then does the agent commit/push and handle version bumps, tags, release APKs and GitHub Releases.
+- The agent must never claim a build/test/device result it did not obtain or that the developer did not report, and never commits/pushes/releases before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix).
 - Keep the report concise; no pasted logs.
 
 ## 5. One-time context: "Important reconciliations applied" (awareness only — not a work list)
@@ -52,7 +54,7 @@ This section of `genral_fix_instructions.md` is background knowledge. It does no
 
 ### Pre-UI functionality follow-up (Fix #12–#17)
 
-The completed baseline is `v0.3.0-alpha` / version code 8 / Room schema 6. Fix #12–#17 are functional/data-integrity follow-ups before the UI phase: simulator correctness (#12), live remaining-route ETA and per-stop timeline wiring (#13), partial journey / intermediate alighting (#14), safe interrupted-session recovery (#15), route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
+The completed baseline is `v0.3.1-alpha` / version code 9 / Room schema 6 (Fix #12 released). Fix #13–#17 remain functional/data-integrity follow-ups before the UI phase: live remaining-route ETA and per-stop timeline wiring (#13), partial journey / intermediate alighting (#14), safe interrupted-session recovery (#15), route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
 
 ### Live checkpoints worth re-verifying, not trusting blindly
 

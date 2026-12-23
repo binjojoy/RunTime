@@ -45,7 +45,7 @@ import com.titandev.runtime.domain.BoardingVerifier;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.GeoMath;
 import com.titandev.runtime.domain.GpsFixFilter;
-import com.titandev.runtime.domain.GpsSimulationPath;
+import com.titandev.runtime.domain.GpsSimulationEngine;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.LatLngPoint;
@@ -100,9 +100,9 @@ public class LiveTrackingService extends Service {
     private static final String EXTRA_BUS_ID = "extra_bus_id";
     private static final String EXTRA_SIMULATE_GPS = "extra_simulate_gps";
 
-    /** Simulated feed cadence and speed (km/h) for the explicit developer GPS simulation. */
+    /** One-second cadence for determinant synthetic GPS fixes. */
     private static final long SIMULATION_TICK_MS = 1000L;
-    private static final double SIMULATION_SPEED_KMH = 36.0;
+    private static final double SIMULATION_TICK_SECONDS = SIMULATION_TICK_MS / 1000.0;
 
     private static final int REQ_CONTENT = 4201;
     private static final int REQ_PAUSE = 4202;
@@ -138,12 +138,14 @@ public class LiveTrackingService extends Service {
     private boolean finalizing = false;
     private boolean simulateGps = false;
     private boolean simulatedTrip = false;
+    /** True only while the deterministic synthetic GPS feed is running. */
+    private boolean simulationFeedActive = false;
     @Nullable
-    private GpsSimulationPath simulationPath;
+    private GpsSimulationEngine simulationEngine;
     @Nullable
     private Handler simulationHandler;
-    private boolean simulationRunning = false;
-    private double simulationDistanceMeters = 0.0;
+    private int simulationGeneration = 0;
+    private long simulationLastFixTimestampMillis = 0L;
     @Nullable
     private Runnable simulationRunnable;
     @Nullable
@@ -860,54 +862,125 @@ public class LiveTrackingService extends Service {
 
     /**
      * Starts the explicitly activated developer GPS simulation along the saved route polyline.
-     * No device location updates are requested and the trip is flagged as synthetic.
+     * No device location updates are requested and the trip is flagged as synthetic. Generated
+     * fixes model acceleration, service-class cruise speed, braking/dwell at eligible mapped
+     * stops, and a terminal dwell before automatic simulator-only completion.
      */
     private void startSimulationFeed() {
         stopSimulation();
         if (simulationHandler == null) {
             simulationHandler = new Handler(Looper.getMainLooper());
         }
-        simulationPath = new GpsSimulationPath(routePolyline);
-        if (!simulationPath.isValid()) {
+        List<GpsSimulationEngine.StopSpec> stopSpecs =
+                new ArrayList<>(orderedStops.size());
+        for (int i = 0; i < orderedStops.size(); i++) {
+            StopEntity stop = orderedStops.get(i);
+            stopSpecs.add(new GpsSimulationEngine.StopSpec(
+                    i,
+                    stop != null && stop.hasCoordinates,
+                    stop != null ? stop.latitude : 0.0,
+                    stop != null ? stop.longitude : 0.0,
+                    stop != null ? stop.stopType : null,
+                    stop != null && stop.isFareStage,
+                    stop != null ? stop.defaultDwellSec : 0));
+        }
+        GpsSimulationEngine engine = new GpsSimulationEngine(
+                routePolyline, stopSpecs, serviceClass);
+        if (!engine.isValid()) {
+            simulationEngine = null;
             sessionNoticeMessage = getString(R.string.timeline_route_unavailable);
             finalizeSession(SessionEnd.CANCELLED, true);
             return;
         }
-        simulationDistanceMeters = 0.0;
-        simulationRunning = true;
-        final double speedMps = SIMULATION_SPEED_KMH / 3.6;
+        simulationEngine = engine;
+        simulationLastFixTimestampMillis = 0L;
+        simulationFeedActive = true;
+        final int runGeneration = simulationGeneration;
+
+        // Establish the initial stationary fix at the origin before scheduling ticks.
+        Location initial = buildSimulatedLocation(engine.currentResult());
+        handleLocation(initial);
+        if (!simulationFeedActive || runGeneration != simulationGeneration
+                || finalizing || destroyed || !sessionInitialized
+                || simulationEngine == null) {
+            return;
+        }
+
         simulationRunnable = new Runnable() {
             @Override
             public void run() {
-                if (!simulationRunning || finalizing || destroyed || simulationPath == null) {
+                if (!simulationFeedActive || runGeneration != simulationGeneration
+                        || finalizing || destroyed || !sessionInitialized
+                        || simulationEngine == null) {
                     return;
                 }
-                GpsSimulationPath.Position position = simulationPath.positionAt(simulationDistanceMeters);
-                Location simulated = new Location("runtime_developer_simulation");
-                simulated.setLatitude(position.latitude);
-                simulated.setLongitude(position.longitude);
-                simulated.setAccuracy(5f);
-                simulated.setSpeed((float) speedMps);
-                simulated.setBearing((float) position.bearingDegrees);
-                simulated.setTime(System.currentTimeMillis());
-                simulated.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+                GpsSimulationEngine.TickResult tick =
+                        simulationEngine.advance(SIMULATION_TICK_SECONDS);
+                Location simulated = buildSimulatedLocation(tick);
                 handleLocation(simulated);
-                if (!simulationRunning || finalizing || destroyed) {
+                if (!simulationFeedActive || runGeneration != simulationGeneration
+                        || finalizing || destroyed || !sessionInitialized
+                        || simulationEngine == null) {
                     return;
                 }
-                simulationDistanceMeters = Math.min(
-                        simulationPath.getTotalLengthMeters(),
-                        simulationDistanceMeters + speedMps * (SIMULATION_TICK_MS / 1000.0));
+                if (tick.completed || simulationEngine.isCompleted()) {
+                    completeSimulationAfterTerminalDwell();
+                    return;
+                }
                 if (simulationHandler != null) {
                     simulationHandler.postDelayed(this, SIMULATION_TICK_MS);
                 }
             }
         };
-        simulationHandler.post(simulationRunnable);
+        simulationHandler.postDelayed(simulationRunnable, SIMULATION_TICK_MS);
+    }
+
+    @NonNull
+    private Location buildSimulatedLocation(@NonNull GpsSimulationEngine.TickResult tick) {
+        long nowMillis = System.currentTimeMillis();
+        if (simulationLastFixTimestampMillis > 0L
+                && nowMillis <= simulationLastFixTimestampMillis) {
+            nowMillis = simulationLastFixTimestampMillis + 1L;
+        }
+        simulationLastFixTimestampMillis = nowMillis;
+        Location simulated = new Location("runtime_developer_simulation");
+        simulated.setLatitude(tick.latitude);
+        simulated.setLongitude(tick.longitude);
+        simulated.setAccuracy(5f);
+        simulated.setSpeed((float) Math.max(0.0, tick.speedKmh / 3.6));
+        simulated.setBearing((float) tick.bearingDegrees);
+        simulated.setTime(nowMillis);
+        simulated.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+        return simulated;
+    }
+
+    /**
+     * Simulator-only completion path invoked only after the engine reports that the full terminal
+     * dwell has elapsed. For a mapped destination this confirms the pending arrival through the
+     * existing vehicle-exit transition; real trips never call this path.
+     */
+    private void completeSimulationAfterTerminalDwell() {
+        if (!simulateGps || !simulationFeedActive || finalizing || destroyed
+                || !sessionInitialized) {
+            return;
+        }
+        TrafficAndHaltAnalyzer.AnalysisSnapshot analysis =
+                analyzer != null ? analyzer.snapshot() : null;
+        if (analyzer != null && (analyzer.isArrivalPending()
+                || (analysis != null && analysis.state == TripState.ARRIVAL_PENDING))) {
+            analysis = analyzer.confirmVehicleExit();
+        }
+        if (analysis != null) {
+            updateLivePrediction(analysis);
+        }
+        arrivalConfirmationPending = false;
+        currentStopIndex = Math.max(0, orderedStops.size() - 1);
+        finalizeSession(SessionEnd.COMPLETED, true);
     }
 
     private void stopSimulation() {
-        simulationRunning = false;
+        simulationGeneration++;
+        simulationFeedActive = false;
         if (simulationHandler != null) {
             if (simulationRunnable != null) {
                 simulationHandler.removeCallbacks(simulationRunnable);
@@ -916,6 +989,8 @@ public class LiveTrackingService extends Service {
         }
         simulationRunnable = null;
         permissionWatchdog = null;
+        simulationEngine = null;
+        simulationLastFixTimestampMillis = 0L;
     }
 
     private void stopLocationUpdates() {
@@ -1163,6 +1238,22 @@ public class LiveTrackingService extends Service {
         sessionGeneration++;
         stopLocationUpdates();
         stopSimulation();
+        if (simulatedTrip) {
+            String activeNotice = getString(R.string.timeline_notice_simulated_gps);
+            String confirmNotice = getString(R.string.timeline_notice_confirm_arrival);
+            if (end == SessionEnd.COMPLETED) {
+                if (sessionNoticeMessage == null
+                        || sessionNoticeMessage.equals(activeNotice)
+                        || sessionNoticeMessage.equals(confirmNotice)) {
+                    sessionNoticeMessage = getString(
+                            R.string.timeline_notice_simulation_completed);
+                }
+            } else if (sessionNoticeMessage == null
+                    || sessionNoticeMessage.equals(activeNotice)) {
+                sessionNoticeMessage = getString(
+                        R.string.timeline_notice_simulation_stopped);
+            }
+        }
 
         long nowMillis = System.currentTimeMillis();
         if (insideStopIndex >= 0) {
@@ -2279,7 +2370,8 @@ public class LiveTrackingService extends Service {
                 buildLiveStopSnapshots(),
                 gpsAvailable,
                 lastAcceptedAccuracyMeters,
-                simulatedTrip
+                simulatedTrip,
+                simulationFeedActive && simulatedTrip
         );
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
@@ -2336,7 +2428,8 @@ public class LiveTrackingService extends Service {
                 buildLiveStopSnapshots(),
                 gpsAvailable,
                 lastAcceptedAccuracyMeters,
-                simulatedTrip
+                simulatedTrip,
+                simulationFeedActive && simulatedTrip
         );
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
@@ -2458,8 +2551,7 @@ public class LiveTrackingService extends Service {
         finalizing = false;
         simulateGps = false;
         simulatedTrip = false;
-        simulationPath = null;
-        simulationDistanceMeters = 0.0;
+        simulationFeedActive = false;
         gpsAvailable = true;
         lastAcceptedAccuracyMeters = Double.NaN;
         routeId = null;
@@ -2569,6 +2661,9 @@ public class LiveTrackingService extends Service {
                 ? getString(R.string.notification_tracking_paused)
                 : journeyStatusLabel(statusNow, state);
         boolean simulatedNow = snapshot != null ? snapshot.simulated : simulatedTrip;
+        boolean simulationFeedActiveNow = snapshot != null
+                ? snapshot.simulationFeedActive
+                : (simulatedTrip && simulationFeedActive);
         boolean gpsUnavailableNow = !simulatedNow
                 && (snapshot != null ? !snapshot.gpsAvailable : !gpsAvailable);
         boolean activeNow = snapshot != null
@@ -2590,6 +2685,7 @@ public class LiveTrackingService extends Service {
         input.paused = isPausedNow;
         input.gpsUnavailable = gpsUnavailableNow;
         input.simulated = simulatedNow;
+        input.simulationFeedActive = simulationFeedActiveNow;
         input.activeTracking = activeNow;
         input.detailedNotification = prefs.isDetailedTrackingNotificationEnabled();
         input.distanceToNextStopMeters = distanceMeters;
@@ -2630,8 +2726,10 @@ public class LiveTrackingService extends Service {
 
         StringBuilder detail = new StringBuilder();
         detail.append(getString(R.string.notification_tracking_line_state_fmt, model.stateLabel, speed));
-        if (model.simulated) {
+        if (model.simulationFeedActive) {
             detail.append('\n').append(getString(R.string.notification_tracking_line_simulated));
+        } else if (model.simulated) {
+            detail.append('\n').append(getString(R.string.notification_tracking_line_synthetic));
         }
         if (model.paused) {
             detail.append('\n').append(getString(R.string.notification_tracking_line_paused));
@@ -2825,9 +2923,20 @@ public class LiveTrackingService extends Service {
     }
 
     private void startForegroundCompat(@NonNull Notification notification) {
-        int serviceType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-                : 0;
+        int serviceType;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (simulateGps) {
+                // The synthetic feed never touches device location, so it must not claim the
+                // location foreground-service type or require location permission.
+                serviceType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                        ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                        : 0;
+            } else {
+                serviceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+            }
+        } else {
+            serviceType = 0;
+        }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, serviceType);
     }
 

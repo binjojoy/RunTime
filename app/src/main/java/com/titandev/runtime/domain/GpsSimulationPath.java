@@ -64,6 +64,36 @@ public final class GpsSimulationPath {
         return totalLengthMeters;
     }
 
+    /**
+     * Projects a coordinate onto the cleaned route polyline and returns the distance along the
+     * route in metres. Used by the deterministic simulator to place mapped stops without changing
+     * the decoded route geometry.
+     */
+    public double projectAlongRouteMeters(double latitude, double longitude) {
+        if (points.isEmpty()) {
+            return 0.0;
+        }
+        if (points.size() == 1 || totalLengthMeters <= 0.0) {
+            return 0.0;
+        }
+        if (!isValidCoordinate(latitude, longitude)) {
+            return 0.0;
+        }
+        LatLngPoint target = new LatLngPoint(latitude, longitude);
+        double bestDistance = Double.MAX_VALUE;
+        double bestAlong = 0.0;
+        for (int i = 0; i < points.size() - 1; i++) {
+            GeoMath.SegmentProjection projection =
+                    GeoMath.projectPointToSegment(target, points.get(i), points.get(i + 1));
+            if (projection.distanceMeters < bestDistance) {
+                bestDistance = projection.distanceMeters;
+                double segmentLength = cumulativeMeters[i + 1] - cumulativeMeters[i];
+                bestAlong = cumulativeMeters[i] + projection.fractionOnSegment * segmentLength;
+            }
+        }
+        return Math.max(0.0, Math.min(totalLengthMeters, bestAlong));
+    }
+
     @NonNull
     public Position positionAt(double distanceMeters) {
         if (points.isEmpty()) {

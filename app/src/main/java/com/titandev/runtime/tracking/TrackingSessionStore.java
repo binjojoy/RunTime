@@ -125,6 +125,12 @@ public final class TrackingSessionStore {
         public final double gpsAccuracyMeters;
         /** True when this session is an explicitly started developer GPS simulation. */
         public final boolean simulated;
+        /**
+         * True only while the simulated GPS feed is actually running. Separate from
+         * {@link #simulated}, which remains the permanent synthetic-trip marker after completion
+         * or cancellation.
+         */
+        public final boolean simulationFeedActive;
 
         public LiveSnapshot(
                 @Nullable String routeId,
@@ -212,6 +218,57 @@ public final class TrackingSessionStore {
                 boolean gpsAvailable,
                 double gpsAccuracyMeters,
                 boolean simulated) {
+            this(routeId, isTracking, isPaused, tripState, speedKmh, currentStopIndex,
+                    accumulatedDelaySec, movingSec, dwellSec, trafficSec, currentHaltDurationSec,
+                    stationaryWarningActive, activeHaltReason, offRoute, topSpeedKmh, distanceKm,
+                    tripId, journeyStatus, finalized, timestampMillis, noticeMessage,
+                    originDepartureAnchorMillis, distanceAlongRouteKm, progressFraction,
+                    distanceTravelledMeters, remainingDistanceMeters, distanceToNextStopMeters,
+                    bearingDegrees, currentStopId, nextStopId, trackingQuality,
+                    arrivalConfirmationPending, unexpectedHaltSec, slowCongestionSec, stops,
+                    gpsAvailable, gpsAccuracyMeters, simulated, simulated && !finalized);
+        }
+
+        public LiveSnapshot(
+                @Nullable String routeId,
+                boolean isTracking,
+                boolean isPaused,
+                @NonNull TripState tripState,
+                double speedKmh,
+                int currentStopIndex,
+                long accumulatedDelaySec,
+                long movingSec,
+                long dwellSec,
+                long trafficSec,
+                long currentHaltDurationSec,
+                boolean stationaryWarningActive,
+                @NonNull HaltReason activeHaltReason,
+                boolean offRoute,
+                double topSpeedKmh,
+                double distanceKm,
+                long tripId,
+                @NonNull JourneyStatus journeyStatus,
+                boolean finalized,
+                long timestampMillis,
+                @NonNull String noticeMessage,
+                long originDepartureAnchorMillis,
+                double distanceAlongRouteKm,
+                double progressFraction,
+                double distanceTravelledMeters,
+                double remainingDistanceMeters,
+                double distanceToNextStopMeters,
+                double bearingDegrees,
+                @Nullable String currentStopId,
+                @Nullable String nextStopId,
+                @NonNull TrackingQuality trackingQuality,
+                boolean arrivalConfirmationPending,
+                long unexpectedHaltSec,
+                long slowCongestionSec,
+                @Nullable List<LiveStopSnapshot> stops,
+                boolean gpsAvailable,
+                double gpsAccuracyMeters,
+                boolean simulated,
+                boolean simulationFeedActive) {
             this.routeId = routeId;
             this.isTracking = isTracking;
             this.isPaused = isPaused;
@@ -252,6 +309,7 @@ public final class TrackingSessionStore {
             this.gpsAvailable = gpsAvailable;
             this.gpsAccuracyMeters = gpsAccuracyMeters;
             this.simulated = simulated;
+            this.simulationFeedActive = simulationFeedActive && simulated;
         }
 
         public LiveSnapshot(

@@ -26,23 +26,24 @@ After the `0.3.0-alpha` integration baseline, a post-Fix #11 audit identified si
 
 ## Rules to follow
 
-1. **Do not bump the version for every commit or prompt.** Keep the current version while implementing a milestone. Move to the next version only after all fixes assigned to that milestone are implemented and the developer has verified the build and tests. Each version on this roadmap is published on GitHub by the developer after all fixes assigned to it are complete, built, and tested, and after explicit developer approval.
+1. **Do not bump the version for every commit or prompt.** Keep the current version while implementing a milestone. Move to the next version only after all fixes assigned to that milestone are implemented and tests pass. Each version on this roadmap is published on GitHub after all fixes assigned to it are complete, built, and tested.
 2. Set Gradle `versionName` to the exact version in the roadmap. Keep the `-alpha` suffix until a later release decision changes it.
-3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build. The current verified baseline is `0.3.0-alpha` / code `8` / Room schema `6`. If an additional APK is distributed inside a milestone, allocate the next unused integer and shift every later code upward.
-4. Before marking a milestone complete, the developer runs the relevant unit tests and build checks. Do not bump the version or claim completion when required checks fail; report blockers instead.
-5. **Actor rule:** The agent does not bump versions on its own, run Gradle, install APKs, run phone/device checks, commit, push, create tags, publish GitHub Releases, or upload APKs. The agent updates code/tests/`not_fixed.md`, reports what it changed, and tells the developer what verification and versioning step is due. The developer runs `.\gradlew.bat assembleDebug`, `.\gradlew.bat testDebugUnitTest`, required `.\gradlew.bat connectedDebugAndroidTest` / manual phone checks, commits/pushes, and performs releases only after explicit approval.
-6. For each completed milestone, update the changelog/version references and report the proposed version/commit step to the developer. Only the developer commits and pushes after explicit approval. Keep each milestone traceable to its commit.
-7. Whenever all fixes assigned to a new version/milestone are implemented and the developer's build and tests pass, the developer may publish that version: set Gradle `versionName`/`versionCode` per this roadmap and the last distributed APK, build the release APK for that version, create the matching Git tag (for example `v0.3.1-alpha`), publish a GitHub Release, and attach the APK. Do not publish from a failing or unverified build. The agent must not perform any of these publishing steps.
+3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build. The current verified baseline is `0.3.1-alpha` / code `9` / Room schema `6`. If an additional APK is distributed inside a milestone, allocate the next unused integer and shift every later code upward.
+4. Before marking a milestone complete, run the relevant unit tests and build checks. Do not bump the version or claim completion when required checks fail; report blockers instead.
+5. **Actor rule:** The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag. After the green flag, the agent runs Gradle builds/tests/installs, bumps versions at milestone completion, commits, pushes, creates tags, builds release APKs and publishes GitHub Releases per this file. The agent must never claim device results the developer did not report, commit/push/release before the green flag (except when explicitly told to commit/push uncommitted previous work before a new fix), or overwrite/move an existing release tag, rewrite Git history, or force-push.
+6. For each completed milestone, update the changelog/version references, run tests, bump the version, commit and push after the green flag; keep each milestone traceable to its commit.
+7. Whenever all fixes assigned to a new version/milestone are implemented and tests pass, publish that version after the green flag: set Gradle `versionName`/`versionCode` per this roadmap and the last distributed APK, build the release APK for that version, create the matching Git tag (for example `v0.3.1-alpha`), publish a GitHub Release, and attach the APK. Do not publish from a failing or unverified build. The agent performs these steps after the developer's manual app testing and green flag.
 8. Never overwrite or move an existing release tag, rewrite Git history, force-push, or reuse/decrease a `versionCode`. Preserve the `v0.1.0-alpha` baseline permanently.
 9. Keep the `0.2.x` / `0.3.x` phase focused on functionality. Do not start the UI/UX redesign until the pre-UI fixes `0.3.1-alpha`–`0.3.6-alpha` are completed and verified. The planned UI phase starts at `0.4.0-alpha`.
 10. Follow the repository's `AGENTS.md` and existing architecture constraints. Do not introduce unrelated refactors or dependencies as part of versioning.
 
-## Milestone completion checklist (developer-performed)
+## Milestone completion checklist (agent-executed with developer manual testing)
 
 - [ ] All fixes assigned to the milestone are implemented.
-- [ ] Relevant tests pass and the app builds successfully (developer-run).
+- [ ] Relevant tests pass and the app builds successfully.
 - [ ] `versionName` matches the roadmap.
 - [ ] `versionCode` is higher than the last distributed APK's code.
 - [ ] Changelog and version references are updated.
-- [ ] Changes are committed and pushed by the developer without rewriting history, after explicit approval.
-- [ ] The release APK for this version is built, the matching Git tag and GitHub Release are published with the APK attached, and the release is verified — by the developer, after explicit approval.
+- [ ] Changes are committed and pushed without rewriting history.
+- [ ] The release APK for this version is built, the matching Git tag and GitHub Release are published with the APK attached, and the release is verified.
+- [ ] Developer manual app testing is reported/approved before release.

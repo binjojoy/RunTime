@@ -270,6 +270,8 @@
     <string name="timeline_notice_off_route">You appear to be off this route. Progress is paused until you return to the route.</string>
     <string name="timeline_notice_location_permission_revoked">Location permission was removed. Live tracking stopped.</string>
     <string name="timeline_notice_simulated_gps">Simulated GPS is active. This synthetic test trip is excluded from history and ETA learning.</string>
+    <string name="timeline_notice_simulation_completed">Simulated trip completed. This synthetic test trip is excluded from history, schedules and ETA learning.</string>
+    <string name="timeline_notice_simulation_stopped">Simulated GPS feed stopped. This synthetic test trip is excluded from history and ETA learning.</string>
     <string name="timeline_route_unavailable">This route\'s saved stops or geometry are unavailable. Edit the route or re-add its corridor before starting a live trip or GPS simulation.</string>
     <string name="timeline_title_simulated_fmt">%1$s (simulated)</string>
     <string name="timeline_halt_alert_fmt">Unexpected halt detected near %1$s</string>
@@ -339,6 +341,7 @@
     <string name="notification_tracking_line_paused">Tracking paused · tap Resume to continue</string>
     <string name="notification_tracking_line_gps_unavailable">GPS signal unavailable · waiting for a fix</string>
     <string name="notification_tracking_line_simulated">Simulated GPS · synthetic test trip</string>
+    <string name="notification_tracking_line_synthetic">Synthetic test trip</string>
     <string name="recovery_pending_title">Unfinished journey found</string>
     <string name="recovery_pending_message">A trip was left in progress and was not marked completed. Keep it as interrupted to preserve its recorded data, or discard it.</string>
     <string name="recovery_keep_interrupted">Keep as interrupted</string>
@@ -637,7 +640,7 @@
     <string name="diagnostics_no_evaluation">No automatic detection evaluation has run since app start.</string>
     <string name="diagnostics_session_already_active">A tracking session is already active. Stop it before starting a new simulated trip or deleting synthetic data.</string>
     <string name="diagnostics_route_fmt">%1$s (%2$s)</string>
-    <string name="diagnostics_active_session_fmt">%1$s · trip %2$d · %3$s · simulated %4$s</string>
+    <string name="diagnostics_active_session_fmt">%1$s · trip %2$d · %3$s · synthetic %4$s</string>
     <string name="diagnostics_finalized_snapshot_fmt">%1$s · finalized %2$s</string>
     <string name="diagnostics_detection_session_fmt">started %1$s · samples %2$d · walking %3$d s · still %4$s</string>
     <string name="diagnostics_confidence_fmt">%1$.2f</string>

@@ -288,7 +288,7 @@ public class DiagnosticsActivity extends AppCompatActivity {
         appendLine(sb, R.string.diagnostics_field_off_route,
                 snapshot.offRoute ? enabled : disabled);
         appendLine(sb, R.string.diagnostics_field_simulated_feed,
-                snapshot.simulated ? enabled : disabled);
+                snapshot.simulationFeedActive ? enabled : disabled);
         String notice = snapshot.noticeMessage != null && !snapshot.noticeMessage.isEmpty()
                 ? snapshot.noticeMessage : none;
         appendLine(sb, R.string.diagnostics_field_notice, notice);
@@ -574,11 +574,6 @@ public class DiagnosticsActivity extends AppCompatActivity {
         RouteEntity route = selectedSimulationRoute();
         if (route == null) {
             Snackbar.make(binding.getRoot(), R.string.diagnostics_no_routes_for_simulation,
-                    Snackbar.LENGTH_LONG).show();
-            return;
-        }
-        if (!PermissionHelper.hasPreciseLocationPermission(this)) {
-            Snackbar.make(binding.getRoot(), R.string.diagnostics_needs_precise_location,
                     Snackbar.LENGTH_LONG).show();
             return;
         }

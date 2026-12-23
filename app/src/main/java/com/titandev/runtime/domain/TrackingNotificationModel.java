@@ -19,6 +19,7 @@ public final class TrackingNotificationModel {
         public boolean paused;
         public boolean gpsUnavailable;
         public boolean simulated;
+        public boolean simulationFeedActive;
         public boolean activeTracking;
         public boolean detailedNotification = true;
         public double distanceToNextStopMeters = Double.NaN;
@@ -35,6 +36,7 @@ public final class TrackingNotificationModel {
     public final boolean paused;
     public final boolean gpsUnavailable;
     public final boolean simulated;
+    public final boolean simulationFeedActive;
     public final boolean detailed;
     public final boolean activeTracking;
     public final boolean showDistance;
@@ -51,6 +53,7 @@ public final class TrackingNotificationModel {
         this.paused = in.paused;
         this.gpsUnavailable = in.gpsUnavailable;
         this.simulated = in.simulated;
+        this.simulationFeedActive = in.simulated && in.simulationFeedActive;
         this.detailed = in.detailedNotification;
         this.activeTracking = in.activeTracking;
         boolean hasNext = !nextStopName.isEmpty();
