@@ -26,8 +26,8 @@ Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checkli
    - `0.3.2-alpha` = `10` (Fix #13, tag `v0.3.2-alpha`, Room schema 6)
    - `0.3.3-alpha` = `11` (Fix #14, tag `v0.3.3-alpha`, Room schema 7)
    - `0.3.4-alpha` = `12` (Fix #15, tag `v0.3.4-alpha`, Room schema 7)
-   - `0.3.5-alpha` = `13` (current verified baseline; Fix #16, tag `v0.3.5-alpha`, Room schema 8)
-   - `0.3.6-alpha` = `14` (Fix #17)
+   - `0.3.5-alpha` = `13` (Fix #16, tag `v0.3.5-alpha`, Room schema 8)
+   - `0.3.6-alpha` = `14` (current verified baseline; Fix #17, tag `v0.3.6-alpha`, Room schema 8)
    - `0.4.0-alpha` = `15` (UI phase)
    If an additional APK is distributed within a milestone, assign the next unused integer and shift later milestone codes upward as needed. Never decrease or reuse a `versionCode`.
 5. **Actor rule:** The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag. After that green flag the agent commits, pushes, bumps versions when a milestone is complete, creates tags, builds release APKs and publishes GitHub Releases per `versioning_instructions.md`. "Commit" from the developer means the full delivery sequence: commit, push, and release the applicable version/APK (version bump, tag, GitHub Release with APK attached), never just a local commit. The agent must never claim a phone/device test result the developer did not actually report, and never commit/push/release before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix).

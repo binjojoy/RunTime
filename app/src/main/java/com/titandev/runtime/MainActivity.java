@@ -20,7 +20,11 @@ import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.databinding.ActivityMainBinding;
 import com.titandev.runtime.domain.JourneyStatus;
+import com.titandev.runtime.permission.OemGuidanceProfile;
 import com.titandev.runtime.permission.PermissionHelper;
+import com.titandev.runtime.permission.SettingsGuidance;
+import com.titandev.runtime.permission.SettingsHandoffLauncher;
+import com.titandev.runtime.permission.SettingsHandoffTarget;
 import com.titandev.runtime.tracking.LiveTrackingService;
 import com.titandev.runtime.tracking.TrackingRecoveryPolicy;
 import com.titandev.runtime.tracking.TrackingRecoveryStore;
@@ -44,6 +48,9 @@ public class MainActivity extends AppCompatActivity {
     private PermissionHelper permissionHelper;
     @Nullable
     private RecoveryCandidate pendingResumeCandidate;
+    @Nullable
+    private RecoveryCandidate awaitingSettingsCandidate;
+    private boolean awaitingRecoverySettings = false;
     private boolean recoveryDialogActive = false;
     private boolean recoveryCheckInFlight = false;
     private int recoveryResolutionInFlight = 0;
@@ -97,6 +104,11 @@ public class MainActivity extends AppCompatActivity {
                 if (candidate == null) {
                     return;
                 }
+                if (permanentlyDenied) {
+                    showRecoverySettingsGuidance(
+                            candidate, SettingsHandoffTarget.FOREGROUND_LOCATION);
+                    return;
+                }
                 handleRecoveryResumeBlocked(
                         candidate,
                         getString(R.string.recovery_resume_unavailable_title),
@@ -107,6 +119,11 @@ public class MainActivity extends AppCompatActivity {
             public void onPreciseLocationRequired(boolean canAskAgain) {
                 RecoveryCandidate candidate = consumePendingResumeCandidate();
                 if (candidate == null) {
+                    return;
+                }
+                if (!canAskAgain) {
+                    showRecoverySettingsGuidance(
+                            candidate, SettingsHandoffTarget.FOREGROUND_LOCATION);
                     return;
                 }
                 handleRecoveryResumeBlocked(
@@ -121,10 +138,8 @@ public class MainActivity extends AppCompatActivity {
                 if (candidate == null) {
                     return;
                 }
-                handleRecoveryResumeBlocked(
-                        candidate,
-                        getString(R.string.recovery_resume_location_services_title),
-                        getString(R.string.recovery_resume_location_services_body));
+                showRecoverySettingsGuidance(
+                        candidate, SettingsHandoffTarget.LOCATION_SERVICES);
             }
 
             @Override
@@ -181,6 +196,30 @@ public class MainActivity extends AppCompatActivity {
         } else {
             checkPendingRecovery();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!awaitingRecoverySettings) {
+            return;
+        }
+        awaitingRecoverySettings = false;
+        RecoveryCandidate candidate = awaitingSettingsCandidate;
+        awaitingSettingsCandidate = null;
+        if (candidate == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        // Re-check real device state before offering resume again; never assume settings changed.
+        if (!PermissionHelper.hasPreciseLocationPermission(this)
+                || !PermissionHelper.isLocationEnabled(this)) {
+            handleRecoveryResumeBlocked(
+                    candidate,
+                    getString(R.string.recovery_resume_unavailable_title),
+                    getString(R.string.recovery_resume_permission_body));
+            return;
+        }
+        checkPendingRecovery();
     }
 
     public void showHistoryTab() {
@@ -507,6 +546,42 @@ public class MainActivity extends AppCompatActivity {
                     getString(R.string.recovery_resume_unavailable_title),
                     getString(R.string.recovery_resume_launch_failed));
         }
+    }
+
+    private void showRecoverySettingsGuidance(
+            @NonNull RecoveryCandidate candidate,
+            @NonNull SettingsHandoffTarget target) {
+        if (isFinishing() || isDestroyed() || recoveryDialogActive) {
+            return;
+        }
+        recoveryDialogActive = true;
+        OemGuidanceProfile profile = SettingsGuidance.profile();
+        int recoveryBodyRes = target == SettingsHandoffTarget.LOCATION_SERVICES
+                ? R.string.recovery_resume_location_services_body
+                : R.string.recovery_resume_permission_body;
+        String body = candidateLabel(candidate)
+                + "\n\n"
+                + getString(SettingsGuidance.bodyRes(profile, target))
+                + "\n\n"
+                + getString(recoveryBodyRes);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(SettingsGuidance.titleRes(profile, target))
+                .setMessage(body)
+                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
+                        (dialog, which) -> {
+                            if (SettingsHandoffLauncher.launch(this, target)) {
+                                awaitingRecoverySettings = true;
+                                awaitingSettingsCandidate = candidate;
+                            }
+                        })
+                .setNegativeButton(R.string.permission_not_now, null)
+                .setOnDismissListener(dialog -> {
+                    recoveryDialogActive = false;
+                    if (!awaitingRecoverySettings && !isFinishing() && !isDestroyed()) {
+                        checkPendingRecovery();
+                    }
+                })
+                .show();
     }
 
     private void handleRecoveryResumeBlocked(

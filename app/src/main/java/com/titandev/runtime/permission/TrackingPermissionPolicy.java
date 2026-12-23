@@ -45,6 +45,48 @@ public final class TrackingPermissionPolicy {
         return fineGranted && locationServicesEnabled;
     }
 
+    /**
+     * User-started live tracking is foreground-only and must never request background location.
+     */
+    public static boolean requiresBackgroundLocationForLiveTracking() {
+        return false;
+    }
+
+    /**
+     * Background location belongs only to the explicitly opt-in automatic journey suggestion
+     * feature, never to a normal live trip.
+     */
+    public static boolean requiresBackgroundLocationForAutoDetection() {
+        return true;
+    }
+
+    /**
+     * Activity recognition belongs only to the explicitly opt-in automatic journey suggestion
+     * feature, never to a normal live trip.
+     */
+    public static boolean requiresActivityRecognitionForAutoDetection() {
+        return true;
+    }
+
+    /**
+     * Automatic detection is usable only when the user explicitly opted in and all of its
+     * extra permissions (activity recognition, foreground and background location) are granted.
+     */
+    public static boolean isAutoDetectionOptInSatisfied(
+            boolean featureEnabled,
+            boolean explicitOptIn,
+            boolean activityRecognitionGranted,
+            boolean foregroundLocationGranted,
+            boolean backgroundLocationGranted) {
+        return requiresActivityRecognitionForAutoDetection()
+                && requiresBackgroundLocationForAutoDetection()
+                && featureEnabled
+                && explicitOptIn
+                && activityRecognitionGranted
+                && foregroundLocationGranted
+                && backgroundLocationGranted;
+    }
+
     public static boolean shouldRequestNotification(boolean notificationGranted) {
         return !notificationGranted;
     }

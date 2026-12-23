@@ -26,7 +26,10 @@ import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.TripState;
+import com.titandev.runtime.permission.OemGuidanceProfile;
 import com.titandev.runtime.permission.PermissionHelper;
+import com.titandev.runtime.permission.SettingsGuidance;
+import com.titandev.runtime.permission.SettingsHandoffTarget;
 import com.titandev.runtime.tracking.LiveTrackingService;
 
 import java.util.HashSet;
@@ -56,6 +59,7 @@ public class TimelineActivity extends AppCompatActivity {
     private AlertDialog stopConfirmationDialog;
     @Nullable
     private String stopConfirmationDialogKey;
+    private boolean awaitingPermissionSettings;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -141,6 +145,26 @@ public class TimelineActivity extends AppCompatActivity {
         viewModel.loadRoute(routeId);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!awaitingPermissionSettings) {
+            return;
+        }
+        awaitingPermissionSettings = false;
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (!permissionHelper.hasForegroundLocationPermission()
+                || !PermissionHelper.isLocationEnabled(this)) {
+            Snackbar.make(binding.getRoot(),
+                    R.string.permission_still_missing_after_settings,
+                    Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        permissionHelper.requestTrackingPermissions();
+    }
+
     private void applyWindowInsets() {
         final int topBasePadding = binding.topAppBar.getPaddingTop();
         final int bottomBasePadding = binding.bottomTelemetryBar.getPaddingBottom();
@@ -208,40 +232,52 @@ public class TimelineActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.permission_location_denied_title)
-                .setMessage(permanentlyDenied
-                        ? R.string.permission_location_permanently_denied_body
-                        : R.string.permission_location_denied_body)
-                .setNegativeButton(R.string.permission_not_now, null);
         if (permanentlyDenied) {
-            builder.setPositiveButton(R.string.permission_open_settings,
-                    (dialog, which) -> permissionHelper.openAppSettings());
-        } else {
-            builder.setPositiveButton(R.string.permission_try_again,
-                    (dialog, which) -> permissionHelper.requestTrackingPermissions());
+            showPermissionGuidanceDialog(SettingsHandoffTarget.FOREGROUND_LOCATION);
+            return;
         }
-        builder.show();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permission_location_denied_title)
+                .setMessage(R.string.permission_location_denied_body)
+                .setNegativeButton(R.string.permission_not_now, null)
+                .setPositiveButton(R.string.permission_try_again,
+                        (dialog, which) -> permissionHelper.requestTrackingPermissions())
+                .show();
     }
 
     private void showPreciseLocationDialog(boolean canAskAgain) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.permission_precise_location_title)
-                .setMessage(canAskAgain
-                        ? R.string.permission_precise_location_can_ask_body
-                        : R.string.permission_precise_location_body)
-                .setNegativeButton(R.string.permission_not_now, null);
-        if (canAskAgain) {
-            builder.setPositiveButton(R.string.permission_try_again,
-                    (dialog, which) -> permissionHelper.requestTrackingPermissions());
-        } else {
-            builder.setPositiveButton(R.string.permission_open_settings,
-                    (dialog, which) -> permissionHelper.openAppSettings());
+        if (!canAskAgain) {
+            showPermissionGuidanceDialog(SettingsHandoffTarget.FOREGROUND_LOCATION);
+            return;
         }
-        builder.show();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permission_precise_location_title)
+                .setMessage(R.string.permission_precise_location_can_ask_body)
+                .setNegativeButton(R.string.permission_not_now, null)
+                .setPositiveButton(R.string.permission_try_again,
+                        (dialog, which) -> permissionHelper.requestTrackingPermissions())
+                .show();
+    }
+
+    private void showPermissionGuidanceDialog(SettingsHandoffTarget target) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        OemGuidanceProfile profile = SettingsGuidance.profile();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(SettingsGuidance.titleRes(profile, target))
+                .setMessage(SettingsGuidance.bodyRes(profile, target))
+                .setNegativeButton(R.string.permission_not_now, null)
+                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
+                        (dialog, which) -> {
+                            if (permissionHelper.openPermissionSettings(target)) {
+                                awaitingPermissionSettings = true;
+                            }
+                        })
+                .show();
     }
 
     private void showLocationServicesDialog() {
@@ -252,7 +288,11 @@ public class TimelineActivity extends AppCompatActivity {
                 .setTitle(R.string.permission_location_services_title)
                 .setMessage(R.string.permission_location_services_body)
                 .setPositiveButton(R.string.permission_open_location_settings,
-                        (dialog, which) -> permissionHelper.openLocationSettings())
+                        (dialog, which) -> {
+                            if (permissionHelper.openLocationSettings()) {
+                                awaitingPermissionSettings = true;
+                            }
+                        })
                 .setNegativeButton(R.string.permission_not_now, null)
                 .show();
     }

@@ -50,4 +50,35 @@ public class TrackingPermissionPolicyTest {
         assertTrue(TrackingPermissionPolicy.shouldRequestNotification(false));
         assertFalse(TrackingPermissionPolicy.shouldRequestNotification(true));
     }
+
+    @Test
+    public void liveTracking_isForegroundOnlyAndNeverRequiresExtraBackgroundOrActivityPermissions() {
+        assertFalse(TrackingPermissionPolicy.requiresBackgroundLocationForLiveTracking());
+        assertTrue(TrackingPermissionPolicy.canStartTracking(true, true));
+        // Starting a normal live trip depends only on precise foreground location + services.
+        assertFalse(TrackingPermissionPolicy.requiresBackgroundLocationForLiveTracking()
+                && TrackingPermissionPolicy.requiresActivityRecognitionForAutoDetection());
+    }
+
+    @Test
+    public void autoDetection_hasItsOwnExplicitOptInAndExtraPermissionRequirements() {
+        assertTrue(TrackingPermissionPolicy.requiresBackgroundLocationForAutoDetection());
+        assertTrue(TrackingPermissionPolicy.requiresActivityRecognitionForAutoDetection());
+        assertTrue(TrackingPermissionPolicy.isAutoDetectionOptInSatisfied(
+                true, true, true, true, true));
+        assertFalse("feature off must stay off", TrackingPermissionPolicy.isAutoDetectionOptInSatisfied(
+                false, true, true, true, true));
+        assertFalse("missing explicit opt-in must stay off",
+                TrackingPermissionPolicy.isAutoDetectionOptInSatisfied(
+                        true, false, true, true, true));
+        assertFalse("activity recognition is required for auto detection",
+                TrackingPermissionPolicy.isAutoDetectionOptInSatisfied(
+                        true, true, false, true, true));
+        assertFalse("foreground location is required for auto detection",
+                TrackingPermissionPolicy.isAutoDetectionOptInSatisfied(
+                        true, true, true, false, true));
+        assertFalse("background location is required for auto detection",
+                TrackingPermissionPolicy.isAutoDetectionOptInSatisfied(
+                        true, true, true, true, false));
+    }
 }

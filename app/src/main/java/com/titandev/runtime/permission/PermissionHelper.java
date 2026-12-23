@@ -2,18 +2,15 @@ package com.titandev.runtime.permission;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
-import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -216,46 +213,46 @@ public final class PermissionHelper {
         }
     }
 
-    public void openAppSettings() {
-        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-        intent.setData(Uri.fromParts("package", activity.getPackageName(), null));
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        activity.startActivity(intent);
+    /**
+     * Opens a context-specific settings handoff. Public Android intents are always the fallback;
+     * a resolvable vendor shortcut may be used on Xiaomi/MIUI for location/autostart. Returns
+     * true only when an activity was actually launched.
+     */
+    public boolean openPermissionSettings(@NonNull SettingsHandoffTarget target) {
+        return SettingsHandoffLauncher.launch(activity, target);
     }
 
-    public void openLocationSettings() {
-        try {
-            Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
-            activity.startActivity(intent);
-        } catch (RuntimeException ignored) {
-            openAppSettings();
-        }
+    public boolean openAppSettings() {
+        return openPermissionSettings(SettingsHandoffTarget.APP_DETAILS);
     }
 
-    public void openNotificationSettings() {
-        try {
-            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-            intent.putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
-            activity.startActivity(intent);
-        } catch (RuntimeException ignored) {
-            openAppSettings();
-        }
+    public boolean openLocationSettings() {
+        return openPermissionSettings(SettingsHandoffTarget.LOCATION_SERVICES);
+    }
+
+    public boolean openNotificationSettings() {
+        return openPermissionSettings(SettingsHandoffTarget.NOTIFICATION);
     }
 
     /**
-     * Shows the one-time battery guidance dialog offering a shortcut to App info settings.
-     * It explains that Android/OEM battery management is user-controlled and that App info alone
-     * does not disable battery optimisation or enable OEM autostart.
+     * Shows the one-time battery/OEM guidance dialog with device-specific manual paths and an
+     * honest settings handoff. RunTime cannot grant autostart or disable battery optimisation,
+     * and opening App Details does not change those settings by itself.
      */
     public void showBatteryHintIfNeeded() {
         if (permPrefs.getBoolean(KEY_BATTERY_HINT_SHOWN, false)) {
             return;
         }
         permPrefs.edit().putBoolean(KEY_BATTERY_HINT_SHOWN, true).apply();
+        OemGuidanceProfile profile = SettingsGuidance.profile();
         new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.battery_hint_title)
-                .setMessage(R.string.battery_hint_body)
-                .setPositiveButton(R.string.battery_hint_open_settings, (dialog, which) -> openAppSettings())
+                .setTitle(SettingsGuidance.titleRes(
+                        profile, SettingsHandoffTarget.AUTOSTART_BATTERY))
+                .setMessage(SettingsGuidance.bodyRes(
+                        profile, SettingsHandoffTarget.AUTOSTART_BATTERY))
+                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
+                        (dialog, which) -> openPermissionSettings(
+                                SettingsHandoffTarget.AUTOSTART_BATTERY))
                 .setNegativeButton(R.string.permission_not_now, null)
                 .show();
     }

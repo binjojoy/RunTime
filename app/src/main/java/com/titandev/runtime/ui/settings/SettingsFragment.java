@@ -3,10 +3,8 @@ package com.titandev.runtime.ui.settings;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +13,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.ActivityCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -27,6 +26,10 @@ import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.FragmentSettingsBinding;
 import com.titandev.runtime.domain.StopDetectionSensitivity;
+import com.titandev.runtime.permission.OemGuidanceProfile;
+import com.titandev.runtime.permission.SettingsGuidance;
+import com.titandev.runtime.permission.SettingsHandoffLauncher;
+import com.titandev.runtime.permission.SettingsHandoffTarget;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
@@ -58,7 +61,14 @@ public class SettingsFragment extends Fragment {
                     if (granted) {
                         continueAutoDetectionPermissionFlow();
                     } else {
+                        boolean permanentlyDenied = !ActivityCompat
+                                .shouldShowRequestPermissionRationale(requireActivity(),
+                                        Manifest.permission.ACTIVITY_RECOGNITION);
                         abortEnableFlow();
+                        if (permanentlyDenied) {
+                            showAutoDetectionGuidanceDialog(
+                                    SettingsHandoffTarget.ACTIVITY_RECOGNITION);
+                        }
                     }
                 });
         foregroundLocationLauncher = registerForActivityResult(
@@ -70,7 +80,17 @@ public class SettingsFragment extends Fragment {
                     if (JourneyDetectionManager.hasForegroundLocationPermission(requireContext())) {
                         continueAutoDetectionPermissionFlow();
                     } else {
+                        boolean fineRationale = ActivityCompat
+                                .shouldShowRequestPermissionRationale(requireActivity(),
+                                        Manifest.permission.ACCESS_FINE_LOCATION);
+                        boolean coarseRationale = ActivityCompat
+                                .shouldShowRequestPermissionRationale(requireActivity(),
+                                        Manifest.permission.ACCESS_COARSE_LOCATION);
                         abortEnableFlow();
+                        if (!fineRationale && !coarseRationale) {
+                            showAutoDetectionGuidanceDialog(
+                                    SettingsHandoffTarget.FOREGROUND_LOCATION);
+                        }
                     }
                 });
         backgroundLocationLauncher = registerForActivityResult(
@@ -82,7 +102,14 @@ public class SettingsFragment extends Fragment {
                     if (granted || JourneyDetectionManager.hasBackgroundLocationPermission(requireContext())) {
                         continueAutoDetectionPermissionFlow();
                     } else {
+                        boolean permanentlyDenied = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                                || !ActivityCompat.shouldShowRequestPermissionRationale(
+                                requireActivity(), Manifest.permission.ACCESS_BACKGROUND_LOCATION);
                         abortEnableFlow();
+                        if (permanentlyDenied) {
+                            showAutoDetectionGuidanceDialog(
+                                    SettingsHandoffTarget.BACKGROUND_LOCATION);
+                        }
                     }
                 });
     }
@@ -382,23 +409,40 @@ public class SettingsFragment extends Fragment {
     }
 
     private void showBackgroundLocationSettingsDialog() {
+        OemGuidanceProfile profile = SettingsGuidance.profile();
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.settings_auto_detection_background_title)
-                .setMessage(R.string.settings_auto_detection_background_rationale)
-                .setPositiveButton(R.string.settings_auto_detection_background_settings,
+                .setTitle(SettingsGuidance.titleRes(
+                        profile, SettingsHandoffTarget.BACKGROUND_LOCATION))
+                .setMessage(SettingsGuidance.bodyRes(
+                        profile, SettingsHandoffTarget.BACKGROUND_LOCATION))
+                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
                         (dialog, which) -> {
-                            awaitingBackgroundSettings = true;
-                            openAppSettings();
+                            if (SettingsHandoffLauncher.launch(
+                                    requireActivity(),
+                                    SettingsHandoffTarget.BACKGROUND_LOCATION)) {
+                                awaitingBackgroundSettings = true;
+                            } else {
+                                abortEnableFlow();
+                            }
                         })
                 .setNegativeButton(R.string.permission_not_now, (dialog, which) -> abortEnableFlow())
                 .setOnCancelListener(dialog -> abortEnableFlow())
                 .show();
     }
 
-    private void openAppSettings() {
-        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-        intent.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
-        startActivity(intent);
+    private void showAutoDetectionGuidanceDialog(SettingsHandoffTarget target) {
+        if (!isAdded() || binding == null) {
+            return;
+        }
+        OemGuidanceProfile profile = SettingsGuidance.profile();
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(SettingsGuidance.titleRes(profile, target))
+                .setMessage(SettingsGuidance.bodyRes(profile, target))
+                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
+                        (dialog, which) -> SettingsHandoffLauncher.launch(
+                                requireActivity(), target))
+                .setNegativeButton(R.string.permission_not_now, null)
+                .show();
     }
 
     private void finishEnablingAutoDetection() {
