@@ -15,8 +15,8 @@ android {
         applicationId = "com.titandev.runtime"
         minSdk = 24
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.3.1-alpha"
+        versionCode = 10
+        versionName = "0.3.2-alpha"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

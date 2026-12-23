@@ -14,8 +14,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.ItemTimelineStopBinding;
+import com.titandev.runtime.domain.EtaPredictionEngine;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.history.HistoryFormats;
 
 /**
@@ -53,14 +55,50 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                         @NonNull TimelineViewModel.TimelineStopItem newItem) {
                     return oldItem.nodeStatus == newItem.nodeStatus
                             && oldItem.haltReason == newItem.haltReason
-                            && oldItem.prediction.baselineReachMillis == newItem.prediction.baselineReachMillis
-                            && oldItem.prediction.baselineLeaveMillis == newItem.prediction.baselineLeaveMillis
-                            && oldItem.prediction.avgReachMillis == newItem.prediction.avgReachMillis
-                            && oldItem.prediction.avgLeaveMillis == newItem.prediction.avgLeaveMillis
+                            && samePrediction(oldItem.prediction, newItem.prediction)
+                            && sameLiveStop(oldItem.liveStop, newItem.liveStop)
                             && oldItem.stop.hasCoordinates == newItem.stop.hasCoordinates
                             && oldItem.stop.coordinateStatus.equals(newItem.stop.coordinateStatus);
                 }
             };
+
+    private static boolean samePrediction(
+            @Nullable EtaPredictionEngine.StopEtaPrediction a,
+            @Nullable EtaPredictionEngine.StopEtaPrediction b) {
+        if (a == b) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        return a.baselineReachMillis == b.baselineReachMillis
+                && a.baselineLeaveMillis == b.baselineLeaveMillis
+                && a.avgReachMillis == b.avgReachMillis
+                && a.avgLeaveMillis == b.avgLeaveMillis;
+    }
+
+    private static boolean sameLiveStop(
+            @Nullable TrackingSessionStore.LiveStopSnapshot a,
+            @Nullable TrackingSessionStore.LiveStopSnapshot b) {
+        if (a == b) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        return a.stopIndex == b.stopIndex
+                && a.stopId.equals(b.stopId)
+                && a.status == b.status
+                && a.baselineReachMillis == b.baselineReachMillis
+                && a.baselineLeaveMillis == b.baselineLeaveMillis
+                && a.liveReachMillis == b.liveReachMillis
+                && a.liveLeaveMillis == b.liveLeaveMillis
+                && a.hasObservedReach == b.hasObservedReach
+                && a.hasObservedLeave == b.hasObservedLeave
+                && a.passageInferred == b.passageInferred
+                && a.source == b.source
+                && Math.abs(a.confidence - b.confidence) < 1e-9;
+    }
 
     @NonNull
     @Override
@@ -123,20 +161,25 @@ public class TimelineStopAdapter extends ListAdapter<TimelineViewModel.TimelineS
                 binding.tvStopCode.setVisibility(View.GONE);
             }
 
-            // Left column: predicted reach over leave time
+            // Left column: live per-stop snapshot (observed or projected) when tracking,
+            // or the idle preview prediction when no live session is attached.
             binding.tvPredictedTimes.setText(
-                    HistoryFormats.time(item.prediction.avgReachMillis));
+                    HistoryFormats.time(item.displayReachMillis()));
             binding.tvPredictedTimes.setTextColor(ContextCompat.getColor(
                     ctx,
                     item.nodeStatus == TimelineViewModel.NodeStatus.CURRENT
                             ? R.color.rt_primary : R.color.rt_on_surface));
 
             binding.tvEtaLeave.setText(
-                    HistoryFormats.time(item.prediction.avgLeaveMillis));
+                    HistoryFormats.time(item.displayLeaveMillis()));
 
-            // Right column: baseline schedule
-            String baseReach = HistoryFormats.time(item.prediction.baselineReachMillis);
-            String baseLeave = HistoryFormats.time(item.prediction.baselineLeaveMillis);
+            // Right column: baseline schedule (kept separate and immutable)
+            long baselineReachMillis = item.prediction != null
+                    ? item.prediction.baselineReachMillis : 0L;
+            long baselineLeaveMillis = item.prediction != null
+                    ? item.prediction.baselineLeaveMillis : 0L;
+            String baseReach = HistoryFormats.time(baselineReachMillis);
+            String baseLeave = HistoryFormats.time(baselineLeaveMillis);
             binding.tvBaselineTimes.setText(
                     ctx.getString(R.string.timeline_reach_leave_fmt, baseReach, baseLeave));
 

@@ -21,9 +21,9 @@ Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checkli
    - `0.2.3-alpha` = `5`
    - `0.2.4-alpha` = `6`
    - `0.2.5-alpha` = `7`
-   - `0.3.0-alpha` = `8` (current verified baseline; tag `v0.3.0-alpha`, Room schema 6)
+   - `0.3.0-alpha` = `8` (tag `v0.3.0-alpha`, Room schema 6)
    - `0.3.1-alpha` = `9` (Fix #12)
-   - `0.3.2-alpha` = `10` (Fix #13)
+   - `0.3.2-alpha` = `10` (current verified baseline; Fix #13, tag `v0.3.2-alpha`, Room schema 6)
    - `0.3.3-alpha` = `11` (Fix #14)
    - `0.3.4-alpha` = `12` (Fix #15)
    - `0.3.5-alpha` = `13` (Fix #16)

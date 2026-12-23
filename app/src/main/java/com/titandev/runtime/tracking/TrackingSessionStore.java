@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.StopProgressStatus;
@@ -38,6 +39,9 @@ public final class TrackingSessionStore {
         public final boolean hasObservedReach;
         public final boolean hasObservedLeave;
         public final boolean passageInferred;
+        @NonNull
+        public final EtaEstimateSource source;
+        public final double confidence;
 
         public LiveStopSnapshot(
                 int stopIndex,
@@ -50,6 +54,24 @@ public final class TrackingSessionStore {
                 boolean hasObservedReach,
                 boolean hasObservedLeave,
                 boolean passageInferred) {
+            this(stopIndex, stopId, status, baselineReachMillis, baselineLeaveMillis,
+                    liveReachMillis, liveLeaveMillis, hasObservedReach, hasObservedLeave,
+                    passageInferred, EtaEstimateSource.UNAVAILABLE, 0.0);
+        }
+
+        public LiveStopSnapshot(
+                int stopIndex,
+                @NonNull String stopId,
+                @NonNull StopProgressStatus status,
+                long baselineReachMillis,
+                long baselineLeaveMillis,
+                long liveReachMillis,
+                long liveLeaveMillis,
+                boolean hasObservedReach,
+                boolean hasObservedLeave,
+                boolean passageInferred,
+                @NonNull EtaEstimateSource source,
+                double confidence) {
             this.stopIndex = stopIndex;
             this.stopId = stopId;
             this.status = status;
@@ -60,6 +82,9 @@ public final class TrackingSessionStore {
             this.hasObservedReach = hasObservedReach;
             this.hasObservedLeave = hasObservedLeave;
             this.passageInferred = passageInferred;
+            this.source = source != null ? source : EtaEstimateSource.UNAVAILABLE;
+            this.confidence = Math.max(0.0, Math.min(1.0,
+                    Double.isFinite(confidence) ? confidence : 0.0));
         }
     }
 

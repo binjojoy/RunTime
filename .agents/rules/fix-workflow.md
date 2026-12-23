@@ -8,7 +8,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix.
 2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`.
 3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`). Do **not** switch branches, merge, rebase, force-push or rewrite history.
-   - `main` is the default post-Fix #12 baseline (`v0.3.1-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
+   - `main` is the default post-Fix #13 baseline (`v0.3.2-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
 4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
 5. Implement **only** the scope of the current numbered fix. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or the UI backlog unless explicitly assigned.
 6. Do not bump `versionName`/`versionCode` per prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`).
@@ -54,7 +54,7 @@ This section of `genral_fix_instructions.md` is background knowledge. It does no
 
 ### Pre-UI functionality follow-up (Fix #12–#17)
 
-The completed baseline is `v0.3.1-alpha` / version code 9 / Room schema 6 (Fix #12 released). Fix #13–#17 remain functional/data-integrity follow-ups before the UI phase: live remaining-route ETA and per-stop timeline wiring (#13), partial journey / intermediate alighting (#14), safe interrupted-session recovery (#15), route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
+The completed baseline is `v0.3.2-alpha` / version code 10 / Room schema 6 (Fix #13 released). Fix #14–#17 remain functional/data-integrity follow-ups before the UI phase: partial journey / intermediate alighting (#14), safe interrupted-session recovery (#15), route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
 
 ### Live checkpoints worth re-verifying, not trusting blindly
 

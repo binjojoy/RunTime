@@ -61,6 +61,12 @@ public class TimelineViewModel extends AndroidViewModel {
         public final EtaPredictionEngine.StopEtaPrediction prediction;
         public final NodeStatus nodeStatus;
         public final HaltReason haltReason;
+        /**
+         * Latest accepted live per-stop snapshot for an active/finalized tracking session,
+         * or {@code null} for the idle route preview (which uses the prediction engine only).
+         */
+        @Nullable
+        public final TrackingSessionStore.LiveStopSnapshot liveStop;
 
         public TimelineStopItem(
                 StopEntity stop,
@@ -68,11 +74,40 @@ public class TimelineViewModel extends AndroidViewModel {
                 EtaPredictionEngine.StopEtaPrediction prediction,
                 NodeStatus nodeStatus,
                 HaltReason haltReason) {
+            this(stop, routeStop, prediction, nodeStatus, haltReason, null);
+        }
+
+        public TimelineStopItem(
+                StopEntity stop,
+                RouteStopEntity routeStop,
+                EtaPredictionEngine.StopEtaPrediction prediction,
+                NodeStatus nodeStatus,
+                HaltReason haltReason,
+                @Nullable TrackingSessionStore.LiveStopSnapshot liveStop) {
             this.stop = stop;
             this.routeStop = routeStop;
             this.prediction = prediction;
             this.nodeStatus = nodeStatus;
             this.haltReason = haltReason;
+            this.liveStop = liveStop;
+        }
+
+        /**
+         * Reach time rendered in the live ETA column: the service's per-stop projection/observed
+         * time when a live snapshot exists, otherwise the idle preview prediction.
+         */
+        public long displayReachMillis() {
+            if (liveStop != null) {
+                return liveStop.liveReachMillis;
+            }
+            return prediction != null ? prediction.avgReachMillis : 0L;
+        }
+
+        public long displayLeaveMillis() {
+            if (liveStop != null) {
+                return liveStop.liveLeaveMillis;
+            }
+            return prediction != null ? prediction.avgLeaveMillis : 0L;
         }
     }
 
@@ -189,6 +224,7 @@ public class TimelineViewModel extends AndroidViewModel {
     private final List<StopEntity> orderedStops = new ArrayList<>();
     private final List<RouteStopEntity> orderedRouteStops = new ArrayList<>();
     private final List<EtaPredictionEngine.HistoricalStopSample> historicalSamples = new ArrayList<>();
+    private final List<TrackingSessionStore.LiveStopSnapshot> liveStopSnapshots = new ArrayList<>();
     private final List<BusEntity> availableBuses = new ArrayList<>();
     private int routeLoadGeneration = 0;
     private int selectedBusIndex = -1;
@@ -353,6 +389,7 @@ public class TimelineViewModel extends AndroidViewModel {
         simulated = false;
         noticeMessage = "";
         noticeTimestampMillis = 0L;
+        liveStopSnapshots.clear();
     }
 
     @NonNull
@@ -555,6 +592,7 @@ public class TimelineViewModel extends AndroidViewModel {
             speedKmh = 0.0;
             noticeMessage = "";
             noticeTimestampMillis = 0L;
+            liveStopSnapshots.clear();
         }
         publishState();
         return true;
@@ -706,6 +744,14 @@ public class TimelineViewModel extends AndroidViewModel {
         } else if (snapshotStatus == JourneyStatus.CANCELLED
                 || snapshotStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION) {
             tripStartMillis = 0L;
+        }
+        liveStopSnapshots.clear();
+        if (snapshot.stops != null) {
+            for (TrackingSessionStore.LiveStopSnapshot stopSnapshot : snapshot.stops) {
+                if (stopSnapshot != null) {
+                    liveStopSnapshots.add(stopSnapshot);
+                }
+            }
         }
     }
 
@@ -873,14 +919,44 @@ public class TimelineViewModel extends AndroidViewModel {
                 }
             }
 
+            StopEntity stop = orderedStops.get(i);
+            TrackingSessionStore.LiveStopSnapshot liveStop =
+                    findLiveStopSnapshot(liveStopSnapshots, i, stop.stopId);
             items.add(new TimelineStopItem(
-                    orderedStops.get(i),
+                    stop,
                     orderedRouteStops.get(i),
                     predictions.get(i),
                     status,
-                    haltReason
+                    haltReason,
+                    liveStop
             ));
         }
         return items;
+    }
+
+    /**
+     * Resolves the live per-stop snapshot for a timeline row by index and stop identity so a
+     * stale snapshot for a different corridor/order is never rendered against another stop.
+     */
+    @Nullable
+    static TrackingSessionStore.LiveStopSnapshot findLiveStopSnapshot(
+            @NonNull List<TrackingSessionStore.LiveStopSnapshot> snapshots,
+            int index,
+            @NonNull String stopId) {
+        if (snapshots.isEmpty()) {
+            return null;
+        }
+        if (index >= 0 && index < snapshots.size()) {
+            TrackingSessionStore.LiveStopSnapshot indexed = snapshots.get(index);
+            if (indexed != null && stopId.equals(indexed.stopId)) {
+                return indexed;
+            }
+        }
+        for (TrackingSessionStore.LiveStopSnapshot snapshot : snapshots) {
+            if (snapshot != null && stopId.equals(snapshot.stopId)) {
+                return snapshot;
+            }
+        }
+        return null;
     }
 }
