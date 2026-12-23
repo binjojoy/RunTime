@@ -10,6 +10,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
+import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
@@ -108,6 +109,11 @@ public class TimelineViewModel extends AndroidViewModel {
         public final double distanceToNextStopMeters;
         public final double remainingDistanceMeters;
         public final double progressFraction;
+        @NonNull
+        public final HaltReason activeHaltReason;
+        public final boolean simulated;
+        @NonNull
+        public final String routeIssueMessage;
 
         public TimelineUiState(
                 String headerTitle,
@@ -136,7 +142,10 @@ public class TimelineViewModel extends AndroidViewModel {
                 long slowCongestionSec,
                 double distanceToNextStopMeters,
                 double remainingDistanceMeters,
-                double progressFraction) {
+                double progressFraction,
+                @NonNull HaltReason activeHaltReason,
+                boolean simulated,
+                @NonNull String routeIssueMessage) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -164,6 +173,9 @@ public class TimelineViewModel extends AndroidViewModel {
             this.distanceToNextStopMeters = distanceToNextStopMeters;
             this.remainingDistanceMeters = remainingDistanceMeters;
             this.progressFraction = progressFraction;
+            this.activeHaltReason = activeHaltReason;
+            this.simulated = simulated;
+            this.routeIssueMessage = routeIssueMessage;
         }
     }
 
@@ -208,6 +220,11 @@ public class TimelineViewModel extends AndroidViewModel {
     private double distanceToNextStopMeters = Double.NaN;
     private double remainingDistanceMeters = 0.0;
     private double progressFraction = 0.0;
+    @NonNull
+    private HaltReason activeHaltReason = HaltReason.NONE;
+    private boolean simulated = false;
+    @NonNull
+    private String routeIssueMessage = "";
 
     public TimelineViewModel(@NonNull Application application) {
         super(application);
@@ -258,6 +275,9 @@ public class TimelineViewModel extends AndroidViewModel {
                 }
             }
             final List<BusEntity> busesForRoute = routeBuses;
+            final int missingStopCount = routeStops != null
+                    ? Math.max(0, routeStops.size() - stops.size()) : 0;
+            final boolean hadRouteStops = routeStops != null && !routeStops.isEmpty();
             executors.mainThread().execute(() -> {
                 if (generation != routeLoadGeneration) {
                     return;
@@ -270,6 +290,16 @@ public class TimelineViewModel extends AndroidViewModel {
                     }
                     orderedStops.clear();
                     orderedStops.addAll(stops);
+                    if (route == null) {
+                        routeIssueMessage = getApplication().getString(R.string.timeline_route_missing);
+                    } else if (missingStopCount > 0) {
+                        routeIssueMessage = getApplication().getString(
+                                R.string.timeline_route_missing_stops_fmt, missingStopCount);
+                    } else if (stops.isEmpty() || !hadRouteStops) {
+                        routeIssueMessage = getApplication().getString(R.string.timeline_no_stops_for_route);
+                    } else {
+                        routeIssueMessage = "";
+                    }
                     historicalSamples.clear();
                     historicalSamples.addAll(samplesForRoute);
                     availableBuses.clear();
@@ -319,6 +349,8 @@ public class TimelineViewModel extends AndroidViewModel {
         distanceToNextStopMeters = Double.NaN;
         remainingDistanceMeters = 0.0;
         progressFraction = 0.0;
+        activeHaltReason = HaltReason.NONE;
+        simulated = false;
         noticeMessage = "";
         noticeTimestampMillis = 0L;
     }
@@ -451,7 +483,10 @@ public class TimelineViewModel extends AndroidViewModel {
 
     public boolean canStartLiveTrip() {
         synchronized (this) {
-            return loadedRoute != null && !orderedStops.isEmpty() && !orderedRouteStops.isEmpty();
+            return loadedRoute != null
+                    && !orderedStops.isEmpty()
+                    && !orderedRouteStops.isEmpty()
+                    && routeIssueMessage.isEmpty();
         }
     }
 
@@ -488,7 +523,10 @@ public class TimelineViewModel extends AndroidViewModel {
      */
     public boolean startLiveTrip() {
         synchronized (this) {
-            if (loadedRoute == null || orderedStops.isEmpty() || orderedRouteStops.isEmpty()) {
+            if (loadedRoute == null
+                    || orderedStops.isEmpty()
+                    || orderedRouteStops.isEmpty()
+                    || !routeIssueMessage.isEmpty()) {
                 return false;
             }
             if (isTracking || isVerifying) {
@@ -512,6 +550,8 @@ public class TimelineViewModel extends AndroidViewModel {
             distanceToNextStopMeters = Double.NaN;
             remainingDistanceMeters = 0.0;
             progressFraction = 0.0;
+            activeHaltReason = HaltReason.NONE;
+            simulated = false;
             speedKmh = 0.0;
             noticeMessage = "";
             noticeTimestampMillis = 0L;
@@ -655,6 +695,9 @@ public class TimelineViewModel extends AndroidViewModel {
         distanceToNextStopMeters = snapshot.distanceToNextStopMeters;
         remainingDistanceMeters = Math.max(0.0, snapshot.remainingDistanceMeters);
         progressFraction = Math.max(0.0, Math.min(1.0, snapshot.progressFraction));
+        activeHaltReason = snapshot.activeHaltReason != null
+                ? snapshot.activeHaltReason : HaltReason.NONE;
+        simulated = snapshot.simulated;
         noticeMessage = snapshot.noticeMessage != null ? snapshot.noticeMessage : "";
         noticeTimestampMillis = noticeMessage.isEmpty() ? 0L : snapshot.timestampMillis;
         if (snapshot.originDepartureAnchorMillis > 0L
@@ -726,8 +769,20 @@ public class TimelineViewModel extends AndroidViewModel {
                 slowCongestionSec,
                 distanceToNextStopMeters,
                 remainingDistanceMeters,
-                progressFraction
+                progressFraction,
+                activeHaltReason,
+                simulated,
+                routeIssueMessage
         ));
+    }
+
+    public boolean hasRouteIssue() {
+        return !routeIssueMessage.isEmpty();
+    }
+
+    @NonNull
+    public String getRouteIssueMessage() {
+        return routeIssueMessage;
     }
 
     private String buildHeaderTitle() {

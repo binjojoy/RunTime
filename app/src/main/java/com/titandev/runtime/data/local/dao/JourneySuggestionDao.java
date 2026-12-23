@@ -55,4 +55,7 @@ public interface JourneySuggestionDao {
 
     @Query("SELECT COUNT(*) FROM journey_suggestions")
     int countSync();
+
+    @Query("SELECT COUNT(*) FROM journey_suggestions WHERE status = 'PENDING'")
+    int countPendingSync();
 }

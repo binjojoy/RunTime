@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.titandev.runtime.domain.StopDetectionSensitivity;
+
 /**
  * Local SharedPreferences store for RunTime settings, thresholds, and flags.
  */
@@ -31,6 +33,10 @@ public final class AppPreferences {
     private static final String KEY_DEV_MODE_ENABLED = "dev_mode_enabled";
     private static final String KEY_DEV_VERBOSE_LOGGING = "dev_verbose_logging";
     private static final String KEY_AUTO_DETECTION_ENABLED = "auto_journey_detection_enabled";
+    private static final String KEY_TRAFFIC_ALERTS_ENABLED = "traffic_alerts_enabled";
+    private static final String KEY_HALT_ALERTS_ENABLED = "halt_alerts_enabled";
+    private static final String KEY_DETAILED_TRACKING_NOTIFICATION = "detailed_tracking_notification";
+    private static final String KEY_STOP_DETECTION_SENSITIVITY = "stop_detection_sensitivity";
 
     private final SharedPreferences prefs;
 
@@ -127,5 +133,59 @@ public final class AppPreferences {
 
     public void setAutoDetectionEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_AUTO_DETECTION_ENABLED, enabled).apply();
+    }
+
+    /**
+     * Controls the confirmed-traffic alert banner while a live trip is active. It never creates
+     * traffic evidence; it only decides whether confirmed traffic alerts are displayed.
+     */
+    public boolean areTrafficAlertsEnabled() {
+        return prefs.getBoolean(KEY_TRAFFIC_ALERTS_ENABLED, true);
+    }
+
+    public void setTrafficAlertsEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_TRAFFIC_ALERTS_ENABLED, enabled).apply();
+    }
+
+    /**
+     * Controls unexpected-halt alert presentation while a live trip is active.
+     */
+    public boolean areHaltAlertsEnabled() {
+        return prefs.getBoolean(KEY_HALT_ALERTS_ENABLED, true);
+    }
+
+    public void setHaltAlertsEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_HALT_ALERTS_ENABLED, enabled).apply();
+    }
+
+    /**
+     * Controls whether the ongoing tracking notification shows detailed stop distance and
+     * predicted-arrival lines. The compact notification always shows route, state and next stop.
+     */
+    public boolean isDetailedTrackingNotificationEnabled() {
+        return prefs.getBoolean(KEY_DETAILED_TRACKING_NOTIFICATION, true);
+    }
+
+    public void setDetailedTrackingNotificationEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_DETAILED_TRACKING_NOTIFICATION, enabled).apply();
+    }
+
+    public StopDetectionSensitivity getStopDetectionSensitivity() {
+        int key = prefs.getInt(KEY_STOP_DETECTION_SENSITIVITY, StopDetectionSensitivity.DEFAULT_KEY);
+        return StopDetectionSensitivity.fromKey(StopDetectionSensitivity.clampKey(key));
+    }
+
+    public void setStopDetectionSensitivity(StopDetectionSensitivity sensitivity) {
+        StopDetectionSensitivity safe = sensitivity != null
+                ? sensitivity : StopDetectionSensitivity.STANDARD;
+        prefs.edit().putInt(KEY_STOP_DETECTION_SENSITIVITY, safe.key).apply();
+    }
+
+    /**
+     * Effective stop geofence radius after applying the user's sensitivity setting to the base
+     * stop radius.
+     */
+    public int getEffectiveStopRadiusMeters() {
+        return getStopDetectionSensitivity().scaleMeters(getStopRadiusMeters());
     }
 }

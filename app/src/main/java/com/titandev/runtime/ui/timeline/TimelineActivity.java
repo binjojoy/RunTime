@@ -18,7 +18,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.R;
+import com.titandev.runtime.RunTimeApplication;
+import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.ActivityTimelineBinding;
+import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.TripState;
@@ -46,6 +49,8 @@ public class TimelineActivity extends AppCompatActivity {
     @Nullable
     private String dismissedAlertKey;
     private long lastShownNoticeTimestampMillis = -1L;
+    private AppPreferences prefs;
+    private boolean haltAlertEpisodeActive = false;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -53,6 +58,11 @@ public class TimelineActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityTimelineBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        if (getApplication() instanceof RunTimeApplication) {
+            prefs = ((RunTimeApplication) getApplication()).getPreferences();
+        } else {
+            prefs = new AppPreferences(this);
+        }
 
         applyWindowInsets();
 
@@ -83,6 +93,21 @@ public class TimelineActivity extends AppCompatActivity {
             @Override
             public void onForegroundLocationDenied(boolean permanentlyDenied) {
                 showLocationDeniedDialog(permanentlyDenied);
+            }
+
+            @Override
+            public void onPreciseLocationRequired(boolean canAskAgain) {
+                showPreciseLocationDialog(canAskAgain);
+            }
+
+            @Override
+            public void onLocationServicesDisabled() {
+                showLocationServicesDialog();
+            }
+
+            @Override
+            public void onNotificationDenied() {
+                showNotificationDeniedDialog();
             }
         });
 
@@ -142,10 +167,19 @@ public class TimelineActivity extends AppCompatActivity {
             return;
         }
         if (!viewModel.canStartLiveTrip()) {
-            Snackbar.make(binding.getRoot(), R.string.timeline_no_route_ready, Snackbar.LENGTH_SHORT).show();
+            String issue = viewModel.getRouteIssueMessage();
+            if (!issue.isEmpty()) {
+                Snackbar.make(binding.getRoot(), issue, Snackbar.LENGTH_LONG).show();
+            } else {
+                Snackbar.make(binding.getRoot(), R.string.timeline_no_route_ready, Snackbar.LENGTH_SHORT).show();
+            }
             return;
         }
         if (!permissionHelper.hasForegroundLocationPermission()) {
+            return;
+        }
+        if (!PermissionHelper.isLocationEnabled(this)) {
+            showLocationServicesDialog();
             return;
         }
         if (!viewModel.startLiveTrip()) {
@@ -185,12 +219,60 @@ public class TimelineActivity extends AppCompatActivity {
         builder.show();
     }
 
+    private void showPreciseLocationDialog(boolean canAskAgain) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permission_precise_location_title)
+                .setMessage(canAskAgain
+                        ? R.string.permission_precise_location_can_ask_body
+                        : R.string.permission_precise_location_body)
+                .setNegativeButton(R.string.permission_not_now, null);
+        if (canAskAgain) {
+            builder.setPositiveButton(R.string.permission_try_again,
+                    (dialog, which) -> permissionHelper.requestTrackingPermissions());
+        } else {
+            builder.setPositiveButton(R.string.permission_open_settings,
+                    (dialog, which) -> permissionHelper.openAppSettings());
+        }
+        builder.show();
+    }
+
+    private void showLocationServicesDialog() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permission_location_services_title)
+                .setMessage(R.string.permission_location_services_body)
+                .setPositiveButton(R.string.permission_open_location_settings,
+                        (dialog, which) -> permissionHelper.openLocationSettings())
+                .setNegativeButton(R.string.permission_not_now, null)
+                .show();
+    }
+
+    private void showNotificationDeniedDialog() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.permission_notification_denied_title)
+                .setMessage(R.string.permission_notification_denied_body)
+                .setPositiveButton(R.string.permission_open_notification_settings,
+                        (dialog, which) -> permissionHelper.openNotificationSettings())
+                .setNegativeButton(R.string.permission_not_now, null)
+                .show();
+    }
+
     private void renderState(TimelineViewModel.TimelineUiState state) {
         if (state == null) {
             return;
         }
-        binding.toolbar.setTitle(
-                state.headerTitle.isEmpty() ? getString(R.string.timeline_title) : state.headerTitle);
+        String header = state.headerTitle.isEmpty()
+                ? getString(R.string.timeline_title) : state.headerTitle;
+        binding.toolbar.setTitle(state.simulated
+                ? getString(R.string.timeline_title_simulated_fmt, header) : header);
         binding.chipServiceClass.setText(state.serviceClass.name());
         binding.chipOperator.setText(getString(operatorLabelRes(state.operator)));
         binding.chipBusSelector.setText(
@@ -199,6 +281,7 @@ public class TimelineActivity extends AppCompatActivity {
         renderTimelineStops(state);
 
         renderTrafficAlert(state);
+        renderHaltAlert(state);
 
         binding.tvLiveState.setText(liveStateLabelRes(state));
         applyLiveStateStyle(state);
@@ -231,6 +314,32 @@ public class TimelineActivity extends AppCompatActivity {
         }
     }
 
+    private void renderHaltAlert(@NonNull TimelineViewModel.TimelineUiState state) {
+        boolean active = state.isTracking
+                && !state.isPaused
+                && state.activeHaltReason == HaltReason.UNEXPECTED_HALT;
+        if (!active) {
+            haltAlertEpisodeActive = false;
+            return;
+        }
+        if (haltAlertEpisodeActive
+                || (prefs != null && !prefs.areHaltAlertsEnabled())) {
+            return;
+        }
+        haltAlertEpisodeActive = true;
+        String nearStop = "";
+        if (!state.stops.isEmpty()) {
+            int idx = Math.max(0, Math.min(state.stops.size() - 1, state.currentStopIndex));
+            if (idx >= 0 && state.stops.get(idx).stop.stopName != null) {
+                nearStop = state.stops.get(idx).stop.stopName.trim();
+            }
+        }
+        String message = nearStop.isEmpty()
+                ? getString(R.string.timeline_halt_alert_generic)
+                : getString(R.string.timeline_halt_alert_fmt, nearStop);
+        Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+    }
+
     private int liveStateLabelRes(@NonNull TimelineViewModel.TimelineUiState state) {
         if (state.isTracking) {
             if (state.isPaused || state.journeyStatus == JourneyStatus.PAUSED) {
@@ -259,6 +368,9 @@ public class TimelineActivity extends AppCompatActivity {
         java.util.List<TimelineViewModel.TimelineStopItem> visibleStops =
                 TimelineStopVisibility.filter(state.stops, expandedMainStopSequences);
         boolean empty = visibleStops.isEmpty();
+        if (empty && !state.routeIssueMessage.isEmpty()) {
+            binding.tvEmptyTimeline.setText(state.routeIssueMessage);
+        }
         binding.tvEmptyTimeline.setVisibility(empty ? View.VISIBLE : View.GONE);
         binding.rvTimeline.setVisibility(empty ? View.GONE : View.VISIBLE);
         adapter.submitList(visibleStops);
@@ -268,7 +380,8 @@ public class TimelineActivity extends AppCompatActivity {
         // Only trustworthy confirmed traffic (liveState == TRAFFIC_BLOCK) shows the banner;
         // stationary/slow GPS readings are halt or congestion estimates only (Fix 6.5).
         boolean hasAlert = state.isTracking && !state.stops.isEmpty()
-                && state.liveState == TripState.TRAFFIC_BLOCK;
+                && state.liveState == TripState.TRAFFIC_BLOCK
+                && (prefs == null || prefs.areTrafficAlertsEnabled());
         if (!hasAlert) {
             binding.trafficAlertBanner.setVisibility(View.GONE);
             currentAlertKey = null;

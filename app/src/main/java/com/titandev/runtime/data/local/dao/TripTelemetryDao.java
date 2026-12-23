@@ -30,4 +30,7 @@ public interface TripTelemetryDao {
 
     @Query("DELETE FROM trip_telemetry_samples WHERE tripId = :tripId")
     void deleteSamplesForTrip(long tripId);
+
+    @Query("SELECT COUNT(*) FROM trip_telemetry_samples")
+    int countAllSync();
 }

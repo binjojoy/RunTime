@@ -85,6 +85,7 @@ public interface TripDao {
             + "LEFT JOIN stops so ON so.stopId = t.startStopId "
             + "LEFT JOIN stops sd ON sd.stopId = t.endStopId "
             + "WHERE t.journeyStatus = 'COMPLETED' AND t.actualCompletionMillis IS NOT NULL "
+            + "AND t.isSyntheticDebugData = 0 "
             + "ORDER BY t.actualCompletionMillis DESC")
     LiveData<List<TripHistoryRow>> observeCompletedTripHistory();
 
@@ -102,6 +103,9 @@ public interface TripDao {
 
     @Query("SELECT COUNT(*) FROM trips")
     int countSync();
+
+    @Query("SELECT COUNT(*) FROM trips WHERE isSyntheticDebugData = 1")
+    int countSyntheticDebugTripsSync();
 
     @Query("SELECT COUNT(*) FROM trips WHERE startStopId = :stopId OR endStopId = :stopId "
             + "OR routeOriginStopId = :stopId OR boardingStopId = :stopId")

@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/diagnosticsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/rt_screen_gutter"
+        android:paddingTop="@dimen/rt_space_sm"
+        android:paddingBottom="@dimen/rt_space_2xl">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnDiagnosticsBack"
+                android:layout_width="@dimen/rt_touch_target_min"
+                android:layout_height="@dimen/rt_touch_target_min"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/settings_back"
+                android:padding="@dimen/rt_space_md"
+                android:src="@drawable/ic_arrow_back"
+                android:tint="@color/rt_on_surface" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_xs"
+                android:text="@string/diagnostics_title"
+                android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
+                android:textColor="@color/rt_on_surface" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingMultiplier="1.2"
+            android:text="@string/diagnostics_subtitle"
+            android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
+            android:textColor="@color/rt_on_surface_variant" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDiagnosticsRefresh"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/rt_button_height"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_medium"
+            android:text="@string/diagnostics_btn_refresh"
+            android:textAllCaps="false"
+            app:cornerRadius="@dimen/rt_radius_control" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/diagnostics_section_gps"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_primary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tvGpsSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="@dimen/rt_space_lg"
+                android:text="@string/diagnostics_loading"
+                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                android:textColor="@color/rt_on_surface" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/diagnostics_section_progress"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_primary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tvProgressSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="@dimen/rt_space_lg"
+                android:text="@string/diagnostics_loading"
+                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                android:textColor="@color/rt_on_surface" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/diagnostics_section_database"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_primary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tvDatabaseSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="@dimen/rt_space_lg"
+                android:text="@string/diagnostics_loading"
+                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                android:textColor="@color/rt_on_surface" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/diagnostics_section_detection"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_primary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tvDetectionSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="@dimen/rt_space_lg"
+                android:text="@string/diagnostics_loading"
+                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                android:textColor="@color/rt_on_surface" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/diagnostics_section_test_state"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_on_surface" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/tvTestStateSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingMultiplier="1.25"
+                android:padding="@dimen/rt_space_lg"
+                android:text="@string/diagnostics_loading"
+                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
+                android:textColor="@color/rt_on_surface" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xl"
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:text="@string/diagnostics_section_controls"
+            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
+            android:textColor="@color/rt_primary" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/rt_outline_variant"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/rt_space_lg">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/diagnostics_route_label"
+                    android:textAppearance="@style/TextAppearance.RunTime.TitleSm"
+                    android:textColor="@color/rt_on_surface" />
+
+                <Spinner
+                    android:id="@+id/spinnerSimRoute"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:minHeight="@dimen/rt_touch_target_min" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStartSimulation"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/diagnostics_btn_start_simulation"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStopSimulationTrip"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/diagnostics_btn_stop_simulation"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDeleteSyntheticTrips"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:text="@string/diagnostics_btn_delete_synthetic"
+                    android:textAllCaps="false"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</ScrollView>

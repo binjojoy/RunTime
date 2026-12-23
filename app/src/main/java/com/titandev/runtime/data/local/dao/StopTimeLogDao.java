@@ -55,4 +55,7 @@ public interface StopTimeLogDao {
 
     @Query("SELECT COUNT(*) FROM stop_time_logs WHERE stopId = :stopId")
     int countLogsForStopSync(String stopId);
+
+    @Query("SELECT COUNT(*) FROM stop_time_logs")
+    int countAllSync();
 }

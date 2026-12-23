@@ -1,6 +1,10 @@
 package com.titandev.runtime.ui.corridor;
 
+import android.content.Context;
 import android.database.sqlite.SQLiteConstraintException;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -42,6 +46,7 @@ import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.databinding.ActivityAddCorridorBinding;
 import com.titandev.runtime.databinding.DialogManualStopBinding;
 import com.titandev.runtime.domain.ManualStopPlacement;
+import com.titandev.runtime.domain.OfflineRetryPolicy;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopCodeRules;
@@ -98,6 +103,13 @@ public class AddCorridorActivity extends AppCompatActivity {
     private Runnable lastFailedAction;
     private boolean isSaving = false;
     private boolean pendingDegradedSave = false;
+    @Nullable
+    private ConnectivityManager connectivityManager;
+    @Nullable
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private boolean networkAvailable = true;
+    private boolean lastFailureWasOffline = false;
+    private boolean requestInFlight = false;
 
     private static final class ManualLocationSelection {
         double latitude;
@@ -125,6 +137,7 @@ public class AddCorridorActivity extends AppCompatActivity {
         executors = app.getExecutors();
         database = app.getDatabase();
         mapProvider = app.getMapProvider();
+        setupConnectivityRecovery();
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
@@ -147,6 +160,86 @@ public class AddCorridorActivity extends AppCompatActivity {
         } else {
             loadSavedRoutes();
         }
+    }
+
+    private void setupConnectivityRecovery() {
+        connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        networkAvailable = isNetworkCurrentlyOnline();
+        if (connectivityManager == null) {
+            return;
+        }
+        networkCallback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(@NonNull Network network) {
+                runOnUiThread(() -> handleNetworkAvailable());
+            }
+
+            @Override
+            public void onLost(@NonNull Network network) {
+                runOnUiThread(() -> {
+                    networkAvailable = isNetworkCurrentlyOnline();
+                });
+            }
+        };
+        try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback);
+        } catch (RuntimeException ignored) {
+            networkCallback = null;
+        }
+    }
+
+    private boolean isNetworkCurrentlyOnline() {
+        if (connectivityManager == null) {
+            return true;
+        }
+        try {
+            Network active = connectivityManager.getActiveNetwork();
+            if (active == null) {
+                return false;
+            }
+            NetworkCapabilities capabilities =
+                    connectivityManager.getNetworkCapabilities(active);
+            return capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (RuntimeException ignored) {
+            return true;
+        }
+    }
+
+    private void handleNetworkAvailable() {
+        if (binding == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        boolean wasOffline = !networkAvailable;
+        networkAvailable = isNetworkCurrentlyOnline();
+        if (!networkAvailable) {
+            return;
+        }
+        boolean hasPendingAction = lastFailedAction != null;
+        boolean shouldRetry = OfflineRetryPolicy.shouldAutoRetry(
+                lastFailureWasOffline, true, requestInFlight, hasPendingAction);
+        if (!wasOffline && !shouldRetry) {
+            return;
+        }
+        if (shouldRetry) {
+            lastFailureWasOffline = false;
+            Snackbar.make(binding.getRoot(), R.string.add_corridor_network_restored,
+                    Snackbar.LENGTH_SHORT).show();
+            lastFailedAction.run();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (connectivityManager != null && networkCallback != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(networkCallback);
+            } catch (RuntimeException ignored) {
+                // Best-effort cleanup.
+            }
+            networkCallback = null;
+        }
+        super.onDestroy();
     }
 
     private void handleBusResult(@NonNull Bundle result) {
@@ -522,12 +615,16 @@ public class AddCorridorActivity extends AppCompatActivity {
             return;
         }
         lastFailedAction = this::searchOrigin;
+        lastFailureWasOffline = false;
+        requestInFlight = true;
         showLoading(getString(R.string.add_corridor_searching));
         executors.networkIO().execute(() -> {
             MapResult<List<PlaceCandidate>> result = mapProvider.searchPlaces(query, null, null);
             executors.mainThread().execute(() -> {
+                requestInFlight = false;
                 hideLoading();
                 if (result.isSuccess() && result.data != null) {
+                    lastFailureWasOffline = false;
                     if (result.data.isEmpty()) {
                         showErrorMessage(getString(R.string.add_corridor_no_places));
                         binding.rvOriginResults.setVisibility(View.GONE);
@@ -552,12 +649,16 @@ public class AddCorridorActivity extends AppCompatActivity {
             return;
         }
         lastFailedAction = this::searchDestination;
+        lastFailureWasOffline = false;
+        requestInFlight = true;
         showLoading(getString(R.string.add_corridor_searching));
         executors.networkIO().execute(() -> {
             MapResult<List<PlaceCandidate>> result = mapProvider.searchPlaces(query, null, null);
             executors.mainThread().execute(() -> {
+                requestInFlight = false;
                 hideLoading();
                 if (result.isSuccess() && result.data != null) {
+                    lastFailureWasOffline = false;
                     if (result.data.isEmpty()) {
                         showErrorMessage(getString(R.string.add_corridor_no_places));
                         binding.rvDestResults.setVisibility(View.GONE);
@@ -579,14 +680,18 @@ public class AddCorridorActivity extends AppCompatActivity {
             return;
         }
         lastFailedAction = this::fetchCorridor;
+        lastFailureWasOffline = false;
+        requestInFlight = true;
         showLoading(getString(R.string.add_corridor_fetching));
         final PlaceCandidate origin = selectedOrigin;
         final PlaceCandidate dest = selectedDestination;
         executors.networkIO().execute(() -> {
             MapResult<FetchedCorridor> result = mapProvider.fetchCorridorRoute(origin, dest);
             executors.mainThread().execute(() -> {
+                requestInFlight = false;
                 hideLoading();
                 if (result.isSuccess() && result.data != null) {
+                    lastFailureWasOffline = false;
                     hideError();
                     fetchedCorridor = result.data;
                     stopPreviewAdapter.submitStops(result.data.orderedStops);
@@ -1233,6 +1338,8 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void showError(@NonNull MapResult.Status status, @Nullable String detail) {
+        lastFailureWasOffline = OfflineRetryPolicy.isOfflineStatus(
+                status == MapResult.Status.NETWORK_OFFLINE);
         showErrorMessage(describeMapFailure(status, detail));
     }
 
@@ -1243,6 +1350,7 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void hideError() {
+        lastFailureWasOffline = false;
         binding.errorBanner.setVisibility(View.GONE);
     }
 }

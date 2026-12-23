@@ -12,19 +12,10 @@ import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.telephony.CellIdentityGsm;
-import android.telephony.CellIdentityLte;
-import android.telephony.CellIdentityNr;
-import android.telephony.CellIdentityWcdma;
-import android.telephony.CellInfo;
-import android.telephony.CellInfoGsm;
-import android.telephony.CellInfoLte;
-import android.telephony.CellInfoNr;
-import android.telephony.CellInfoWcdma;
-import android.telephony.TelephonyManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,6 +24,7 @@ import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationAvailability;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
@@ -53,6 +45,7 @@ import com.titandev.runtime.domain.BoardingVerifier;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.GeoMath;
 import com.titandev.runtime.domain.GpsFixFilter;
+import com.titandev.runtime.domain.GpsSimulationPath;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.LatLngPoint;
@@ -63,8 +56,10 @@ import com.titandev.runtime.domain.RouteSnapper;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.ServiceClassProfile;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopDetectionSensitivity;
 import com.titandev.runtime.domain.StopProgressStatus;
 import com.titandev.runtime.domain.TelemetrySampler;
+import com.titandev.runtime.domain.TrackingNotificationModel;
 import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TrafficAndHaltAnalyzer;
 import com.titandev.runtime.domain.TrafficEvidence;
@@ -74,10 +69,10 @@ import com.titandev.runtime.ui.timeline.TimelineActivity;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Foreground location service for background live trip recording.
@@ -103,6 +98,11 @@ public class LiveTrackingService extends Service {
     private static final String EXTRA_SERVICE_CLASS = "extra_service_class";
     private static final String EXTRA_OPERATOR = "extra_operator";
     private static final String EXTRA_BUS_ID = "extra_bus_id";
+    private static final String EXTRA_SIMULATE_GPS = "extra_simulate_gps";
+
+    /** Simulated feed cadence and speed (km/h) for the explicit developer GPS simulation. */
+    private static final long SIMULATION_TICK_MS = 1000L;
+    private static final double SIMULATION_SPEED_KMH = 36.0;
 
     private static final int REQ_CONTENT = 4201;
     private static final int REQ_PAUSE = 4202;
@@ -113,6 +113,7 @@ public class LiveTrackingService extends Service {
     private static final long MIN_UPDATE_INTERVAL_MS = 2000L;
     private static final long NOTIFICATION_THROTTLE_MS = 5000L;
     private static final long MAX_LOCATION_GAP_MS = 120_000L;
+    private static final long PERMISSION_WATCHDOG_INTERVAL_MS = 5000L;
     private static final long PROGRESS_PERSIST_THROTTLE_MS = 5000L;
     private static final double ACTIVE_SPEED_THRESHOLD_KMH = 8.0;
 
@@ -135,6 +136,20 @@ public class LiveTrackingService extends Service {
     private boolean sessionActive = false;
     private boolean paused = false;
     private boolean finalizing = false;
+    private boolean simulateGps = false;
+    private boolean simulatedTrip = false;
+    @Nullable
+    private GpsSimulationPath simulationPath;
+    @Nullable
+    private Handler simulationHandler;
+    private boolean simulationRunning = false;
+    private double simulationDistanceMeters = 0.0;
+    @Nullable
+    private Runnable simulationRunnable;
+    @Nullable
+    private Runnable permissionWatchdog;
+    private boolean gpsAvailable = true;
+    private double lastAcceptedAccuracyMeters = Double.NaN;
 
     @Nullable
     private String routeId;
@@ -280,6 +295,21 @@ public class LiveTrackingService extends Service {
         return intent;
     }
 
+    /**
+     * Explicit developer GPS simulation start. The service generates synthetic fixes along the
+     * saved route polyline instead of reading the device GPS, and flags the trip as synthetic.
+     */
+    public static Intent buildSimulationIntent(
+            @NonNull Context context,
+            @NonNull String routeId,
+            @NonNull ServiceClass serviceClass,
+            @NonNull Operator operator,
+            @Nullable Long busId) {
+        Intent intent = buildStartIntent(context, routeId, serviceClass, operator, busId);
+        intent.putExtra(EXTRA_SIMULATE_GPS, true);
+        return intent;
+    }
+
     public static Intent buildPauseResumeIntent(@NonNull Context context, boolean pause) {
         Intent intent = new Intent(context, LiveTrackingService.class);
         intent.setAction(pause ? ACTION_PAUSE : ACTION_RESUME);
@@ -332,13 +362,28 @@ public class LiveTrackingService extends Service {
                 .setMinUpdateIntervalMillis(MIN_UPDATE_INTERVAL_MS)
                 .setMinUpdateDistanceMeters(0f)
                 .build();
+        simulationHandler = new Handler(Looper.getMainLooper());
         locationCallback = new LocationCallback() {
             @Override
             public void onLocationResult(@NonNull LocationResult locationResult) {
+                if (simulateGps) {
+                    return;
+                }
+                if (!ensureLocationPermissionForTracking()) {
+                    return;
+                }
                 Location last = locationResult.getLastLocation();
                 if (last != null) {
                     handleLocation(last);
                 }
+            }
+
+            @Override
+            public void onLocationAvailability(@NonNull LocationAvailability locationAvailability) {
+                if (simulateGps) {
+                    return;
+                }
+                handleLocationAvailability(locationAvailability.isLocationAvailable());
             }
         };
     }
@@ -396,6 +441,7 @@ public class LiveTrackingService extends Service {
     public void onDestroy() {
         destroyed = true;
         stopLocationUpdates();
+        stopSimulation();
         if (sessionInitialized && !finalizing) {
             // Service death without an observed arrival is an interruption, never a completed trip.
             finalizeSession(SessionEnd.INTERRUPTED, true);
@@ -449,8 +495,11 @@ public class LiveTrackingService extends Service {
                 parsedBusId = rawBusId;
             }
         }
+        boolean parsedSimulate = intent.getBooleanExtra(EXTRA_SIMULATE_GPS, false);
 
         resetSessionState();
+        simulateGps = parsedSimulate;
+        simulatedTrip = parsedSimulate;
         routeId = routeIdExtra.trim();
         serviceClass = parsedClass;
         operator = parsedOperator;
@@ -458,13 +507,14 @@ public class LiveTrackingService extends Service {
         requestedAtMillis = System.currentTimeMillis();
         baselineReferenceMillis = requestedAtMillis;
         journeyStatus = JourneyStatus.PENDING_LOCATION_VERIFICATION;
-        sessionNoticeMessage = null;
+        sessionNoticeMessage = parsedSimulate
+                ? getString(R.string.timeline_notice_simulated_gps) : null;
         departureConfirmMinMillis = prefs.getDepartureConfirmSec() * 1000L;
         if (departureConfirmMinMillis <= 0L) {
             departureConfirmMinMillis = BoardingVerifier.DEFAULT_SUSTAINED_DEPARTURE_SEC * 1000L;
         }
         departureEvidence.reset();
-        stopRadiusMeters = prefs.getStopRadiusMeters();
+        stopRadiusMeters = prefs.getEffectiveStopRadiusMeters();
         stationaryWarningSec = prefs.getStationaryWarningSec();
         analyzer = new TrafficAndHaltAnalyzer(stopRadiusMeters, stationaryWarningSec);
         gpsFixFilter = new GpsFixFilter();
@@ -497,6 +547,7 @@ public class LiveTrackingService extends Service {
         final ServiceClass sc = serviceClass;
         final Operator op = operator;
         final Long busIdForTrip = busId;
+        final boolean syntheticTrip = simulatedTrip;
 
         executors.diskIO().execute(() -> {
             if (generation != sessionGeneration) {
@@ -556,7 +607,7 @@ public class LiveTrackingService extends Service {
                         0.0,
                         route.mapBaselineDurationSec,
                         false,
-                        false
+                        syntheticTrip
                 );
                 insertedTripId = db.tripDao().insert(trip);
                 if (generation != sessionGeneration) {
@@ -587,6 +638,7 @@ public class LiveTrackingService extends Service {
             return;
         }
         if (!valid || newTripId <= 0L || route == null || stops.isEmpty() || routeStops.isEmpty()) {
+            sessionNoticeMessage = getString(R.string.timeline_route_unavailable);
             finalizeSession(SessionEnd.CANCELLED, newTripId > 0L);
             return;
         }
@@ -662,6 +714,10 @@ public class LiveTrackingService extends Service {
         persistRecoveryState(true);
         updateNotification(true);
 
+        if (simulateGps) {
+            startSimulationFeed();
+            return;
+        }
         if (!hasLocationPermission()) {
             finalizeSession(SessionEnd.CANCELLED, true);
             return;
@@ -748,22 +804,122 @@ public class LiveTrackingService extends Service {
     }
 
     private void requestLocationUpdates() {
-        if (locationUpdatesRequested) {
+        if (locationUpdatesRequested || simulateGps) {
             return;
         }
         if (!hasLocationPermission()) {
+            sessionNoticeMessage = getString(R.string.timeline_notice_location_permission_revoked);
             finalizeSession(SessionEnd.CANCELLED, true);
             return;
         }
         try {
             fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, Looper.getMainLooper());
             locationUpdatesRequested = true;
+            startPermissionWatchdog();
         } catch (SecurityException e) {
+            sessionNoticeMessage = getString(R.string.timeline_notice_location_permission_revoked);
             finalizeSession(SessionEnd.CANCELLED, true);
         }
     }
 
+    /**
+     * Permission revocation does not reliably deliver another location callback, so poll the
+     * foreground-location grant while real location updates are registered and cancel the
+     * session honestly if the user removes it from system settings.
+     */
+    private void startPermissionWatchdog() {
+        stopPermissionWatchdog();
+        if (simulationHandler == null) {
+            simulationHandler = new Handler(Looper.getMainLooper());
+        }
+        permissionWatchdog = new Runnable() {
+            @Override
+            public void run() {
+                if (destroyed || finalizing || !sessionInitialized
+                        || !locationUpdatesRequested || simulateGps) {
+                    return;
+                }
+                if (!hasLocationPermission()) {
+                    ensureLocationPermissionForTracking();
+                    return;
+                }
+                if (simulationHandler != null) {
+                    simulationHandler.postDelayed(this, PERMISSION_WATCHDOG_INTERVAL_MS);
+                }
+            }
+        };
+        simulationHandler.postDelayed(permissionWatchdog, PERMISSION_WATCHDOG_INTERVAL_MS);
+    }
+
+    private void stopPermissionWatchdog() {
+        if (simulationHandler != null && permissionWatchdog != null) {
+            simulationHandler.removeCallbacks(permissionWatchdog);
+        }
+        permissionWatchdog = null;
+    }
+
+    /**
+     * Starts the explicitly activated developer GPS simulation along the saved route polyline.
+     * No device location updates are requested and the trip is flagged as synthetic.
+     */
+    private void startSimulationFeed() {
+        stopSimulation();
+        if (simulationHandler == null) {
+            simulationHandler = new Handler(Looper.getMainLooper());
+        }
+        simulationPath = new GpsSimulationPath(routePolyline);
+        if (!simulationPath.isValid()) {
+            sessionNoticeMessage = getString(R.string.timeline_route_unavailable);
+            finalizeSession(SessionEnd.CANCELLED, true);
+            return;
+        }
+        simulationDistanceMeters = 0.0;
+        simulationRunning = true;
+        final double speedMps = SIMULATION_SPEED_KMH / 3.6;
+        simulationRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (!simulationRunning || finalizing || destroyed || simulationPath == null) {
+                    return;
+                }
+                GpsSimulationPath.Position position = simulationPath.positionAt(simulationDistanceMeters);
+                Location simulated = new Location("runtime_developer_simulation");
+                simulated.setLatitude(position.latitude);
+                simulated.setLongitude(position.longitude);
+                simulated.setAccuracy(5f);
+                simulated.setSpeed((float) speedMps);
+                simulated.setBearing((float) position.bearingDegrees);
+                simulated.setTime(System.currentTimeMillis());
+                simulated.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+                handleLocation(simulated);
+                if (!simulationRunning || finalizing || destroyed) {
+                    return;
+                }
+                simulationDistanceMeters = Math.min(
+                        simulationPath.getTotalLengthMeters(),
+                        simulationDistanceMeters + speedMps * (SIMULATION_TICK_MS / 1000.0));
+                if (simulationHandler != null) {
+                    simulationHandler.postDelayed(this, SIMULATION_TICK_MS);
+                }
+            }
+        };
+        simulationHandler.post(simulationRunnable);
+    }
+
+    private void stopSimulation() {
+        simulationRunning = false;
+        if (simulationHandler != null) {
+            if (simulationRunnable != null) {
+                simulationHandler.removeCallbacks(simulationRunnable);
+            }
+            simulationHandler.removeCallbacksAndMessages(null);
+        }
+        simulationRunnable = null;
+        permissionWatchdog = null;
+    }
+
     private void stopLocationUpdates() {
+        stopPermissionWatchdog();
         if (locationUpdatesRequested && fusedLocationClient != null && locationCallback != null) {
             try {
                 fusedLocationClient.removeLocationUpdates(locationCallback);
@@ -780,6 +936,9 @@ public class LiveTrackingService extends Service {
 
     private void handlePauseResume(boolean pause) {
         if (!sessionInitialized) {
+            return;
+        }
+        if (!ensureLocationPermissionForTracking()) {
             return;
         }
         if (pause && journeyStatus != JourneyStatus.ACTIVE) {
@@ -1003,6 +1162,7 @@ public class LiveTrackingService extends Service {
         finalizing = true;
         sessionGeneration++;
         stopLocationUpdates();
+        stopSimulation();
 
         long nowMillis = System.currentTimeMillis();
         if (insideStopIndex >= 0) {
@@ -1239,6 +1399,12 @@ public class LiveTrackingService extends Service {
             return;
         }
         consecutiveRejectedFixes = 0;
+        gpsAvailable = true;
+        lastAcceptedAccuracyMeters = accuracyMeters;
+        if (sessionNoticeMessage != null
+                && sessionNoticeMessage.equals(getString(R.string.timeline_notice_gps_unavailable))) {
+            sessionNoticeMessage = null;
+        }
         double sanitizedSpeed = filterResult.derivedSpeedKmh;
         // Normalize the fix with the sanitized/derived speed for verification and
         // departure evidence, which require a speed value.
@@ -1771,7 +1937,9 @@ public class LiveTrackingService extends Service {
         }
 
         StopEntity stop = orderedStops.get(stopIndex);
-        String cellId = readCellIdSafely();
+        // Cell IDs are intentionally not collected. The observedCellId column stays nullable
+        // for schema compatibility with existing local databases.
+        String cellId = null;
         long movingNow = analyzer != null ? analyzer.getTotalMovingSec() : lastLeaveMovingSec;
         long trafficNow = analyzer != null ? analyzer.getTotalTrafficDelaySec() : lastLeaveTrafficSec;
         long unexpectedNow = analyzer != null ? analyzer.getTotalUnexpectedHaltSec()
@@ -1925,7 +2093,7 @@ public class LiveTrackingService extends Service {
             passageInferred[stopIndex] = true;
         }
         StopEntity stop = orderedStops.get(stopIndex);
-        String cellId = readCellIdSafely();
+        String cellId = null;
         long predictedReach = stopIndex < predictedReachMillis.length
                 ? predictedReachMillis[stopIndex] : reachMillis;
         long predictedLeave = stopIndex < predictedLeaveMillis.length
@@ -1979,7 +2147,6 @@ public class LiveTrackingService extends Service {
             return;
         }
 
-        String leaveCellId = readCellIdSafely();
         final StopTimeLogEntity updateEntity = copyLogEntity(handle.entity);
         updateEntity.actualLeaveMillis = nowMillis;
         if (stopIndex < actualLeaveLoggedMillis.length) {
@@ -1992,9 +2159,6 @@ public class LiveTrackingService extends Service {
         }
         updateEntity.segmentUnexpectedHaltSec = Math.max(0L, leaveUnexpectedSec - lastLeaveUnexpectedSec);
         updateEntity.segmentTrafficDelaySec = Math.max(0L, leaveTrafficSec - lastLeaveTrafficSec);
-        if (leaveCellId != null && !leaveCellId.isEmpty()) {
-            updateEntity.observedCellId = leaveCellId;
-        }
         final StopLogHandle handleRef = handle;
         executors.diskIO().execute(() -> {
             long id = handleRef.logId;
@@ -2040,106 +2204,6 @@ public class LiveTrackingService extends Service {
         );
         copy.logId = source.logId;
         return copy;
-    }
-
-    // ---------------------------------------------------------------------
-    // Telephony cell ID lookup (optional, permission-guarded)
-    // ---------------------------------------------------------------------
-
-    @Nullable
-    private String readCellIdSafely() {
-        if (!hasFineLocationPermission()) {
-            return null;
-        }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
-                != PackageManager.PERMISSION_GRANTED) {
-            return null;
-        }
-        try {
-            TelephonyManager telephonyManager =
-                    (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
-            if (telephonyManager == null) {
-                return null;
-            }
-            List<CellInfo> cellInfos = telephonyManager.getAllCellInfo();
-            if (cellInfos == null || cellInfos.isEmpty()) {
-                return null;
-            }
-            String fallback = null;
-            for (CellInfo info : cellInfos) {
-                if (info == null) {
-                    continue;
-                }
-                String id = extractCellId(info);
-                if (id == null) {
-                    continue;
-                }
-                if (info.isRegistered()) {
-                    return id;
-                }
-                if (fallback == null) {
-                    fallback = id;
-                }
-            }
-            return fallback;
-        } catch (SecurityException e) {
-            return null;
-        } catch (RuntimeException e) {
-            return null;
-        }
-    }
-
-    @Nullable
-    private String extractCellId(@NonNull CellInfo info) {
-        if (info instanceof CellInfoGsm) {
-            CellIdentityGsm identity = ((CellInfoGsm) info).getCellIdentity();
-            if (identity == null) {
-                return null;
-            }
-            int lac = identity.getLac();
-            int cid = identity.getCid();
-            if (lac <= 0 || cid <= 0 || lac == Integer.MAX_VALUE || cid == Integer.MAX_VALUE) {
-                return null;
-            }
-            return lac + ":" + cid;
-        }
-        if (info instanceof CellInfoLte) {
-            CellIdentityLte identity = ((CellInfoLte) info).getCellIdentity();
-            if (identity == null) {
-                return null;
-            }
-            int tac = identity.getTac();
-            int ci = identity.getCi();
-            if (tac <= 0 || ci <= 0 || tac == Integer.MAX_VALUE || ci == Integer.MAX_VALUE) {
-                return null;
-            }
-            return tac + ":" + ci;
-        }
-        if (info instanceof CellInfoWcdma) {
-            CellIdentityWcdma identity = ((CellInfoWcdma) info).getCellIdentity();
-            if (identity == null) {
-                return null;
-            }
-            int lac = identity.getLac();
-            int cid = identity.getCid();
-            if (lac <= 0 || cid <= 0 || lac == Integer.MAX_VALUE || cid == Integer.MAX_VALUE) {
-                return null;
-            }
-            return lac + ":" + cid;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && info instanceof CellInfoNr) {
-            CellIdentityNr identity = (CellIdentityNr) ((CellInfoNr) info).getCellIdentity();
-            if (identity == null) {
-                return null;
-            }
-            long tac = identity.getTac();
-            long nci = identity.getNci();
-            if (tac <= 0L || nci <= 0L || tac == Long.MAX_VALUE || nci == Long.MAX_VALUE) {
-                return null;
-            }
-            return tac + ":" + nci;
-        }
-        return null;
     }
 
     // ---------------------------------------------------------------------
@@ -2212,7 +2276,10 @@ public class LiveTrackingService extends Service {
                 arrivalConfirmationPending,
                 unexpectedHaltSec,
                 slowCongestionSec,
-                buildLiveStopSnapshots()
+                buildLiveStopSnapshots(),
+                gpsAvailable,
+                lastAcceptedAccuracyMeters,
+                simulatedTrip
         );
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
@@ -2266,7 +2333,10 @@ public class LiveTrackingService extends Service {
                 arrivalConfirmationPending,
                 unexpectedHaltSec,
                 slowCongestionSec,
-                buildLiveStopSnapshots()
+                buildLiveStopSnapshots(),
+                gpsAvailable,
+                lastAcceptedAccuracyMeters,
+                simulatedTrip
         );
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
@@ -2381,10 +2451,17 @@ public class LiveTrackingService extends Service {
     private void resetSessionState() {
         sessionGeneration++;
         stopLocationUpdates();
+        stopSimulation();
         sessionInitialized = false;
         sessionActive = false;
         paused = false;
         finalizing = false;
+        simulateGps = false;
+        simulatedTrip = false;
+        simulationPath = null;
+        simulationDistanceMeters = 0.0;
+        gpsAvailable = true;
+        lastAcceptedAccuracyMeters = Double.NaN;
         routeId = null;
         serviceClass = ServiceClass.ORD;
         operator = Operator.KSRTC;
@@ -2486,27 +2563,109 @@ public class LiveTrackingService extends Service {
     @NonNull
     private Notification buildNotification(@Nullable TrackingSessionStore.LiveSnapshot snapshot) {
         TripState state = snapshot != null ? snapshot.tripState : TripState.WAITING;
-        boolean isPausedNow = paused;
+        boolean isPausedNow = snapshot != null ? snapshot.isPaused : paused;
         JourneyStatus statusNow = snapshot != null ? snapshot.journeyStatus : journeyStatus;
         String stateLabel = isPausedNow
                 ? getString(R.string.notification_tracking_paused)
                 : journeyStatusLabel(statusNow, state);
+        boolean simulatedNow = snapshot != null ? snapshot.simulated : simulatedTrip;
+        boolean gpsUnavailableNow = !simulatedNow
+                && (snapshot != null ? !snapshot.gpsAvailable : !gpsAvailable);
+        boolean activeNow = snapshot != null
+                ? snapshot.isTracking
+                : (statusNow == JourneyStatus.ACTIVE || statusNow == JourneyStatus.PAUSED);
         double speed = snapshot != null ? snapshot.speedKmh : 0.0;
-        long moving = snapshot != null ? snapshot.movingSec : 0L;
-        long dwell = snapshot != null ? snapshot.dwellSec : 0L;
-        long traffic = snapshot != null ? snapshot.trafficSec : 0L;
-        String timers = getString(
-                R.string.notification_tracking_timers_fmt,
-                formatDuration(moving),
-                formatDuration(dwell),
-                formatDuration(traffic));
-        String content = isPausedNow
-                ? getString(R.string.notification_tracking_paused_content)
-                : getString(R.string.notification_tracking_content_fmt, stateLabel, speed);
-        String detail = getString(R.string.notification_tracking_detail_fmt, content, timers);
-        String title = (routeTitle != null && !routeTitle.isEmpty())
-                ? routeTitle
+        long delaySec = snapshot != null ? snapshot.accumulatedDelaySec : 0L;
+        double distanceMeters = snapshot != null
+                ? snapshot.distanceToNextStopMeters : Double.NaN;
+
+        String currentStopName = stopNameAt(currentStopIndex);
+        String nextStopName = stopNameAt(currentStopIndex + 1);
+
+        TrackingNotificationModel.Input input = new TrackingNotificationModel.Input();
+        input.routeTitle = routeTitle != null ? routeTitle : "";
+        input.stateLabel = stateLabel;
+        input.currentStopName = currentStopName;
+        input.nextStopName = nextStopName;
+        input.paused = isPausedNow;
+        input.gpsUnavailable = gpsUnavailableNow;
+        input.simulated = simulatedNow;
+        input.activeTracking = activeNow;
+        input.detailedNotification = prefs.isDetailedTrackingNotificationEnabled();
+        input.distanceToNextStopMeters = distanceMeters;
+        input.predictedArrivalMillis = livePredictedArrivalMillis;
+        input.predictionSource = predictionSource;
+        input.predictionConfidence = predictionConfidence;
+        input.accumulatedDelaySec = delaySec;
+        TrackingNotificationModel model = TrackingNotificationModel.from(input);
+
+        String baseTitle = !model.routeTitle.isEmpty()
+                ? model.routeTitle
                 : getString(R.string.notification_tracking_title);
+        String title = model.simulated
+                ? getString(R.string.notification_tracking_title_simulated_fmt, baseTitle)
+                : baseTitle;
+
+        String content;
+        if (model.paused) {
+            content = !model.nextStopName.isEmpty()
+                    ? getString(R.string.notification_tracking_paused_with_next_fmt, model.nextStopName)
+                    : getString(R.string.notification_tracking_paused_content);
+        } else if (model.gpsUnavailable) {
+            content = getString(R.string.notification_tracking_content_gps_fmt, model.stateLabel);
+        } else if (!model.nextStopName.isEmpty() && model.showDistance) {
+            content = getString(
+                    R.string.notification_tracking_content_next_distance_fmt,
+                    model.stateLabel,
+                    model.nextStopName,
+                    formatNotificationDistance(model.distanceToNextStopMeters));
+        } else if (!model.nextStopName.isEmpty()) {
+            content = getString(
+                    R.string.notification_tracking_content_next_fmt,
+                    model.stateLabel,
+                    model.nextStopName);
+        } else {
+            content = model.stateLabel;
+        }
+
+        StringBuilder detail = new StringBuilder();
+        detail.append(getString(R.string.notification_tracking_line_state_fmt, model.stateLabel, speed));
+        if (model.simulated) {
+            detail.append('\n').append(getString(R.string.notification_tracking_line_simulated));
+        }
+        if (model.paused) {
+            detail.append('\n').append(getString(R.string.notification_tracking_line_paused));
+        }
+        if (model.gpsUnavailable) {
+            detail.append('\n').append(getString(R.string.notification_tracking_line_gps_unavailable));
+        }
+        if (model.detailed) {
+            if (!model.currentStopName.isEmpty()) {
+                detail.append('\n').append(getString(
+                        R.string.notification_tracking_line_current_fmt, model.currentStopName));
+            }
+            if (!model.nextStopName.isEmpty()) {
+                detail.append('\n').append(getString(
+                        R.string.notification_tracking_line_next_fmt, model.nextStopName));
+            }
+            if (model.showDistance) {
+                detail.append('\n').append(formatNotificationDistance(model.distanceToNextStopMeters));
+            }
+            if (model.showEta) {
+                String arrivalText = DateTimeFormatter.ofPattern("HH:mm")
+                        .format(Instant.ofEpochMilli(model.predictedArrivalMillis)
+                                .atZone(ZoneId.systemDefault()));
+                if (model.delayMinutes > 0) {
+                    detail.append('\n').append(getString(
+                            R.string.notification_tracking_line_eta_delay_fmt,
+                            arrivalText,
+                            model.delayMinutes));
+                } else {
+                    detail.append('\n').append(getString(
+                            R.string.notification_tracking_line_eta_fmt, arrivalText));
+                }
+            }
+        }
 
         Intent openIntent = new Intent(this, TimelineActivity.class);
         if (routeId != null) {
@@ -2542,7 +2701,7 @@ public class LiveTrackingService extends Service {
                 .setSmallIcon(R.drawable.ic_stat_tracking)
                 .setContentTitle(title)
                 .setContentText(content)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(detail))
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(detail.toString()))
                 .setContentIntent(contentPendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -2559,6 +2718,27 @@ public class LiveTrackingService extends Service {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
         }
         return builder.build();
+    }
+
+    @NonNull
+    private String stopNameAt(int index) {
+        if (index < 0 || index >= orderedStops.size()) {
+            return "";
+        }
+        StopEntity stop = orderedStops.get(index);
+        if (stop == null || stop.stopName == null) {
+            return "";
+        }
+        return stop.stopName.trim();
+    }
+
+    @NonNull
+    private String formatNotificationDistance(double meters) {
+        if (meters >= 1000.0) {
+            return getString(R.string.notification_tracking_distance_km_fmt, meters / 1000.0);
+        }
+        return getString(R.string.notification_tracking_distance_meters_fmt,
+                Math.max(0.0, meters));
     }
 
     private String journeyStatusLabel(@Nullable JourneyStatus status, @Nullable TripState state) {
@@ -2613,13 +2793,6 @@ public class LiveTrackingService extends Service {
         }
     }
 
-    private static String formatDuration(long totalSec) {
-        long safeSec = Math.max(0L, totalSec);
-        long mins = safeSec / 60L;
-        long secs = safeSec % 60L;
-        return String.format(Locale.getDefault(), "%02d:%02d", mins, secs);
-    }
-
     private static int pendingIntentFlags() {
         return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     }
@@ -2659,15 +2832,53 @@ public class LiveTrackingService extends Service {
     }
 
     // ---------------------------------------------------------------------
-    // Permission helpers
+    // Location availability & permission helpers
     // ---------------------------------------------------------------------
 
+    /**
+     * Handles Android's location availability signal. An unavailable provider marks the session
+     * GPS-unavailable and shows an honest notice; it never advances progress or timers.
+     */
+    private void handleLocationAvailability(boolean available) {
+        if (simulateGps || !sessionInitialized || finalizing || destroyed) {
+            return;
+        }
+        if (gpsAvailable == available) {
+            return;
+        }
+        gpsAvailable = available;
+        if (!available) {
+            if (journeyStatus == JourneyStatus.ACTIVE || journeyStatus == JourneyStatus.PAUSED) {
+                trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+            }
+            lastReportedSpeedKmh = 0.0;
+            sessionNoticeMessage = getString(R.string.timeline_notice_gps_unavailable);
+        } else if (sessionNoticeMessage != null
+                && sessionNoticeMessage.equals(getString(R.string.timeline_notice_gps_unavailable))) {
+            sessionNoticeMessage = null;
+        }
+        publishSnapshot(false);
+        updateNotification(true);
+    }
+
+    /**
+     * Live tracking requires precise foreground location. If the permission is revoked while a
+     * session is active, the session is cancelled safely with an honest notice instead of
+     * crashing or pretending to keep tracking.
+     */
+    private boolean ensureLocationPermissionForTracking() {
+        if (simulateGps || hasLocationPermission()) {
+            return true;
+        }
+        if (sessionInitialized && !finalizing) {
+            sessionNoticeMessage = getString(R.string.timeline_notice_location_permission_revoked);
+            finalizeSession(SessionEnd.CANCELLED, true);
+        }
+        return false;
+    }
+
     private boolean hasLocationPermission() {
-        boolean fine = ContextCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean coarse = ContextCompat.checkSelfPermission(
-                this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        return fine || coarse;
+        return hasFineLocationPermission();
     }
 
     private boolean hasFineLocationPermission() {

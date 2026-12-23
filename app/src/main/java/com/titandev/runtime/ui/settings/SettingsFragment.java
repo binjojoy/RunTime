@@ -22,16 +22,22 @@ import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.BuildConfig;
 import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
+import com.titandev.runtime.data.local.AppDatabase;
+import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.FragmentSettingsBinding;
+import com.titandev.runtime.domain.StopDetectionSensitivity;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
+import com.titandev.runtime.ui.diagnostics.DiagnosticsActivity;
 
 public class SettingsFragment extends Fragment {
 
     private FragmentSettingsBinding binding;
     private AppPreferences prefs;
+    private AppDatabase db;
+    private AppExecutors executors;
 
     private ActivityResultLauncher<String> activityRecognitionLauncher;
     private ActivityResultLauncher<String[]> foregroundLocationLauncher;
@@ -93,6 +99,9 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         prefs = new AppPreferences(requireContext());
+        RunTimeApplication app = (RunTimeApplication) requireActivity().getApplication();
+        db = app.getDatabase();
+        executors = app.getExecutors();
 
         if (requireActivity() instanceof SettingsActivity) {
             binding.btnSettingsBack.setVisibility(View.VISIBLE);
@@ -156,9 +165,38 @@ public class SettingsFragment extends Fragment {
             binding.inputStopRadius.setText(String.valueOf(prefs.getStopRadiusMeters()));
             binding.inputStationaryWarning.setText(String.valueOf(prefs.getStationaryWarningSec()));
             binding.inputOverpassUrl.setText(prefs.getOverpassMirrorUrl());
+            updateSensitivitySummary();
 
             Snackbar.make(binding.getRoot(), R.string.settings_thresholds_saved, Snackbar.LENGTH_SHORT).show();
         });
+
+        binding.toggleSensitivity.check(sensitivityButtonId(prefs.getStopDetectionSensitivity()));
+        updateSensitivitySummary();
+        binding.toggleSensitivity.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) {
+                return;
+            }
+            StopDetectionSensitivity selected;
+            if (checkedId == R.id.btn_sensitivity_low) {
+                selected = StopDetectionSensitivity.LOW;
+            } else if (checkedId == R.id.btn_sensitivity_high) {
+                selected = StopDetectionSensitivity.HIGH;
+            } else {
+                selected = StopDetectionSensitivity.STANDARD;
+            }
+            prefs.setStopDetectionSensitivity(selected);
+            updateSensitivitySummary();
+        });
+
+        binding.switchTrafficAlerts.setChecked(prefs.areTrafficAlertsEnabled());
+        binding.switchHaltAlerts.setChecked(prefs.areHaltAlertsEnabled());
+        binding.switchDetailedNotification.setChecked(prefs.isDetailedTrackingNotificationEnabled());
+        binding.switchTrafficAlerts.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.setTrafficAlertsEnabled(isChecked));
+        binding.switchHaltAlerts.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.setHaltAlertsEnabled(isChecked));
+        binding.switchDetailedNotification.setOnCheckedChangeListener((buttonView, isChecked) ->
+                prefs.setDetailedTrackingNotificationEnabled(isChecked));
 
         binding.switchAutoDetection.setChecked(prefs.isAutoDetectionEnabled());
         updateAutoDetectionSummary();
@@ -188,11 +226,79 @@ public class SettingsFragment extends Fragment {
         });
         binding.switchDevVerboseLogging.setOnCheckedChangeListener((buttonView, isChecked) ->
                 prefs.setDevVerboseLogging(isChecked));
+        binding.btnOpenDiagnostics.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), DiagnosticsActivity.class)));
+        loadLocalDataCounts();
+    }
+
+    private int sensitivityButtonId(@NonNull StopDetectionSensitivity sensitivity) {
+        if (sensitivity == StopDetectionSensitivity.LOW) {
+            return R.id.btn_sensitivity_low;
+        }
+        if (sensitivity == StopDetectionSensitivity.HIGH) {
+            return R.id.btn_sensitivity_high;
+        }
+        return R.id.btn_sensitivity_standard;
+    }
+
+    private void updateSensitivitySummary() {
+        if (binding == null) {
+            return;
+        }
+        StopDetectionSensitivity sensitivity = prefs.getStopDetectionSensitivity();
+        int labelRes;
+        if (sensitivity == StopDetectionSensitivity.LOW) {
+            labelRes = R.string.settings_sensitivity_low;
+        } else if (sensitivity == StopDetectionSensitivity.HIGH) {
+            labelRes = R.string.settings_sensitivity_high;
+        } else {
+            labelRes = R.string.settings_sensitivity_standard;
+        }
+        binding.tvSensitivitySummary.setText(getString(
+                R.string.settings_sensitivity_summary_format,
+                prefs.getEffectiveStopRadiusMeters(),
+                getString(labelRes),
+                prefs.getStopRadiusMeters()));
+    }
+
+    private void loadLocalDataCounts() {
+        if (binding == null || db == null || executors == null) {
+            return;
+        }
+        executors.diskIO().execute(() -> {
+            int dbVersion;
+            try {
+                dbVersion = db.getOpenHelper().getReadableDatabase().getVersion();
+            } catch (RuntimeException e) {
+                dbVersion = 0;
+            }
+            final int routes = db.routeDao().countRoutesSync();
+            final int stops = db.stopDao().countSync();
+            final int buses = db.busDao().countSync();
+            final int trips = db.tripDao().countSync();
+            final int syntheticTrips = db.tripDao().countSyntheticDebugTripsSync();
+            final int suggestions = db.journeySuggestionDao().countSync();
+            final int stopLogs = db.stopTimeLogDao().countAllSync();
+            final int telemetry = db.tripTelemetryDao().countAllSync();
+            final int version = dbVersion;
+            executors.mainThread().execute(() -> {
+                if (binding == null) {
+                    return;
+                }
+                binding.tvLocalDataSummary.setText(getString(
+                        R.string.settings_local_data_summary_format,
+                        version, routes, stops, buses, trips));
+                binding.tvLocalDataDetails.setText(getString(
+                        R.string.settings_local_data_counts_format,
+                        stopLogs, telemetry, suggestions, syntheticTrips));
+            });
+        });
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        loadLocalDataCounts();
         if (awaitingBackgroundSettings) {
             awaitingBackgroundSettings = false;
             if (enableFlowPending) {

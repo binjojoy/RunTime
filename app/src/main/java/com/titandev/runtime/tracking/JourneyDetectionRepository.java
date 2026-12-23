@@ -38,6 +38,47 @@ public final class JourneyDetectionRepository {
 
     private static final String TAG = "JourneyDetection";
 
+    /**
+     * In-memory summary of the most recent raw classifier evaluation (not persisted). Exposed for
+     * developer diagnostics only so the latest reason/confidence can be inspected.
+     */
+    public static final class LastEvaluation {
+        public final long timestampMillis;
+        public final boolean accepted;
+        @NonNull
+        public final String reason;
+        @Nullable
+        public final String routeId;
+        public final double confidence;
+        public final int sampleCount;
+        public final long inVehicleDurationMillis;
+
+        public LastEvaluation(
+                long timestampMillis,
+                boolean accepted,
+                @NonNull String reason,
+                @Nullable String routeId,
+                double confidence,
+                int sampleCount,
+                long inVehicleDurationMillis) {
+            this.timestampMillis = timestampMillis;
+            this.accepted = accepted;
+            this.reason = reason;
+            this.routeId = routeId;
+            this.confidence = confidence;
+            this.sampleCount = sampleCount;
+            this.inVehicleDurationMillis = inVehicleDurationMillis;
+        }
+    }
+
+    @Nullable
+    private static volatile LastEvaluation lastEvaluation;
+
+    @Nullable
+    public static LastEvaluation getLastEvaluation() {
+        return lastEvaluation;
+    }
+
     private JourneyDetectionRepository() {
     }
 
@@ -81,6 +122,15 @@ public final class JourneyDetectionRepository {
         List<JourneyDetectionEngine.Route> routeInputs = loadRouteInputs(db);
         JourneyDetectionEngine.Result result =
                 JourneyDetectionEngine.detect(evidence, routeInputs);
+        JourneyDetectionEngine.Suggestion evaluatedSuggestion = result.suggestion;
+        lastEvaluation = new LastEvaluation(
+                System.currentTimeMillis(),
+                result.accepted && evaluatedSuggestion != null,
+                result.reason != null ? result.reason.name() : "NONE",
+                evaluatedSuggestion != null ? evaluatedSuggestion.routeId : null,
+                evaluatedSuggestion != null ? evaluatedSuggestion.confidence : 0.0,
+                sessionSamples.size(),
+                inVehicleDurationMillis);
         if (!result.accepted || result.suggestion == null) {
             Log.d(TAG, "Detection rejected: " + result.reason);
             return null;
