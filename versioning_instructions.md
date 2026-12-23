@@ -17,24 +17,70 @@
 | `0.3.3-alpha` | Fix 14 | 11 | Partial journey / intermediate alighting. |
 | `0.3.4-alpha` | Fix 15 | 12 | Process-death recovery and unfinished-session reconciliation. |
 | `0.3.5-alpha` | Fix 16 | 13 | Route/history stop data isolation and active-edit guards. |
-| `0.3.6-alpha` | Fix 17 | 14 | Permission/OEM settings handoff correctness. |
-| `0.4.0-alpha` | UI phase | 15 | UI/UX redesign and visual refinement, only after all functionality fixes above are implemented and verified. |
+| `0.3.6-alpha` | Fix 17 | 14 | Permission/OEM settings handoff correctness. Current verified baseline. |
+| `0.3.7-alpha` | Fix 18 | 15 | Refuse route deletion when any trip history references the route. |
+| `0.3.8-alpha` | Fix 19 | 16 | Persist and safely re-evaluate pending stop/alighting confirmation across process death. |
+| `0.3.9-alpha` | Fix 20 | 17 | Partial-journey expected-duration correctness (unavailable unless a trustworthy alighting-stop baseline exists). |
+| `0.4.0-alpha` | UI phase | 18 | UI/UX redesign and visual refinement, only after all pre-UI functionality fixes are implemented and verified. |
 
-## Pre-UI functionality follow-up (Fix #12–#17)
+Fix #18–#20 and the `0.4.0-alpha` code numbers above are proposed mappings. Always check the last distributed APK and release history before assigning a code; if an additional APK is distributed inside a milestone, allocate the next unused integer and shift later codes upward. Never reuse a code. All releases remain `-alpha` until the Beta/Stable release gates below are explicitly satisfied and the developer authorizes a beta milestone.
 
-After the `0.3.0-alpha` integration baseline, a post-Fix #11 audit identified six functional/data-integrity follow-ups to complete before the UI phase: simulator correctness (Fix #12), live remaining-route ETA and per-stop wiring (Fix #13), partial journey / intermediate alighting (Fix #14), safe interrupted-session recovery (Fix #15), route/history stop-data isolation and active-edit guards (Fix #16), and permission/OEM settings handoff (Fix #17). These follow-ups are functional correctness work only. Preserve the current Java/XML architecture and UI styling; the UI redesign remains deferred to `0.4.0-alpha`.
+## Pre-UI functionality follow-up (Fix #12–#20)
+
+After the `0.3.0-alpha` integration baseline, a post-Fix #11 audit identified six functional/data-integrity follow-ups to complete before the UI phase: simulator correctness (Fix #12), live remaining-route ETA and per-stop wiring (Fix #13), partial journey / intermediate alighting (Fix #14), safe interrupted-session recovery (Fix #15), route/history stop-data isolation and active-edit guards (Fix #16), and permission/OEM settings handoff (Fix #17). A post-Fix #17 audit (23 December 2026, `audit/23_12_2/` — historical snapshot only) confirmed three remaining narrow correctness defects assigned to Fix #18–#20: route-deletion history protection (Fix #18), pending alighting choice recovery (Fix #19), and partial-journey expected-duration correctness (Fix #20). These follow-ups are functional correctness work only. Preserve the current Java/XML architecture and UI styling; the UI redesign remains deferred to `0.4.0-alpha`.
+
+## Beta and Stable release gates
+
+**Every release remains `-alpha` until the Beta entry criteria below are met.** Fixes #18–#20 and `0.4.0-alpha` are still alpha milestones. A version number or a passing unit-test count alone is not a reason to switch the suffix. The developer must explicitly authorize a beta milestone after the gate is met.
+
+### Continue Alpha while
+
+- Functional fixes are still being implemented or data-integrity defects remain.
+- UI redesign and interaction behaviour are still changing.
+- Device/network/migration verification for critical flows is incomplete.
+- `not_fixed.md` has stale/conflicting status or unclassified known issues.
+
+### Beta entry gate
+
+Create the first beta only after all of the following are true:
+
+1. The UI phase is complete enough that the approved original product scope is functionally and visually present. No placeholder screens or broken primary flows remain.
+2. All P0/P1 defects are closed. There are no known data-loss, trip-history corruption, duplicate-trip, false-completion or unsafe-recovery defects. P2 items are either fixed or explicitly accepted with a written reason.
+3. `not_fixed.md` is reconciled. Every remaining item is identified as a known limitation, an outstanding verification task or an intentionally deferred feature—not a stale checkbox.
+4. `assembleDebug`, unit tests, connected instrumentation tests and required migration tests pass on the final beta candidate. Test populated upgrade paths through Room schema 8 and any later schema, not only a fresh install.
+5. Critical real-device journeys are verified: create/edit route, attach buses, start at origin and mid-route, pause/resume, stop dwell, skipped stops, GPS loss/rejoin, normal arrival, partial alighting, process death/recovery, route-history protection, permissions and notification actions.
+6. Test on the intended minimum supported API level through an emulator/device, a current Android version, a standard Android device and Xiaomi/MIUI 14 (given the OEM-specific requirements). Verify the exact APK artifact that will be distributed.
+7. Verify real Overpass/OSRM success and failure handling, manual stop lookup, SAF export files opening outside the app, and no false claims of live timetable/traffic/vehicle identity.
+8. Run a real-world soak with repeated commutes and more than one tester where practical. A reasonable minimum is 2–4 weeks or two consecutive beta candidates with no P1 regression; the gate is stability evidence, not a calendar deadline.
+9. Produce a properly signed **release** APK using the production signing key. The current alpha artifacts are debug APKs; a debug-signed APK is not a stable distribution artifact.
+
+Suggested first beta naming: `0.9.0-beta.1`, then `0.9.0-beta.2` as needed. Keep Android `versionCode` strictly increasing; assign the next unused code at the time of release, never reuse a code already distributed. Do not pre-assign a final beta/stable code until the actual release history is checked.
+
+### Stable 1.0.0 gate
+
+Promote to `1.0.0` only when:
+
+1. Beta feedback is triaged and all release-blocking issues are fixed. No known P0/P1 defects remain, and there are no unresolved recurring P2 defects in primary journeys.
+2. At least one full beta cycle has completed with real users/commutes, and the final release candidate passes the entire regression, instrumentation, migration and device checklist again.
+3. Existing user data upgrades non-destructively from supported released schemas. Route, bus, trip, stop-log, telemetry and suggestion references remain coherent after upgrades and backup/export operations.
+4. Permission, location, background/foreground and OEM handoff behaviour is honest and verified. Battery restrictions or missing permissions never create fake tracking success.
+5. Exported user data opens correctly and all delete/edit operations preserve unrelated data. Privacy/local-only claims match actual network and storage behaviour.
+6. The production signing key and release artifact process are stable. Release APK is not debug-signed; version name, version code, package ID, signing certificate, checksum and release notes are verified before publication.
+7. Release notes list known limitations (no verified live timetable, no confirmed live traffic feed, no guaranteed bus-identity detection unless these were separately implemented and verified).
+
+Stable release naming: `1.0.0` (no `-alpha` or `-beta` suffix), with the GitHub release marked as a normal release, not a prerelease.
 
 ## Rules to follow
 
 1. **Do not bump the version for every commit or prompt.** Keep the current version while implementing a milestone. Move to the next version only after all fixes assigned to that milestone are implemented and tests pass. Each version on this roadmap is published on GitHub after all fixes assigned to it are complete, built, and tested.
-2. Set Gradle `versionName` to the exact version in the roadmap. Keep the `-alpha` suffix until a later release decision changes it.
+2. Set Gradle `versionName` to the exact version in the roadmap. Keep the `-alpha` suffix until the Beta/Stable release gates above are explicitly met and the developer authorizes the change.
 3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build. The current verified baseline is `0.3.6-alpha` / code `14` / Room schema `8`. If an additional APK is distributed inside a milestone, allocate the next unused integer and shift every later code upward.
 4. Before marking a milestone complete, run the relevant unit tests and build checks. Do not bump the version or claim completion when required checks fail; report blockers instead.
 5. **Actor rule:** The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag. After the green flag, the agent runs Gradle builds/tests/installs, bumps versions at milestone completion, commits, pushes, creates tags, builds release APKs and publishes GitHub Releases per this file. A developer message of "commit" means the complete delivery step: commit, push, and release the applicable version/APK (bump, tag, GitHub Release with APK attached). The agent must never claim device results the developer did not report, commit/push/release before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix), or overwrite/move an existing release tag, rewrite Git history, or force-push.
 6. For each completed milestone, update the changelog/version references, run tests, bump the version, commit and push after the green flag; keep each milestone traceable to its commit.
 7. Whenever all fixes assigned to a new version/milestone are implemented and tests pass, publish that version after the green flag: set Gradle `versionName`/`versionCode` per this roadmap and the last distributed APK, build the release APK for that version, create the matching Git tag (for example `v0.3.1-alpha`), publish a GitHub Release, and attach the APK. Do not publish from a failing or unverified build. The agent performs these steps after the developer's manual app testing and green flag.
 8. Never overwrite or move an existing release tag, rewrite Git history, force-push, or reuse/decrease a `versionCode`. Preserve the `v0.1.0-alpha` baseline permanently.
-9. Keep the `0.2.x` / `0.3.x` phase focused on functionality. Do not start the UI/UX redesign until the pre-UI fixes `0.3.1-alpha`–`0.3.6-alpha` are completed and verified. The planned UI phase starts at `0.4.0-alpha`.
+9. Keep the `0.2.x` / `0.3.x` phase focused on functionality. Do not start the UI/UX redesign until the pre-UI fixes `0.3.1-alpha`–`0.3.9-alpha` are completed and verified. The planned UI phase starts at `0.4.0-alpha`; all later alpha releases remain `-alpha` until the Beta entry gate is met and the developer authorizes a beta milestone.
 10. Follow the repository's `AGENTS.md` and existing architecture constraints. Do not introduce unrelated refactors or dependencies as part of versioning.
 
 ## Milestone completion checklist (agent-executed with developer manual testing)

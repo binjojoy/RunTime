@@ -2,9 +2,9 @@
 
 > **Local-First, Offline-Friendly Transit & Bus Tracking for Android**
 
-[![Status](https://img.shields.io/badge/status-under%20development-orange.svg)]() [![Version](https://img.shields.io/badge/version-0.2.x--alpha-blue.svg)]() [![License](https://img.shields.io/badge/license-MIT-green.svg)]() [![Java 17](https://img.shields.io/badge/Java-17-orange.svg)]() [![Android SDK 36/37](https://img.shields.io/badge/Android-SDK%2036%2F37-brightgreen.svg)]()
+[![Status](https://img.shields.io/badge/status-under%20development-orange.svg)]() [![Version](https://img.shields.io/badge/version-0.3.6--alpha-blue.svg)]() [![License](https://img.shields.io/badge/license-MIT-green.svg)]() [![Java 17](https://img.shields.io/badge/Java-17-orange.svg)]() [![Android SDK 36/37](https://img.shields.io/badge/Android-SDK%2036%2F37-brightgreen.svg)]()
 
-RunTime is a native, privacy-first Android application built for commuters who value reliability, speed, and offline capability. Designed from the ground up for regional and urban transit networks, RunTime provides precise ETAs, offline routing, and real-time trip logging without requiring cloud accounts, external tracking SDKs, or constant internet connectivity.
+RunTime is a native, privacy-first Android application built for commuters who value local data ownership and offline access to saved routes. It estimates ETAs from service-class speed/dwell models, live route progress and validated local history, and logs journeys locally — without cloud accounts, external tracking SDKs, or guaranteed network connectivity. OpenStreetMap place search, stop discovery and route geometry retrieval use external OSM services and require network access; RunTime does not provide a verified live timetable, confirmed live traffic feed or definitive bus-identity detection.
 
 ---
 
@@ -19,10 +19,10 @@ RunTime is a native, privacy-first Android application built for commuters who v
   * **FP** (Fast Passenger)
   * **TT** (Town to Town hub services)
   * **SF** (Super Fast express services)
-* **Smart ETA & Dwell Prediction:** Dynamic estimation factoring in historical stop dwell times, route traffic conditions, and cruise speed coefficients.
-* **Intelligent Boarding & Progress Tracking:** Automatic detection of trip boarding, mid-route passing stops, and final stand arrivals with background-friendly telemetry.
-* **Material You 3 Expressive Theme:** Implements the custom **RunTime Sage** design system featuring pitch-black dark mode (`#1D1A05`), expressive typography (DM Sans + IBM Plex Sans with tabular numbers), and edge-to-edge support for modern Android devices.
-* **Complete Data Portability:** Easily export and import transit databases and logs via local JSON, CSV, or ZIP backups.
+* **Smart ETA & Dwell Estimation (heuristic):** Estimates remaining journey time from service-class speed/dwell models, live route progress and validated historical patterns. It is not a verified timetable, live traffic feed or guaranteed arrival time.
+* **GPS-Evidence Boarding & Progress Tracking:** Uses heuristics and accepted GPS fixes to suggest trip boarding, intermediate stops and stand arrivals; it cannot prove which vehicle the phone is in. Live tracking needs precise foreground location.
+* **Material You 3 Expressive Theme:** Implements the custom **RunTime Sage** design system featuring pitch-black dark mode (`#1D1A05`), expressive typography (DM Sans + IBM Plex Sans with tabular numbers), and edge-to-edge support for modern Android devices. The full UI/UX redesign is scheduled for the `0.4.0-alpha` phase.
+* **Local Data Export:** User-triggered local exports of trip summaries, stop timings and telemetry as JSON, CSV, TXT or ZIP through Android's Storage Access Framework. Exports stay on-device unless the user shares them; there is no cloud sync or database-import workflow.
 
 ---
 
@@ -46,9 +46,11 @@ The user interface follows strict Material You 3 Expressive guidelines, supporti
 
 ## Development Status
 
-> **RunTime is currently under active development (`0.2.x-alpha` phase).** 
-> 
-> Core domain logic, Room persistence, OSM client integrations, and algorithmic ETA predictors are actively being expanded and hardened. While the codebase is fully functional for local testing and debugging, a stable production release (`v1.0.0`) will be published upon completion of the integration (`0.3.0-alpha`) and UI redesign (`0.4.0-alpha`) phases.
+> **RunTime is currently under active alpha development (`0.3.6-alpha` baseline, versionCode 14, Room schema 8).**
+>
+> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation and process-death recovery are implemented and under verification. Remaining pre-UI correctness fixes (#18–#20: route-deletion history protection, pending-alighting recovery and partial-journey expected duration) are scheduled next, followed by the `0.4.0-alpha` UI redesign (`versioning_instructions.md`). Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer completes manual on-device verification. A stable `1.0.0` release is not promised until its separate release gate is met.
+>
+> Known limitations: no verified live bus timetable or schedule feed, no confirmed live traffic feed, no definitive bus-identity detection, unmapped stops cannot be geo-matched, and live OSM features depend on network availability. See `not_fixed.md` for the authoritative status register.
 
 ---
 

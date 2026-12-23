@@ -7,7 +7,7 @@ description: "Implements RunTime local-only persistence with Room 2.8.5 (annotat
 
 ## Local-Only Room 2.8.5 Persistence
 - Pin **Room 2.8.5** with `annotationProcessor` in pure Java 17. Never use Room 3.x or Kotlin/KSP codegen.
-- Keep `v0.1.0-alpha` 100% local-only: zero cloud backend, zero login, zero Firebase/Supabase, zero telemetry SDKs.
+- Keep RunTime 100% local-only throughout development: zero cloud backend, zero login, zero Firebase/Supabase, zero telemetry SDKs.
 - **Empty first launch**: Never pre-populate routes, buses, stops, or journeys in the database or `RoomDatabase.Callback`. The app starts with 0 routes, 0 buses, and 0 journeys.
 
 ## Domain Model Rules

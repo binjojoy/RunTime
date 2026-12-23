@@ -12,11 +12,12 @@ Repository: https://github.com/binjojoy/RunTime
 - `not_fixed.md` — root checkpoint register of non-UI gaps and missing functions; reference/tracking only.
 - `runtime_final_1.zip` — UI designs, screen specifications, design system and interaction states.
 - `AGENTS.md` and `.agents/rules/java-xml-guard.md` — existing project implementation constraints.
-- `audit/23_12/audit_report.md` and `audit/23_12/pre_fixing.md` — post-Fix #11 audit context for the pre-UI follow-up Fix #12–#17; background/reference only.
+- `audit/23_12/audit_report.md` and `audit/23_12/pre_fixing.md` — historical post-Fix #11 audit snapshot for Fix #12–#17 (background/reference only).
+- `audit/23_12_2/audit_report.md` and `audit/23_12_2/fixes.md` — historical post-Fix #17 audit snapshot for Fix #18–#20 and beta/stable release gates (background/reference only; `not_fixed.md` is the live status register).
 - Treat `not_fixed.md`, `runtime_version_0.2.pdf` and the audit reports as information-gathering and checkpoint files only; never implement items from them unless the user explicitly assigns them in a fix instruction.
 
 ## Implementation workflow rules
-- The current priority is core functionality and data integrity (including the pre-UI follow-ups Fix #12–#17). Keep the current Java/XML architecture and UI styling; the UI redesign remains deferred to `0.4.0-alpha`.
+- The current priority is core functionality and data integrity (including the pre-UI follow-ups Fix #12–#20; Fix #18–#20 are the remaining correctness fixes from the historical `audit/23_12_2/` snapshot). Keep the current Java/XML architecture and UI styling; the UI redesign remains deferred to `0.4.0-alpha`. All releases remain `-alpha` until the Beta/Stable gates in `versioning_instructions.md` are met and the developer authorizes a beta milestone.
 - No broad performance optimisation, speculative caching, large refactors or telemetry retention policies as part of these follow-ups.
 - The agent runs Gradle builds/tests/installs. After finishing a fix, the agent tells the developer all work is finished and waits for the developer to run `.\gradlew.bat` once and give the green flag; only after the green flag does the agent commit, push, bump versions at completed milestones, build release APKs, create tags and publish GitHub Releases. A developer message of "commit" means the full commit → push → release sequence, never a local-only commit. The developer performs manual on-device app testing only and reports results. The agent must never claim a phone/device result the developer did not report, and must check `git status` and commit/push any uncommitted previous work before starting a new fix.
 - After each prompt, the agent reports the files changed, migrations added, tests authored and executed, actual build/test results, manual verification still required, and any remaining limitations; fix any failures it finds or that the developer reports.

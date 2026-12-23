@@ -8,7 +8,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix.
 2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`.
 3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`). Do **not** switch branches, merge, rebase, force-push or rewrite history.
-   - `main` is the default post-Fix #14 baseline (`v0.3.3-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
+   - `main` is the current default branch and post-Fix #17 baseline (`v0.3.6-alpha`, commit `fc9cc80`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
 4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
 5. Implement **only** the scope of the current numbered fix. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or the UI backlog unless explicitly assigned.
 6. Do not bump `versionName`/`versionCode` per prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`).
@@ -16,7 +16,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 
 ## 2. Definition of done for a fix (agent side)
 
-- Code changes complete, minimal functional wiring only, no visual redesign during Fixes #3–#17 (pre-UI functionality follow-ups are Fix #12–#17; UI redesign stays deferred to `0.4.0-alpha`). No broad performance optimisation, speculative caching, large refactors or telemetry retention work.
+- Code changes complete, minimal functional wiring only, no visual redesign during Fixes #3–#20 (pre-UI functionality follow-ups are Fix #12–#20; UI redesign stays deferred to `0.4.0-alpha`). No broad performance optimisation, speculative caching, large refactors or telemetry retention work.
 - Room changes (if any) use a new non-destructive migration from the current schema version, with exported schemas updated; existing user data, trip history, stop logs and telemetry preserved.
 - `not_fixed.md` updated (move verified-fixed items to `## Fixed`, add newly discovered gaps to `## Not fixed`).
 - **Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` (plus `connectedDebugAndroidTest`/install when appropriate), fixing any failures.**
@@ -64,14 +64,14 @@ This section of `genral_fix_instructions.md` is background knowledge. It does no
 - **Fix #9** — trip lifecycle/arrival fields, stop logs, synthetic-trip exclusion, telemetry table, sampler and DAOs already exist: extend them and the existing history/detail UI; do not recreate telemetry storage.
 - **Fix #10** — splash routing, one-time onboarding dialog, foreground tracking notification with pause/resume/stop, battery guidance and basic settings already exist. Remaining: make the permission flow feature-specific (background location currently requested during user-started tracking). Process-death resume was not implemented in Fix #10 (later added by Fix #15).
 
-### Pre-UI functionality follow-up (Fix #12–#17)
+### Pre-UI functionality follow-up (Fix #12–#20)
 
-The completed baseline is `v0.3.6-alpha` / version code 14 / Room schema 8 (Fix #17 released). The pre-UI functionality follow-ups Fix #12–#17 are complete; the next milestone is the UI phase `0.4.0-alpha` per `versioning_instructions.md`. Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for background audit context; implement only the scope assigned by each numbered fix prompt.
+The current verified baseline is `v0.3.6-alpha` / version code 14 / Room schema 8 (Fix #17 released; commit `fc9cc80`). Fix #12–#17 are complete. The remaining pre-UI correctness fixes are Fix #18–#20 from the post-Fix #17 audit (`audit/23_12_2/fixes.md` and `audit/23_12_2/audit_report.md` — historical snapshots, not live status): Fix #18 `0.3.7-alpha` (15) route-deletion history protection, Fix #19 `0.3.8-alpha` (16) pending alighting confirmation recovery, Fix #20 `0.3.9-alpha` (17) partial-journey expected-duration correctness. After those are implemented and verified, the next milestone is the UI phase `0.4.0-alpha` (18) per `versioning_instructions.md`. Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for earlier historical audit context; implement only the scope assigned by each numbered fix prompt. All milestones remain `-alpha` until the Beta entry gate / Stable gate in `versioning_instructions.md` is met and the developer authorizes a beta milestone.
 
 ### Live checkpoints worth re-verifying, not trusting blindly
 
 - Post-Fix #2 route data is coordinate-aware: `StopEntity`/`CorridorStop` carry `hasCoordinates` and `coordinateStatus`; `false` means lat/lon are unusable (`0.0` placeholders) and such stops must never reach geo matching, projection, distance math or GPS stop detection. `MIGRATION_2_3` marks pre-v3 mapped stops as mapped.
 - Seed catalogue checkpoint: 11 directional route options, 430 route-stop entries, 420 coordinates, 10 unmapped (five stop names on both Aluva–Kothamangalam directions); some points are approximate or flagged for geometry conflict. Re-read `app/src/main/assets/saved_routes.json`, `tools/route_seed_review.md`, `tools/route_coordinate_review.md`.
 - `saved_routes.json` is an opt-in catalogue used by Add Route, never a first-launch seed. The database must start empty.
-- Room is currently schema version 6 with `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`, `MIGRATION_4_5` and `MIGRATION_5_6` in place, and exported schemas `1.json`–`6.json`. Add the next migration from the current schema; never restart at version 1 and never use destructive migration.
+- Room is currently schema version 8 with `MIGRATION_1_2`, `MIGRATION_2_3`, `MIGRATION_3_4`, `MIGRATION_4_5`, `MIGRATION_5_6`, `MIGRATION_6_7` and `MIGRATION_7_8` in place, and exported schemas `1.json`–`8.json`. Add the next migration from the current schema; never restart at version 1 and never use destructive migration.
 - Fix #2 split primary tagged-stop discovery from best-effort stop-area relation enrichment: enrichment failure = warning with usable primary stops; primary query failure = real failure. Live Overpass relation enrichment is not proven by local mock tests.

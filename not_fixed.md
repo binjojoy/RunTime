@@ -1,154 +1,105 @@
 # RunTime — Not Fixed / Checkpoint Register
 
 Purpose: track known non-UI gaps and the original `runtime_version_0.2.pdf` missing-functions checklist.
+Current verified baseline: `0.3.6-alpha` / versionCode `14` / Room schema `8` (Fix #17 released; commit `fc9cc80`).
+`not_fixed.md` is the live status register. Audit files (`audit/23_12/`, `audit/23_12_2/`) are dated historical snapshots, not current status.
 This file is for reference and checkpoint marking only. Do not implement items from this file unless the user explicitly assigns a fix.
 After every completed fix, review this file against the current build, add any issues the build still does not fix under `Not fixed`, and move resolved items under `Fixed`.
 
 ## Not fixed
 
-### FIX 1 follow-up checks (non-UI)
+### Confirmed correctness defects awaiting Fix #18–#20
 
-#### 2. Live ETA is still a simple delay-adjusted estimate
-- [ ] Current live prediction is essentially original expected arrival + accumulated delay.
-- [ ] It does not recalculate a fresh ETA from remaining distance, current segment, current speed, remaining stops, or updated road data.
-- [ ] Prediction confidence is hard-coded to `0.75` for live GPS adjustment; there is no calibrated confidence model.
-- [ ] This is partly deferred to Fix 4 / `0.2.2-alpha`, not a FIX 1 completion item.
-- [ ] Future check: keep baseline untouched, but verify realistic remaining-time updates under real movement and delays.
+- [ ] **Route deletion can cascade-delete journey history (Fix #18):** `TripEntity` declares a `CASCADE` foreign key to `RouteEntity`; `CorridorSaveRepository.deleteRoute()` blocks only active/recoverable sessions via `RouteUsageGuard`, so a route with completed historical trips can be deleted together with its trips and their stop logs/telemetry. The path is a repository guard issue, not an exposed route-delete screen. Fix must refuse deletion whenever any trip references the route (e.g. `ROUTE_HAS_HISTORY`), preserve existing active/recovery guard, and keep all history/logs/telemetry untouched.
+- [ ] **Pending Stop Trip / alighting confirmation is lost after process death (Fix #19):** `LiveTrackingService` keeps pending confirmation fields in `TrackingSessionStore.LiveSnapshot`, but `TrackingRecoveryStore.RecoveryState` does not persist them. Fix must persist the pending request/candidate across process death; on explicit user resume, re-verify with fresh-fix/resume checks, proximity, accepted GPS quality, stop/dwell state and `StopAlightDecision`, re-show confirmation only if still valid, otherwise clear it and continue safe active/waiting with an honest notice. Never auto-confirm alighting, infer it from stationary GPS, or set destination-arrival fields for a partial journey.
+- [ ] **Partial journey expected duration uses the full-destination baseline (Fix #20):** `TripAnalytics.from(...)` computes `expectedDurationSec` from `trip.initialExpectedArrivalMillis - startMillis` even for `ALIGHTED_EARLY` trips whose actual completion is at an intermediate alighting stop; the value is used by history detail and JSON/CSV/TXT/ZIP exports. Fix must return expected duration as unavailable for `ALIGHTED_EARLY` unless the app has a trustworthy per-stop expected-arrival baseline; normal destination-reached trips stay unchanged.
 
-#### 6. Telemetry lifecycle is incomplete
-- [ ] Sampled telemetry is stored, but there is no retention policy, size cap, pruning job, or automatic cleanup.
-- [ ] `deleteSamplesForTrip` exists but is not wired into normal cancellation/discard cleanup; cancelled/mock trips can leave telemetry samples behind. Fix #15 deliberately retains the selected trip's stop logs and telemetry on Keep Interrupted / Discard; broader cleanup policy remains open.
-- [ ] Telemetry samples are not yet used by ETA learning or history calculations; they are storage-only.
-- [ ] Future check: define retention/cleanup, ensure discard/cancel cleanup if desired, and confirm how telemetry will be consumed.
+### Verification pending (implemented in code, device/network/instrumentation checks outstanding)
 
-#### 7. Synthetic/mock data tagging is not end-to-end
-- [x] `isSyntheticDebugData` exists; history, schedules and ETA learning exclude flagged trips; the explicit Developer diagnostics GPS simulation (Fix 10) creates synthetic trips with this flag and exposes a delete-synthetic action that cascades stop logs and telemetry.
-- [ ] Mock routes, stops, buses, and trips created through normal mock-server flows are still not automatically marked synthetic; cleanup still depends on manual DB backup/restore or the Developer diagnostics delete-synthetic action for flagged simulation trips only.
-- [ ] Future check: add a reliable debug/test tagging or isolated-profile workflow before relying on automated mock-data cleanup.
+- [ ] **Fix #15 process-death recovery:** manual on-device/mock-location verification pending for resume across active/paused/waiting states, multiple unfinished-trip selection, corrupt/stale recovery data, missing trip/route/stop rows, revoked/approximate location permission, second-active-session refusal, and Keep Interrupted / Discard scope. No connected instrumentation tests exist for the recovery UI/service flow; pure-Java tests cover codec, policy, resume verifier and analyzer restore.
+- [ ] **Fix #16 route edit guard and log-scoped corrections:** manual on-device/mock-location verification pending for route-edit rejection while a trip is active/paused/waiting/recovering, editing after finalization/safe interruption, log-scoped historical location correction display/export, and populated schema-7→8 upgrade. Instrumentation tests were compiled but not run on a device in the Fix #16 release pass.
+- [ ] **Fix #17 permission/OEM handoff:** manual on-device verification pending on Xiaomi/MIUI 14 (exact location and autostart paths, best-effort MIUI shortcut and its App Details fallback) and standard Android (generic App Details fallback, returning from Settings without granting permission must not start tracking). Host `assembleDebug`, `testDebugUnitTest` (326 tests) and `assembleDebugAndroidTest` passed; connected instrumentation and device checks were not run.
+- [ ] **Fix #14 partial journeys:** host `assembleDebug`/`testDebugUnitTest` passed (269 tests); chained v1/v2→v7 migration instrumentation was compiled but not run on a device; manual device verification of the intermediate alighting flow remains pending.
+- [ ] **Fix #12 GPS simulator:** host build/unit tests passed (236 tests); manual on-device verification pending for simulated speed/stop dwell/terminal completion, active simulated-feed state, and Developer diagnostics delete-synthetic action.
+- [ ] **Fix #11 core integration:** host build/unit tests passed (218 tests), `connectedDebugAndroidTest` passed 21 tests on POCO M2 Pro (Android 12); manual on-device full UI journey, real SAF export files opening externally, live Overpass/OSRM flows and latest seed behaviour beyond asset tests remain pending.
+- [ ] **Fix #10 onboarding/permissions/notifications/offline/diagnostics:** developer reported the installed `0.2.5-alpha` build's Fix 10 features working on POCO M2 Pro; local mock-server verification was not separately recorded. Still pending: permission revocation during notification action/pause/resume, approximate-only/notification-denial/location-services-off dialogs, ongoing notification content and Pause/Resume/Stop sync, battery-guidance/App-info shortcut, diagnostics GPS simulation and delete-synthetic actions on device, offline connectivity-return auto-retry in airplane mode, and backup/data-extraction exclusion plus removal of phone-state/cell-ID collection proof.
+- [ ] **Fix #9 history/analytics/manual edits/export/delete:** manual phone verification pending for shared 60-second arrival tolerance and unavailable state, local-timezone date labels, history rows and `All`/`On time`/`Delayed` filters, detail actual/expected durations, confirmed vs estimated traffic, per-stop reach/leave logs, speed-profile availability, manual stop edit validation/styling/recalculation and exclusion from ETA learning, safe deletion preserving routes/stops/buses/`bus_routes`/suggestions, and SAF CSV/JSON/TXT/ZIP export opening externally with cancelled export writing nothing. Speed profile is limited to trips with enough stored accepted non-synthetic telemetry samples.
+- [ ] **Fix #8 opt-in automatic journey suggestions:** host build/unit, instrumentation migration 5→6 and device/mock-location verification pending for permission flow (activity recognition, foreground/background location), default-off preference, transition/location/timeout registration, stop-on-exit/disable cleanup, suggestion actions (Confirm, Not a bus, Dismiss, Disable), Delete detection data, and non-destructive upgrade with existing data preserved. Detection is heuristic (cannot prove vehicle identity), is not integrated into `LiveTrackingService`, depends on Play Services activity recognition and background location/OEM battery allowances, matches only saved routes with usable polyline and ≥2 mapped stops, and keeps only one pending suggestion (older pending suggestions dismissed).
+- [ ] **Fix #7 saved routes, buses and schedule evidence:** host build/unit, instrumentation `BusRouteRepositoryTest` and phone verification pending for the Routes destination, discovery filters, existing-bus multi-route attach/detach/edit, and schedule evidence. Schedule evidence learns only one typical departure per route/service class or bus from ≥3 valid completed trips with observed logs; it does not segment by weekday/weekend or departure window, never provides a verified timetable or live feed, and completed trips without a valid observed log are excluded. Saved-bus management has no delete action.
+- [ ] **Fix #6 tracking engine:** host build/unit, instrumentation and device/mock-location verification pending for progressive route matching, GPS filtering, off-route excursions/route rejoin, time-aware dwell/halt classification, destination arrival confirmation, stop-log timing fields, timeline stopwatch/final trip-summary presentation. Confirmed traffic still requires external evidence; dwell uses service-class defaults plus 15-second grace with no learned stop-specific dwell; ActivityRecognition/vehicle-exit is not integrated into live tracking (manual confirm fallback); slow-movement congestion remains a GPS-only estimate.
+- [ ] **Fix #5 boarding/route verification:** host build/unit and device/mock-location verification pending for the four boarding scenarios (at origin, recognised intermediate stop, away from route, walking near stand). ActivityRecognition transitions/true vehicle boarding/exits remain unimplemented for live tracking; sustained forward movement cannot prove the vehicle is the selected bus; automatic departure needs fresh accurate GPS fixes; unmapped stops can never be automatic geo-matched boarding points.
+- [ ] **Fix #4 ETA presentation/history validation:** host build/unit and device verification pending for saved-route service-class estimate states and real-device historical learning with ≥3 completed same-route/same-service-class trips in a departure window. Live prediction is no longer delay-only (Fix #13 implemented remaining-route projection and per-stop propagation).
+- [ ] **Fix #3 manual stops and route editing:** host build/unit tests pass, but the full manual phone checklist and connected instrumentation tests were not recorded before release; live OSM place-search results for manual stop placement and the saved-route edit flow need mock-server/device verification. Route editing supports ordered stops only (no route-name rename); stop codes enforce trim/uppercase and PASSING_STOP = null but not code uniqueness or a fixed code catalogue.
+- [ ] **Fix #2 Overpass retrieval, stop ordering and seed data:** live Overpass relation enrichment/end-to-end live query remains unverified (see historical verification limitations below); mock tests are not proof of live Overpass/OSRM availability. Five unique Aluva–Kothamangalam stop names (10 directional entries) remain unmapped; some pins are approximate or flagged for geometry conflict (details below).
+- [ ] **Fix #1 follow-ups:** telemetry retention/pruning policy is open; `deleteSamplesForTrip` is not wired into normal cancellation/discard cleanup (Fix #15 deliberately retains logs/telemetry on Keep Interrupted/Discard); synthetic/mock tagging is not end-to-end for mock-server flows (only flagged GPS-simulation trips are excluded from history/schedules/ETA learning and removable via Developer diagnostics); v1→v2 migration replay from a fresh legacy fixture remains pending (existing non-destructive migration code and schema validation exist). Stale pre-Fix #13 live-ETA claims and superseded arrival/dwell follow-ups are removed; Fix #6 and Fix #13 implemented those behaviours.
 
-#### 8. v1 → v2 migration has not been replayed from a fresh legacy fixture
-- [ ] Non-destructive migration code exists and the upgraded device DB showed schema version 2 with valid Room schema identity.
-- [ ] It was not re-run from a fresh real v1 dataset in the latest verification pass.
-- [ ] Future check: test upgrading from an actual `0.1.0-alpha` database containing:
-  - completed and incomplete legacy trips
-  - legacy bus-route relationships
-  - stop logs
-  - existing routes/stops
-- [ ] Verify all rows survive and only incomplete legacy trips become `INTERRUPTED`.
+### Accepted limitations / deferred (not current correctness fixes)
 
-#### 10. FIX 3 follow-up checks (non-UI)
-- [ ] Manual-stop search/projection, full stop controls and saved-route editing pass the host build and unit tests, but the full manual phone checklist and connected instrumentation tests were not recorded before release.
-- [ ] Editing a saved route does not offer route-name renaming; it preserves the existing route name and edits ordered stops only.
-- [ ] Stop-code rules enforce trim/uppercase and PASSING_STOP = null (including SQLite triggers), but do not enforce code uniqueness across stops or a fixed list of valid codes.
-- [ ] Live OSM place-search results for manual stop placement and the saved-route edit flow need mock-server/device verification (no live network claim is made).
+- No verified live bus timetable or schedule feed exists. `ScheduleEvidence` distinguishes user-entered usual departure, learned patterns (≥3 valid completed trips) and unavailable verified schedules.
+- No confirmed live traffic feed exists. Heuristic slow-movement congestion is a GPS-based estimate, not confirmed external traffic data.
+- GPS movement along a route cannot prove the device is on the selected bus or distinguish every other vehicle; no definitive bus-identity sensor exists.
+- Activity Recognition journey suggestions are a separate opt-in flow; they are not integrated as vehicle-boarding/exiting evidence in `LiveTrackingService`.
+- Unmapped stops (`hasCoordinates=false`) remain in ordered routes and baseline output but can never be geo-matched for boarding, alighting or GPS stop detection; no coordinates are fabricated.
+- Expected stop dwell uses service-class defaults plus the 15-second grace buffer; learned stop-specific dwell is not implemented.
+- Telemetry samples are storage-only and have no retention/size cap/pruning job; telemetry is not consumed by ETA learning/history calculations.
+- Synthetic/mock data tagging is not end-to-end for manual mock-server flows; cleanup relies on manual DB backup/restore or Developer diagnostics delete-synthetic for flagged simulation trips only.
+- No route-name rename, no stop-code uniqueness/fixed-code catalogue, and no route-delete UI exist; guarded route deletion is a repository path (Fix #18 will strengthen it).
+- No local database import/restore workflow exists; only user-triggered trip-level local SAF exports (JSON/CSV/TXT/ZIP) are implemented. `README.md` corrected accordingly.
+- Offline access applies to saved route data and the opt-in saved-route catalogue; OSM place search, route geometry retrieval and stop discovery need network access and are not guaranteed offline.
+- UI/UX redesign and visual/interaction review are deferred to `0.4.0-alpha`; this register is non-UI only.
 
-#### 11. FIX 4 follow-up checks (non-UI)
-- [ ] Host `assembleDebug`/`testDebugUnitTest` and device verification for the new saved-route card states (`~min (Class)` only with one attached bus class; distance-only/no-class/multiple-class states) have not been run yet.
-- [ ] Real-device verification of historical learning with at least three completed same-route/same-service-class trips in the weekday/weekend and departure window is still pending; no machine-learning accuracy claim is made.
-- [ ] Live prediction remains the existing initial service-class baseline plus accumulated-delay estimate (tracked under item 2 above); Fix 4 did not change the protected ETA/baseline calculations.
+### runtime_version_0.2.pdf – Missing Functions & Features Checklist (status pass)
 
-#### 12. FIX 5 follow-up checks (non-UI)
-- [ ] Host `assembleDebug`/`testDebugUnitTest` and device/mock-location verification for the four boarding scenarios (at origin, at a recognised intermediate stop, away from route, walking near the stand) have not been run yet.
-- [ ] Activity Recognition transition flow and true in-vehicle/boarding/disembark confirmation are still not implemented for live tracking (Fix 8 added opt-in background activity-recognition journey suggestions only; it did not wire transitions into `LiveTrackingService`); the manual Confirm departure fallback is the only non-GPS departure confirmation.
-- [ ] Sustained forward movement can show that the device is moving along the route in the travel direction, but cannot prove the moving vehicle is the selected bus or distinguish a fast cyclist/other vehicle above the configurable speed threshold; there is no vehicle-identity sensor.
-- [ ] Automatic departure confirmation requires fresh, accurate GPS fixes with usable speed or derived displacement/bearing; persistent GPS loss keeps the trip waiting until fixes return or the user manually confirms.
-- [ ] Unmapped stops (`hasCoordinates = false`) remain in stop order and ETA output but can never be automatic geo-matched boarding points; only mapped origin/intermediate stops can be recognised.
-
-#### 13. FIX 6 follow-up checks (non-UI)
-
-- [ ] Host `assembleDebug`/`testDebugUnitTest` and instrumentation verification for the new route matcher, GPS fix filter, time-aware dwell/halt classifier, traffic evidence rules and rewritten `TrafficAndHaltAnalyzerTest` have not been run yet.
-- [ ] Progressive route matching, GPS noise filtering, off-route handling and recovery from long jumps/loops/rejoin are implemented in code but still need device/mock-location verification of noisy GPS, off-route excursions and route rejoin behavior.
-- [ ] Time-aware dwell/halt classification (brief pauses ignored, excess stop dwell without evidence, sustained slow movement as congestion estimate only) needs device verification.
-- [ ] Confirmed traffic still requires trustworthy external evidence; no live traffic feed integration exists (owned by later fixes).
-- [ ] Expected stop dwell still uses service-class defaults plus the `15` second grace buffer; stop-specific or learned dwell timing is not yet used, and slow-movement congestion remains a GPS-only estimate (no live traffic feed).
-- [ ] Destination arrival enters `ARRIVAL_PENDING` after sustained stationary evidence at the destination; real vehicle-exit evidence is not implemented (ActivityRecognition work is owned by Fix #8), so the manual Confirm arrival fallback is the only completion path.
-- [ ] Activity Recognition transition flow and true in-vehicle/boarding/disembark confirmation are still not implemented for live tracking (Fix 8 added opt-in background activity-recognition journey suggestions only; it did not wire transitions into `LiveTrackingService`).
-- [ ] Live timeline stopwatch removal and the final trip-summary breakdown (moving, dwell, confirmed traffic, unexpected halt and slow-congestion estimate) need visual/device verification.
-- [ ] Stop time logs gain segment delay estimate, segment unexpected halt, dwell, passage-inference flag and timing source, but end-to-end verification of these fields on device is pending.
-
-#### 14. FIX 7 follow-up checks (non-UI)
-
-- [ ] Host `assembleDebug`/`testDebugUnitTest`, instrumentation execution for `BusRouteRepositoryTest`, and phone verification of the Routes destination, discovery filters, existing-bus multi-route attach/detach/edit, and schedule evidence have not been run yet.
-- [ ] Schedule evidence only learns one typical departure per route/service class or per bus from at least three valid completed trips; it does not yet segment by weekday/weekend or departure time window, and it never provides a verified timetable or live schedule feed.
-- [ ] Completed trips with no valid observed (non-inferred, non-manual) stop log are excluded from schedule learning; older or partial history can therefore show the "not enough completed trips" state.
-- [ ] Saved-bus management supports add, edit, attach and detach from Routes; deleting a saved bus record is not offered from that sheet.
-
-#### 15. FIX 8 follow-up checks (non-UI)
-
-- [ ] Host `assembleDebug`/`testDebugUnitTest`, instrumentation migration 5->6 and device/mock-location verification for opt-in automatic journey suggestions have not been run yet.
-- [ ] Device verification is still needed for the permission flow (activity recognition, foreground location, background "Allow all the time" location), default-off preference, transition/location/timeout registration, stop-on-exit/disable cleanup, suggestion card actions (Confirm, Not a bus, Dismiss, Disable suggestions), Delete detection data, and non-destructive upgrade with existing routes/stops/trips preserved.
-- [ ] Detection is heuristic and cannot prove vehicle identity: a car or other vehicle following a saved route in the expected direction at bus-like speeds can still produce a pending suggestion; it is never added to history unless the user confirms it.
-- [ ] Automatic detection is not integrated into live trip tracking: `LiveTrackingService` still lacks real vehicle-exit/boarding/disembark confirmation from activity transitions (tracked under Fix 5/6 follow-up checks above).
-- [ ] Detection depends on Google Play Services activity recognition and background location permission (plus OEM battery allowances on some phones); without those permissions the feature stays off, and aggressive OEM battery management may delay or drop transitions/location checks.
-- [ ] Suggestions only match saved routes that have usable polyline geometry and at least two mapped stops; travel on unsaved routes or routes with unresolved geometry is ignored. Walking-near-stand is rejected only via the vehicle-window, walking-duration, progress, speed and endpoint heuristics, not a dedicated pedestrian classifier.
-- [ ] Only one pending suggestion is kept: when a newer accepted detection is stored, older pending suggestions are automatically marked dismissed. Detection sessions are bounded transient local JSON (max 180 samples, 45-minute cap) and are cleared after evaluation, disable or delete.
-
-#### 16. FIX 9 follow-up checks (non-UI)
-
-- [ ] Host `assembleDebug`, `testDebugUnitTest`, instrumentation `TripHistoryRepositoryTest` and `StopTimeEditRepositoryTest`, and all manual phone/mock-server verification for FIX 9 have not been run yet.
-- [ ] Phone verification is pending for the shared 60-second arrival tolerance and honest unavailable state, local-timezone date labels (`Today`, `Yesterday`, weekday, `MMM dd`), simplified history rows (corridor, date/start-end times, actual duration, status) and the `All` / `On time` / `Delayed` filters.
-- [ ] Detail-sheet verification on device is pending for actual/expected duration, confirmed versus estimated traffic delay, per-stop reach/leave logs, the speed profile (accepted stored telemetry only; unavailable when there are not enough valid samples) and the absence of summed overlapping counters.
-- [ ] Manual stop-time/location edit verification is pending for picker validation (invalid reach/leave, leave before reach, invalid location), visible manual-versus-observed/inferred styling, recalculated trip totals/arrival status, and continued exclusion of manually edited logs from ETA learning.
-- [ ] Safe-deletion and SAF export verification is pending for the confirmation dialog, transactional removal of the trip with its stop logs and telemetry, preservation of routes/stops/buses/`bus_routes`, cleanup of dangling suggestion `confirmedTripId` references, idempotent handling of missing trips, cancelled export writing nothing, and local CSV/JSON/TXT/ZIP files opening correctly without any upload.
-- [ ] Speed-profile availability is limited to trips that have enough stored, accepted, non-synthetic telemetry samples within the trip window; older or telemetry-free journeys honestly show unavailable and draw no fabricated chart.
-
-#### 17. FIX 10 follow-up checks (non-UI)
-
-- [x] Host `assembleDebug` and `testDebugUnitTest` passed for the `0.2.5-alpha` release build (212 tests, 0 failures); the developer reported the installed build's FIX 10 features working on the POCO M2 Pro. Local mock-server verification was not separately recorded.
-- [ ] Live tracking permission revocation handling is exercised in `LocationCallback` and start/action paths, but device verification is pending for revoking location while a notification action / pause / resume occurs and for approximate-only permission, notification denial, and location-services-off dialogs.
-- [ ] Ongoing notification content (route, state, current/next stop, distance to next stop, ETA/delay only when reliable, GPS-unavailable/paused/simulated status, no moving/dwell/traffic stopwatch timers) and Pause/Resume/Stop synchronization need device verification.
-- [ ] The one-time battery guidance dialog opens App info only; it does not and cannot disable Android battery optimisation or OEM autostart. Device verification of the dialog and App-info shortcut is pending.
-- [ ] Developer diagnostics shows real local state, but the last classifier evaluation is in-memory since app start (not persisted), and GPS simulation requires a saved route with valid geometry + >=2 mapped stops but no device location permission (Fix #12 removed the precise-location gate); simulation and delete-synthetic actions need device verification.
-- [ ] Connectivity-return auto-retry in `AddCorridorActivity` is implemented for an offline failed search/fetch using `OfflineRetryPolicy`, but manual airplane-mode/network-return verification is pending; it retries only once per offline failure and never loops.
-- [ ] Android backup/data-extraction exclusion and removal of phone-state permission/cell-ID collection need device/manifest verification; legacy `observedCellId` remains nullable and preserved only as historical data.
-
-#### 18. FIX 11 follow-up checks (non-UI)
-
-- [x] Host `assembleDebug` and `testDebugUnitTest` passed (218 tests, 0 failures, including the 6 new `CoreIntegrationRegressionTest` tests); `connectedDebugAndroidTest` passed 21 tests on the POCO M2 Pro (Android 12), including `CoreFlowIntegrationTest`, both populated chained migration tests, `SavedRouteSeedAssetTest` and all existing instrumentation suites. Temporary migration fixtures are deleted by the tests. The debug APK was reinstalled after instrumentation because AGP uninstalls the app and test APK when `connectedDebugAndroidTest` finishes.
-- [ ] The integration tests use synthetic data and in-memory/temporary databases only. Manual on-device verification of the full UI journey (live GPS or mock-location trip recording, real SAF export files opening correctly, live Overpass/OSRM flows, and latest-seed behaviour beyond the asset tests) remains pending under the earlier FIX 2/10 entries.
-
-### Post-Fix #11 audit follow-ups (pre-UI Fix #15–#17)
-
-- [ ] **Fix #14 follow-up:** the new instrumentation migration tests were compiled but not run on a device.
-- [ ] **Fix #14 follow-up:** a Stop confirmation that is still pending when the process dies is not persisted or resumed; recovery finalizes the unfinished trip as `INTERRUPTED` without recording a partial alighting stop.
-- [ ] **Fix #15 follow-up:** manual on-device/mock-location verification is pending for process-death resume across active/paused/waiting states, multiple unfinished-trip selection, corrupt/stale recovery data, missing trip/route/stop rows, revoked/approximate location permission, second-active-session refusal, and Keep Interrupted / Discard scope. No instrumentation tests were added for the recovery UI/service flow; pure-Java host tests cover codec, policy, resume verifier and analyzer restore.
-- [ ] **Fix #16 follow-up:** manual on-device verification is pending for route-edit rejection while a trip is active/paused/waiting/recovering, editing after finalization/safe interruption, and log-scoped historical location correction display/export; instrumentation tests were compiled but not run on a device.
-- [ ] **Fix #16 follow-up:** no route-delete UI exists yet; the guarded repository delete path is not wired into a screen, and existing `RouteEntity` foreign-key cascades would remove trips referencing a deleted route, so any future route-delete UI must preserve or explicitly confirm historical journeys.
-- [ ] **Fix #17 follow-up:** manual on-device verification is pending on Xiaomi/MIUI 14 for the exact location and autostart paths, the best-effort MIUI shortcut (when resolvable) and its App Details fallback, and on standard Android for the generic App Details fallback plus returning from Settings without granting permission (no false tracking start/success state). Host `assembleDebug`, `testDebugUnitTest` and `assembleDebugAndroidTest` passed; connected instrumentation and device checks were not run.
-
-### runtime_version_0.2.pdf – Missing Functions & Features Checklist
-
-Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline. No status audit has been performed against this checklist yet.
+Status assessed against current source, tests and release records. Categories: **Implemented**, **Implemented — device/network verification pending**, **Accepted limitation/deferred**, **Not fixed**. `[x]` marks confirmed implementation evidence; the inline category states verification/limitation status.
 
 #### Onboarding & Entry
-- [ ] Splash gate routing to first-run onboarding or main app
-- [ ] Welcome/setup screen explaining offline tracking, permissions, and first-use empty states
-- [ ] One-time battery/background guidance and app-info shortcut for aggressive OEMs
-- [ ] Permission flow handling foreground location, background location, and notifications cleanly
+- [x] Splash gate routing to first-run onboarding or main app — Implemented — device verification pending (Fix #10)
+- [x] Welcome/setup screen explaining offline tracking, permissions, and first-use empty states — Implemented — device verification pending (Fix #10)
+- [x] One-time battery/background guidance and app-info shortcut for aggressive OEMs — Implemented — device verification pending (Fix #10, Fix #17)
+- [x] Permission flow handling foreground location, background location, and notifications cleanly — Implemented — device/manual verification pending (Fix #10, Fix #17; background/activity recognition only for opt-in suggestions)
 
 #### Corridor Discovery, Search & Stops
-- [ ] Explicit origin/destination search and selectable results
-- [x] Available-bus discovery and filtering by operator and service class (Fix 7: Routes destination filters saved routes by from/to, bus name/fleet, operator, service class and user-entered usual departure window)
-- [x] Corridor builder with full ordered intermediate stops (not just origin and destination)
-- [ ] Manual stop addition, editing, reordering, and stand/hub code rules (codes only on stands/hubs, never on passing stops)
-- [x] Bus/transport metadata management decoupled from a single corridor (Fix 7: saved buses can be added, edited, attached to multiple routes and detached from one route via `bus_routes`)
-- [ ] Friendly offline, empty-result, and retry states (Routes and bus sheets have honest empty/no-match states; full device verification pending)
+- [x] Explicit origin/destination search and selectable results — Implemented — live OSM/device verification pending (Fix #2)
+- [x] Available-bus discovery and filtering by operator and service class — Implemented — device verification pending (Fix #7: Routes destination filters by from/to, bus name/fleet, operator, service class and user-entered usual departure window)
+- [x] Corridor builder with full ordered intermediate stops (not just origin and destination) — Implemented (Fix #3, Fix #11)
+- [x] Manual stop addition, editing, reordering, and stand/hub code rules (codes only on stands/hubs, never on passing stops) — Implemented — device verification pending (Fix #3)
+- [x] Bus/transport metadata management decoupled from a single corridor — Implemented — device verification pending (Fix #7: saved buses added/edited/attached to multiple routes/detached via `bus_routes`)
+- [x] Friendly offline, empty-result, and retry states — Implemented — device verification pending (Fix #10: honest states and one-shot connectivity retry exist)
 
 #### Live Trip Tracking & Timeline
-- [ ] Vertical stop-by-stop timeline showing passed, current, and upcoming stops with baseline vs. predicted times
-- [ ] Live telemetry bar with speed, state labels, moving/dwell/traffic timers, pause/resume, and start/stop
-- [ ] Persistent ongoing notification with pause/resume and stop actions synced to the app
-- [ ] Compass/bearing view relative to the next stop or travel direction
-- [ ] Arrival confirmation prompts and edge-case recovery for GPS loss or interruptions
+- [x] Vertical stop-by-stop timeline showing passed, current, and upcoming stops with baseline vs. predicted times — Implemented — device verification pending (Fix #6, Fix #13)
+- [x] Live telemetry bar with speed, state labels, moving/dwell/traffic timers, pause/resume, and start/stop — Implemented — device verification pending (Fix #6, Fix #10)
+- [x] Persistent ongoing notification with pause/resume and stop actions synced to the app — Implemented — device verification pending (Fix #10)
+- [ ] Compass/bearing view relative to the next stop or travel direction — Accepted limitation/deferred: visual/UI verification reserved for `0.4.0-alpha`; bearing/snapshot data exists but the view was not assessed in the functional audit.
+- [x] Arrival confirmation prompts and edge-case recovery for GPS loss or interruptions — Implemented — device verification pending (Fix #6, Fix #14, Fix #15; pending-alighting recovery across process death is the Fix #19 Not fixed item above)
 
 #### History, Analytics & Preferences
-- [ ] Commute history list with route/bus context and empty state
-- [ ] Trip summary/detail view with moving, dwell, and traffic breakdowns, speed stats, and per-stop logs
-- [ ] History-aware ETA adjustments alongside cold-start baseline estimates
-- [ ] Theme switching, stop/halt sensitivity settings, profile/local-only info, and developer diagnostics
+- [x] Commute history list with route/bus context and empty state — Implemented — device verification pending (Fix #9)
+- [x] Trip summary/detail view with moving, dwell, and traffic breakdowns, speed stats, and per-stop logs — Implemented — device verification pending (Fix #9, Fix #14; partial-journey expected-duration correction is the Fix #20 Not fixed item above)
+- [x] History-aware ETA adjustments alongside cold-start baseline estimates — Implemented — device verification pending (Fix #4, Fix #13)
+- [x] Theme switching, stop/halt sensitivity settings, profile/local-only info, and developer diagnostics — Implemented — device verification pending (Fix #10; theme visual redesign deferred to `0.4.0-alpha`)
 
 #### OpenStreetMap / Overpass Reference Note
-- [x] Mastering OpenStreetMap with Overpass turbo: diagnose why intermediate bus stops are missing from route fetches.
+- [x] Mastering OpenStreetMap with Overpass turbo: diagnose why intermediate bus stops are missing from route fetches — Implemented in code (route-geometry stop matching and separate primary stop discovery / relation enrichment) — live Overpass enrichment verification pending
+
+### Historical verification and seed-data limitations (preserved checkpoints)
+
+#### Current FIX 2 verification limitations (non-UI)
+
+- Live primary query using the supplied Aluva bbox returned HTTP 200 JSON from `overpass.private.coffee`: 572 raw elements, 175,903 response bytes, about 2.7 seconds. This request completed before the endpoint began returning unreadable/empty responses on a later repeat. Parsed candidate count was not captured from that live response.
+- The exact stage-B relation-enrichment query on `overpass.private.coffee` returned HTTP 200 `text/html`, with the sanitized server remark `runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7`. This is a server/database failure, not evidence that the QL is invalid. No relation count, expanded-member count, matched-stop count, or final ordered Aluva preview can be claimed from this failed stage.
+- Attempts to verify stage B elsewhere were inconclusive: `overpass-api.de` returned HTTP 502 because its query workers were at capacity; `overpass.kumi.systems` returned the same database/socket failure; `overpass.nchc.org.tw` could not resolve in this environment. Live syntax/semantics and Aluva relation enrichment remain unverified.
+- Local mock regression tests cover successful separate stages and HTTP 200 enrichment remarks. The `0.2.1-alpha` debug app was installed and launched on the connected POCO M2 Pro; `MainActivity` remained foregrounded and no RunTime process crash was logged.
+- The Room 2→3 instrumentation migration test passed on the POCO M2 Pro using a separate temporary SQLite fixture; the fixture is deleted after the test. The normal debug app was reinstalled and launched afterward.
+- The prior app package was absent after an earlier blocked instrumentation install attempt. Its previous local database/data could not be inspected, so preservation of that pre-existing device data remains unverified.
+- No live stop-code values were available to verify against; codes continue to be suggested from names via `GeoMath.suggestStopCode`.
+
+#### Offline saved-route data limitations
+
+- Five unique Aluva–Kothamangalam stop names remain unmapped (10 directional entries): Onnam Mile, Vaidyasala, Kuruppampady Hospital, Millupady, and Thangalam. User-supplied locality/POI hints for Onnam Mile, Vaidyasala, Thangalam, and Millupady were not selected because they are too approximate, conflict with stop order/route geometry, or refer to a different corridor.
+- Three selected pins remain more than 120 m from generated geometry on Cherai → High Court via Vypin: Panikkaru Padi (493 m), Government School Pady (767 m), and Vypin (973 m). The supplied Puthuvype locality estimate is not an exact curb and is farther from the path; Vypin's outbound route-order/geometry mismatch remains. The current pins are marked for confirmation.
+- Kuruppampady Junction and Kanalpalam now have provisional approximate anchors, but their exact bus-stop curbs still require confirmation. The new points are used in both directions; the hospital remains unmapped.
+- Additional approximate selections remain unverified, including the Kothamangalam Private Bus Stand entrance and Palakkattuthazham curb. See `tools/route_coordinate_review.md` and `tools/route_seed_review.md` for source alternatives, route counts, and per-stop evidence.
 
 ## Fixed
 
@@ -185,20 +136,3 @@ Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline
 - **Mapped route seed and partial stops**: Generated all 11 directional routes with complete route geometry. Of 430 route-stop entries, 420 have selected coordinates and 10 remain explicitly unmapped; missing intermediate coordinates no longer prevent saving when endpoints and geometry are available. Generated stops retain coordinate quality and route-geometry conflict status.
 - **Offline route asset loading regression**: Interpolated baseline offsets for unmapped stops are rounded to integer seconds, matching the runtime parser's `Long` field. The earlier regenerated asset passed the on-device parser/saveability test; the latest asset is now validated on-device by `SavedRouteSeedAssetTest` (packaged load, invariants and corridor conversion) on the POCO M2 Pro under FIX 11.
 - **User-supplied route-coordinate follow-up**: Updated the North Paravur Private Bus Stand to the confirmed Mini Civil Station location and replaced Chendamangalam Junction with the supplied OSM bus-stop node; both now align within 7 m of generated geometry. Added provisional, visibly approximate Kuruppampady Junction and Nellikuzhi Canal anchors. The prior North Paravur stand/Civil Station conflict is resolved.
-
-### Current FIX 2 verification limitations (non-UI)
-
-- Live primary query using the supplied Aluva bbox returned HTTP 200 JSON from `overpass.private.coffee`: 572 raw elements, 175,903 response bytes, about 2.7 seconds. This request completed before the endpoint began returning unreadable/empty responses on a later repeat. Parsed candidate count was not captured from that live response.
-- The exact stage-B relation-enrichment query on `overpass.private.coffee` returned HTTP 200 `text/html`, with the sanitized server remark `runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base Unix_Socket::7`. This is a server/database failure, not evidence that the QL is invalid. No relation count, expanded-member count, matched-stop count, or final ordered Aluva preview can be claimed from this failed stage.
-- Attempts to verify stage B elsewhere were inconclusive: `overpass-api.de` returned HTTP 502 because its query workers were at capacity; `overpass.kumi.systems` returned the same database/socket failure; `overpass.nchc.org.tw` could not resolve in this environment. Live syntax/semantics and Aluva relation enrichment remain unverified.
-- Local mock regression tests cover successful separate stages and HTTP 200 enrichment remarks. The `0.2.1-alpha` debug app was installed and launched on the connected POCO M2 Pro; `MainActivity` remained foregrounded and no RunTime process crash was logged.
-- The Room 2→3 instrumentation migration test passed on the POCO M2 Pro using a separate temporary SQLite fixture; the fixture is deleted after the test. The normal debug app was reinstalled and launched afterward.
-- The prior app package was absent after an earlier blocked instrumentation install attempt. Its previous local database/data could not be inspected, so preservation of that pre-existing device data remains unverified.
-- No live stop-code values were available to verify against; codes continue to be suggested from names via `GeoMath.suggestStopCode`.
-
-### Offline saved-route data limitations
-
-- Five unique Aluva–Kothamangalam stop names remain unmapped (10 directional entries): Onnam Mile, Vaidyasala, Kuruppampady Hospital, Millupady, and Thangalam. User-supplied locality/POI hints for Onnam Mile, Vaidyasala, Thangalam, and Millupady were not selected because they are too approximate, conflict with stop order/route geometry, or refer to a different corridor.
-- Three selected pins remain more than 120 m from generated geometry on Cherai → High Court via Vypin: Panikkaru Padi (493 m), Government School Pady (767 m), and Vypin (973 m). The supplied Puthuvype locality estimate is not an exact curb and is farther from the path; Vypin's outbound route-order/geometry mismatch remains. The current pins are marked for confirmation.
-- Kuruppampady Junction and Kanalpalam now have provisional approximate anchors, but their exact bus-stop curbs still require confirmation. The new points are used in both directions; the hospital remains unmapped.
-- Additional approximate selections remain unverified, including the Kothamangalam Private Bus Stand entrance and Palakkattuthazham curb. See `tools/route_coordinate_review.md` and `tools/route_seed_review.md` for source alternatives, route counts, and per-stop evidence.

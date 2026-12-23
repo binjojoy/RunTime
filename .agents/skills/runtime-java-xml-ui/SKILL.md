@@ -11,7 +11,7 @@ description: "Builds and reviews RunTime Android UI screens using pure Java 17, 
 - **Zero dummy data**: Never hardcode sample routes, stops, buses, timestamps, speeds, or version strings from `/design_ref/`. Read app version dynamically from `BuildConfig.VERSION_NAME`.
 
 ## Theme & Design Tokens (`RunTime Sage` Only)
-- Support Light, Dark (`#1D1A05` Pitch Black surface), and System follow. Do not add extra color palette overlays in `v0.1.0-alpha`.
+- Support Light, Dark (`#1D1A05` Pitch Black surface), and System follow. Do not add extra color palette overlays until the UI phase defined in `versioning_instructions.md`.
 - **Light tokens**: `surface` `#F7F6EE`, `surfaceContainerLow` `#F3F1E7`, `surfaceContainer` `#EFECE0`, `surfaceContainerHigh` `#E6E2D3`, `primary` `#386626` (`onPrimary` `#FFFFFF`), `primaryContainer` `#7FB069` (`onPrimaryContainer` `#1D1A05`), `secondaryContainer` `#FFFBBD`, `warning` `#E6AA68`, `error` `#CA3C25`, `alertSurface` `#FBE9E5`, `outlineVariant` `#E1DEC9`, `trackMuted` `#D9D4C3`, `onSurface` `#1D1A05`, `onSurfaceVariant` `#524E34`.
 - **Dark tokens**: `surface` `#1D1A05`, `surfaceContainerLow` `#24210B`, `surfaceContainer` `#2C2810`, `surfaceContainerHigh` `#363218`, `primary` `#7FB069` (`onPrimary` `#1D1A05`), `primaryContainer` `#386626` (`onPrimaryContainer` `#FFFFFF`), `secondaryContainer` `#3E3B16` (`onSecondaryContainer` `#FFFBBD`), `warning` `#E6AA68`, `error` `#CA3C25`, `alertSurface` `#3B1A12`, `onAlertSurface` `#F2F0E2`, `outlineVariant` `#363218`, `trackMuted` `#363218`, `onSurface` `#F2F0E2`, `onSurfaceVariant` `#B5B091`.
 
