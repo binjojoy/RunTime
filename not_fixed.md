@@ -120,6 +120,15 @@ After every completed fix, review this file against the current build, add any i
 - [x] Host `assembleDebug` and `testDebugUnitTest` passed (218 tests, 0 failures, including the 6 new `CoreIntegrationRegressionTest` tests); `connectedDebugAndroidTest` passed 21 tests on the POCO M2 Pro (Android 12), including `CoreFlowIntegrationTest`, both populated chained migration tests, `SavedRouteSeedAssetTest` and all existing instrumentation suites. Temporary migration fixtures are deleted by the tests. The debug APK was reinstalled after instrumentation because AGP uninstalls the app and test APK when `connectedDebugAndroidTest` finishes.
 - [ ] The integration tests use synthetic data and in-memory/temporary databases only. Manual on-device verification of the full UI journey (live GPS or mock-location trip recording, real SAF export files opening correctly, live Overpass/OSRM flows, and latest-seed behaviour beyond the asset tests) remains pending under the earlier FIX 2/10 entries.
 
+### Post-Fix #11 audit follow-ups (pre-UI Fix #12–#17, not yet verified fixed)
+
+- [ ] **Fix #12 — Simulator correctness:** simulated GPS uses a fixed 36 km/h speed with no stop approach/dwell profile, clamps at the polyline end without a terminal stop/exit completion, and conflates "synthetic trip" with "simulation feed active" in state/UI/diagnostics.
+- [ ] **Fix #13 — Live ETA projection:** live prediction is delay-only and cannot move earlier or recompute remaining-route travel time; per-stop live snapshots are not wired into the timeline rows.
+- [ ] **Fix #14 — Partial journey / intermediate alighting:** explicit Stop Trip before the destination finalizes as `CANCELLED`; there is no intermediate-alighting partial-completion flow or prompt.
+- [ ] **Fix #15 — Process-death recovery:** recovery only offers keep-interrupted or discard, with no explicit user-initiated resume into `LiveTrackingService`, and the DB fallback picks the first unfinished trip.
+- [ ] **Fix #16 — Route/history data isolation:** route edits are not blocked during an active/recoverable tracking session; historical stop-location corrections mutate the shared global `StopEntity`.
+- [ ] **Fix #17 — Permission/OEM settings handoff:** permission guidance relies on the generic App Details intent without explaining exact manual paths (e.g. MIUI location/autostart) or a verified safe fallback.
+
 ### runtime_version_0.2.pdf – Missing Functions & Features Checklist
 
 Copied from `runtime_version_0.2.pdf` as the original missing-functions baseline. No status audit has been performed against this checklist yet.

@@ -21,11 +21,18 @@ Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checkli
    - `0.2.3-alpha` = `5`
    - `0.2.4-alpha` = `6`
    - `0.2.5-alpha` = `7`
-   - `0.3.0-alpha` = `8`
-   - `0.4.0-alpha` = `9`
+   - `0.3.0-alpha` = `8` (current verified baseline; tag `v0.3.0-alpha`, Room schema 6)
+   - `0.3.1-alpha` = `9` (Fix #12)
+   - `0.3.2-alpha` = `10` (Fix #13)
+   - `0.3.3-alpha` = `11` (Fix #14)
+   - `0.3.4-alpha` = `12` (Fix #15)
+   - `0.3.5-alpha` = `13` (Fix #16)
+   - `0.3.6-alpha` = `14` (Fix #17)
+   - `0.4.0-alpha` = `15` (UI phase)
    If an additional APK is distributed within a milestone, assign the next unused integer and shift later milestone codes upward as needed. Never decrease or reuse a `versionCode`.
-5. Whenever all fixes assigned to a new version/milestone are implemented and the milestone build and tests pass, follow `versioning_instructions.md` to bump the version, build the release APK for that version, create the matching Git tag, and publish a GitHub Release with the APK attached. Never overwrite or move a release tag, rewrite Git history, or force-push.
-6. Preserve `v0.1.0-alpha` as the initial baseline. Follow the roadmap's `0.2.x` functionality milestones, `0.3.0-alpha` integration milestone, and `0.4.0-alpha` UI phase in order.
+5. **Actor rule:** The agent never runs Gradle, installs APKs, performs phone/device checks, bumps versions on its own, commits, pushes, creates tags, builds/publishes release APKs, or publishes GitHub Releases. When all fixes assigned to a milestone are implemented and the developer has verified the build and tests, the developer performs the version bump, release build, tag and GitHub Release after explicit approval, following `versioning_instructions.md`. The agent may update version references only when the assigned prompt explicitly requires it and must report the proposed bump for developer action.
+6. Preserve `v0.1.0-alpha` as the initial baseline. Follow the roadmap's `0.2.x` functionality milestones, `0.3.0-alpha` integration milestone, `0.3.1-alpha`–`0.3.6-alpha` pre-UI functionality follow-ups, and `0.4.0-alpha` UI phase in order. Never overwrite or move a release tag, rewrite Git history, or force-push.
+7. **Pre-UI functionality follow-up:** Fix #12–#17 address post-Fix #11 functional/data-integrity gaps (GPS simulator correctness, live remaining-route ETA and per-stop propagation, partial journey/intermediate alighting, safe interrupted-session recovery, route/history stop-data isolation and active-edit guards, and permission/OEM settings handoff). They are functional correctness only; keep the current Java/XML architecture and UI styling, and keep the UI redesign deferred to `0.4.0-alpha`.
 
 ## STRICT TECHNICAL & LANGUAGE CONSTRAINTS
 
@@ -152,14 +159,14 @@ Reference materials:
 12. Do not invent actual bus schedules or live traffic information. Display an estimate, learned pattern or unavailable state according to the evidence available.
 13. Keep the existing RunTime Sage theme scope: Light, Dark and System. Do not add the extra palette options shown in some design exploration files because this project defers them to the UI phase.
 14. Before changing a subsystem, inspect its existing implementation and callers. Avoid duplicating existing functionality or replacing working components unnecessarily.
-15. After each prompt, run the required build and unit-test commands, fix regressions, and report the files changed, migrations added, tests executed and any remaining limitations.
-16. Follow the mandatory device, local mock server and changelog verification workflow below for every fix instruction and milestone.
+15. After each prompt, report the files changed, migrations added, tests written (not executed by the agent), and any remaining limitations. The developer runs the build and unit-test commands and reports any regressions for you to fix.
+16. Follow the mandatory device, local mock server and changelog verification workflow below for every fix instruction and milestone. The agent supplies the manual verification checklist; the developer performs and records the verification.
 17. Maintain root `not_fixed.md` as a checkpoint register after every fix. Review it against the current build before finishing: add any non-UI issues the current build still does not fix under `## Not fixed`, and move any item actually fixed and verified by the current build under `## Fixed` in the same file with a brief note. Treat `not_fixed.md` and `runtime_version_0.2.pdf` as information-gathering and checkpoint files only; never implement items from either file unless the user explicitly assigns them in a fix instruction.
 18. After every fix prompt, tell the user in plain, non-technical terms:
     - what was fixed or added by the current build
     - what is still not fixed or newly discovered, including any new `Not fixed` entries added to `not_fixed.md`
     Keep this summary concise and separate from technical implementation details.
-19. After all testing for a fix is finished and the user has given approval, ask the user whether all changes should be committed before moving to the next fix. Only commit or push after explicit approval.
+19. The agent never commits, pushes, tags or publishes. After all testing for a fix is finished and the user has given approval, ask the user whether all changes should be committed before moving to the next fix; the developer performs the commit/push.
 
 ## DEVICE, LOCAL MOCK SERVER & CHANGELOG VERIFICATION (USER-PERFORMED)
 
@@ -176,4 +183,4 @@ Device and mock-server verification is performed manually by you (the developer)
 
 ## VERIFICATION GATE
 
-At the end of every prompt or milestone, the agent completes code changes and reports. You then run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` yourself, fix all compilation or test errors, and perform device verification manually (phone connection, APK install, changelog verification, live logs, local mock server where applicable, and DB checks). Summarize in non-technical terms what was fixed and what remains not fixed/newly discovered, then list changed files, migrations added, tests executed, any unverified items with reasons, and manual test steps. After testing is complete and you have approved the fix, the agent will ask whether all changes should be committed before moving to the next fix; commit or push only after explicit approval.
+At the end of every prompt or milestone, the agent completes code changes and reports. The agent never runs Gradle, installs APKs, claims device/phone results, commits, pushes, creates tags, or publishes releases. The developer runs `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest`, fixes/reports compilation or test errors, and performs device verification manually (phone connection, APK install, changelog verification, live logs, local mock server where applicable, and DB checks). The agent summarizes in non-technical terms what was fixed and what remains not fixed/newly discovered, then lists changed files, migrations added, tests authored (not executed), any unverified items with reasons, and manual test steps. After testing is complete and the developer has approved the fix, the agent asks whether all changes should be committed before moving to the next fix; the developer commits/pushes only after explicit approval.
