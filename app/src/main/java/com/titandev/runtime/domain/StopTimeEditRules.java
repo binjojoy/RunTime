@@ -95,9 +95,11 @@ public final class StopTimeEditRules {
     }
 
     /**
-     * Applies a user-selected real place to the saved stop row and records that the coordinate
-     * came from a manual adjustment. Invalid or placeholder coordinates are rejected.
+     * Legacy helper that mutates a global saved stop row. It is not used by historical trip log
+     * corrections; use {@link #applyLogLocationCorrection(StopTimeLogEntity, double, double)}
+     * for trip/log-scoped corrections so shared stop coordinates stay untouched.
      */
+    @Deprecated
     public static boolean applyLocationAdjustment(
             @Nullable StopEntity stop,
             double latitude,
@@ -110,6 +112,34 @@ public final class StopTimeEditRules {
         stop.hasCoordinates = true;
         stop.coordinateStatus = COORDINATE_STATUS_MANUAL_ADJUSTED;
         return true;
+    }
+
+    /**
+     * Applies a user-selected real place to a historical trip's stop log only. The shared
+     * {@link StopEntity} registry row is never modified by a historical correction. Invalid or
+     * placeholder coordinates are rejected.
+     */
+    public static boolean applyLogLocationCorrection(
+            @Nullable StopTimeLogEntity log,
+            double latitude,
+            double longitude) {
+        if (log == null || !ManualStopPlacement.isValidCoordinate(latitude, longitude)) {
+            return false;
+        }
+        log.correctedLatitude = latitude;
+        log.correctedLongitude = longitude;
+        return true;
+    }
+
+    /**
+     * True when this log carries a valid trip-scoped coordinate correction.
+     */
+    public static boolean hasLogLocationCorrection(@Nullable StopTimeLogEntity log) {
+        return log != null
+                && log.correctedLatitude != null
+                && log.correctedLongitude != null
+                && ManualStopPlacement.isValidCoordinate(
+                        log.correctedLatitude, log.correctedLongitude);
     }
 
     /**

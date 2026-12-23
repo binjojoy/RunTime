@@ -25,6 +25,7 @@ public class DatabaseMigrationsTest {
     private static final String DATABASE_NAME_V5 = "migration-4-5-test";
     private static final String DATABASE_NAME_V6 = "migration-5-6-test";
     private static final String DATABASE_NAME_V7 = "migration-6-7-test";
+    private static final String DATABASE_NAME_V8 = "migration-7-8-test";
 
     @Test
     public void migrationPreservesCoordinatesAndMarksNewUnmappedStops() throws Exception {
@@ -538,8 +539,8 @@ public class DatabaseMigrationsTest {
     }
 
     @Test
-    public void chainedMigrationFromPopulatedV1ToV7PreservesLegacyJourneysAndRelations() {
-        final String databaseName = "migration-1-7-populated-test";
+    public void chainedMigrationFromPopulatedV1ToV8PreservesLegacyJourneysAndRelations() {
+        final String databaseName = "migration-1-8-populated-test";
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteDatabase(databaseName);
         SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
@@ -576,8 +577,10 @@ public class DatabaseMigrationsTest {
             migrated.setVersion(6);
             DatabaseMigrations.MIGRATION_6_7.migrate(migrated);
             migrated.setVersion(7);
+            DatabaseMigrations.MIGRATION_7_8.migrate(migrated);
+            migrated.setVersion(8);
 
-            assertEquals(7, migrated.getVersion());
+            assertEquals(8, migrated.getVersion());
 
             // Stops, routes and ordered route stops survive every migration step.
             assertEquals(3, count(migrated, "SELECT COUNT(*) FROM stops"));
@@ -650,7 +653,8 @@ public class DatabaseMigrationsTest {
                     + "AND dwellSec = 90 AND isManuallyEdited = 0 "
                     + "AND isPassageInferred = 0 AND timingSource = 'OBSERVED' "
                     + "AND stopNameSnapshot IS NULL AND stopCodeSnapshot IS NULL "
-                    + "AND stopTypeSnapshot IS NULL"));
+                    + "AND stopTypeSnapshot IS NULL "
+                    + "AND correctedLatitude IS NULL AND correctedLongitude IS NULL"));
             assertEquals(1, count(migrated, "SELECT COUNT(*) FROM stop_time_logs "
                     + "WHERE logId = 21 AND tripId = 10 AND stopId = 'stop_c' "
                     + "AND actualReachMillis = 4500000 AND actualLeaveMillis = 4600000 "
@@ -674,8 +678,8 @@ public class DatabaseMigrationsTest {
     }
 
     @Test
-    public void chainedMigrationFromPopulatedV2ToV7PreservesTelemetryAndExistingFields() {
-        final String databaseName = "migration-2-7-populated-test";
+    public void chainedMigrationFromPopulatedV2ToV8PreservesTelemetryAndExistingFields() {
+        final String databaseName = "migration-2-8-populated-test";
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteDatabase(databaseName);
         SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
@@ -710,8 +714,10 @@ public class DatabaseMigrationsTest {
             migrated.setVersion(6);
             DatabaseMigrations.MIGRATION_6_7.migrate(migrated);
             migrated.setVersion(7);
+            DatabaseMigrations.MIGRATION_7_8.migrate(migrated);
+            migrated.setVersion(8);
 
-            assertEquals(7, migrated.getVersion());
+            assertEquals(8, migrated.getVersion());
 
             assertEquals(1, count(migrated,
                     "SELECT COUNT(*) FROM trip_telemetry_samples"));
@@ -755,7 +761,8 @@ public class DatabaseMigrationsTest {
                     + "AND segmentMovingSec = 3000 AND segmentTrafficDelaySec = 20 "
                     + "AND segmentDelayEstimateSec = 0 AND segmentUnexpectedHaltSec = 0 "
                     + "AND dwellSec = 40 AND timingSource = 'OBSERVED' "
-                    + "AND isPassageInferred = 0 AND isManuallyEdited = 0"));
+                    + "AND isPassageInferred = 0 AND isManuallyEdited = 0 "
+                    + "AND correctedLatitude IS NULL AND correctedLongitude IS NULL"));
 
             // Passing stop legacy code is normalized and existing bus links survive.
             assertEquals(1, count(migrated, "SELECT COUNT(*) FROM stops "
@@ -772,6 +779,76 @@ public class DatabaseMigrationsTest {
         } finally {
             helper.close();
             context.deleteDatabase(databaseName);
+        }
+    }
+
+    @Test
+    public void migration7To8AddsLogScopedCorrectionColumnsWithoutTouchingExistingData() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context.deleteDatabase(DATABASE_NAME_V8);
+        SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
+                SupportSQLiteOpenHelper.Configuration.builder(context)
+                        .name(DATABASE_NAME_V8)
+                        .callback(new SupportSQLiteOpenHelper.Callback(2) {
+                            @Override
+                            public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                                createV2Schema(db);
+                            }
+
+                            @Override
+                            public void onUpgrade(
+                                    @NonNull SupportSQLiteDatabase db,
+                                    int oldVersion,
+                                    int newVersion) {
+                                throw new IllegalStateException("Unexpected test DB upgrade.");
+                            }
+                        })
+                        .build());
+        SupportSQLiteDatabase migrated = helper.getWritableDatabase();
+        try {
+            insertV2Fixture(migrated);
+            DatabaseMigrations.MIGRATION_2_3.migrate(migrated);
+            migrated.setVersion(3);
+            DatabaseMigrations.MIGRATION_3_4.migrate(migrated);
+            migrated.setVersion(4);
+            DatabaseMigrations.MIGRATION_4_5.migrate(migrated);
+            migrated.setVersion(5);
+            DatabaseMigrations.MIGRATION_5_6.migrate(migrated);
+            migrated.setVersion(6);
+            DatabaseMigrations.MIGRATION_6_7.migrate(migrated);
+            migrated.setVersion(7);
+
+            DatabaseMigrations.MIGRATION_7_8.migrate(migrated);
+            migrated.setVersion(8);
+            assertEquals(8, migrated.getVersion());
+
+            // Existing logs keep every prior timing/label field and default to no correction.
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM stop_time_logs "
+                    + "WHERE logId = 40 AND tripId = 20 AND stopId = 'stop_b' "
+                    + "AND predictedReachMillis = 4000000 AND actualReachMillis = 4000000 "
+                    + "AND actualLeaveMillis = 4040000 AND dwellSec = 40 "
+                    + "AND timingSource = 'OBSERVED' "
+                    + "AND correctedLatitude IS NULL AND correctedLongitude IS NULL"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips WHERE tripId = 20"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM routes WHERE routeId = 'route_2'"));
+            assertEquals(3, count(migrated, "SELECT COUNT(*) FROM stops"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM bus_routes "
+                    + "WHERE busId = 5 AND routeId = 'route_2'"));
+            assertEquals(1, count(migrated,
+                    "SELECT COUNT(*) FROM trip_telemetry_samples WHERE sampleId = 30"));
+
+            // The new snapshot columns are writable per trip log without touching stops.
+            migrated.execSQL("UPDATE stop_time_logs SET correctedLatitude = 10.1234, "
+                    + "correctedLongitude = 76.1234 WHERE logId = 40");
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM stop_time_logs "
+                    + "WHERE logId = 40 AND correctedLatitude = 10.1234 "
+                    + "AND correctedLongitude = 76.1234"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM stops "
+                    + "WHERE stopId = 'stop_b' AND latitude = 10.15 AND longitude = 76.25"));
+            assertPassingStopCodeTriggerRejectsWrites(migrated);
+        } finally {
+            helper.close();
+            context.deleteDatabase(DATABASE_NAME_V8);
         }
     }
 

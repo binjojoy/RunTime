@@ -80,6 +80,8 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                             && a.isPassageInferred == b.isPassageInferred
                             && Objects.equals(a.timingSource, b.timingSource)
                             && Objects.equals(a.observedCellId, b.observedCellId)
+                            && Objects.equals(a.correctedLatitude, b.correctedLatitude)
+                            && Objects.equals(a.correctedLongitude, b.correctedLongitude)
                             && Objects.equals(oldItem.stopName, newItem.stopName)
                             && Objects.equals(oldItem.stopCode, newItem.stopCode)
                             && oldItem.stopType == newItem.stopType;

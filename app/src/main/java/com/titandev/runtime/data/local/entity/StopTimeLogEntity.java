@@ -138,6 +138,17 @@ public class StopTimeLogEntity {
     @Nullable
     public String stopTypeSnapshot;
 
+    /**
+     * Trip-scoped coordinate correction for this stop log only. These columns never modify the
+     * shared {@code stops} row and are read only by historical detail/export views, never by
+     * live routing, matching or projection. Null for logs without a manual location correction.
+     */
+    @Nullable
+    public Double correctedLatitude;
+
+    @Nullable
+    public Double correctedLongitude;
+
     @Ignore
     public StopTimeLogEntity(
             long tripId,

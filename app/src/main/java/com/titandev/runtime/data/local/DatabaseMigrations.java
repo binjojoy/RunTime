@@ -175,6 +175,20 @@ public final class DatabaseMigrations {
     };
 
     /**
+     * Version 7 -> 8:
+     * - Adds nullable trip-scoped corrected coordinate snapshot columns to {@code stop_time_logs}.
+     * - Existing stop logs, shared stops, routes, trips and telemetry are left untouched; legacy
+     *   rows keep null corrected coordinates and continue to fall back to their stop row.
+     */
+    public static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `correctedLatitude` REAL");
+            db.execSQL("ALTER TABLE `stop_time_logs` ADD COLUMN `correctedLongitude` REAL");
+        }
+    };
+
+    /**
      * Installs the SQLite triggers that enforce the stop-code invariant for every database,
      * whether it was freshly created at v4 or upgraded through {@link #MIGRATION_3_4}.
      */

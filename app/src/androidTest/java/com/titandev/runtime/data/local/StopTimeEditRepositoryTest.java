@@ -14,6 +14,7 @@ import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
+import com.titandev.runtime.data.local.model.StopTimeLogRow;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
@@ -140,7 +141,7 @@ public class StopTimeEditRepositoryTest {
     }
 
     @Test
-    public void applyingEditTransactionUpdatesLogTripStopAndRecalculatesArrival() {
+    public void applyingEditTransactionUpdatesLogTripAndStoresLogScopedCorrection() {
         long lateReach = EXPECTED + TripArrivalStatus.ON_TIME_TOLERANCE_MILLIS + 1L;
         long lateLeave = lateReach + 15_000L;
 
@@ -165,6 +166,9 @@ public class StopTimeEditRepositoryTest {
         assertTrue(storedLog.isManuallyEdited);
         assertFalse(storedLog.isPassageInferred);
         assertEquals(StopTimeEditRules.SOURCE_MANUAL, storedLog.timingSource);
+        assertTrue(StopTimeEditRules.hasLogLocationCorrection(storedLog));
+        assertEquals(Double.valueOf(10.5), storedLog.correctedLatitude);
+        assertEquals(Double.valueOf(76.3), storedLog.correctedLongitude);
 
         TripEntity storedTrip = database.tripDao().getByIdSync(tripId);
         assertNotNull(storedTrip);
@@ -175,17 +179,50 @@ public class StopTimeEditRepositoryTest {
         assertEquals(Integer.valueOf(1), storedTrip.arrivalDeviationMinutes);
         assertTrue(TripArrivalStatus.evaluate(storedTrip).isLate());
 
+        // Historical correction is log-scoped: the shared stop row used by other routes keeps
+        // its original name and coordinates.
         StopEntity storedStop = database.stopDao().getByIdSync("stop_dest");
         assertNotNull(storedStop);
-        assertEquals(10.5, storedStop.latitude, 1e-9);
-        assertEquals(76.3, storedStop.longitude, 1e-9);
+        assertEquals(10.0, storedStop.latitude, 1e-9);
+        assertEquals(76.0, storedStop.longitude, 1e-9);
         assertTrue(storedStop.hasCoordinates);
-        assertEquals(StopTimeEditRules.COORDINATE_STATUS_MANUAL_ADJUSTED,
-                storedStop.coordinateStatus);
+        assertEquals("mapped_bus_stop", storedStop.coordinateStatus);
         assertEquals("Destination", storedStop.stopName);
+
+        StopTimeLogRow row = database.stopTimeLogDao().getLogRowsForTripSync(tripId).get(0);
+        assertNotNull(row);
+        assertNotNull(row.log);
+        assertEquals(row.log.logId, logId);
+        assertEquals(Double.valueOf(10.5), row.log.correctedLatitude);
+        assertEquals(Double.valueOf(76.3), row.log.correctedLongitude);
+        assertEquals("Destination", row.stopName);
 
         // Media/telemetry is not modified by a manual stop edit.
         assertEquals(1, database.tripTelemetryDao().getSamplesForTripSync(tripId).size());
+    }
+
+    @Test
+    public void editingTimesWithoutLocationKeepsExistingLogScopedCorrection() {
+        long reach = EXPECTED + 5_000L;
+        long leave = EXPECTED + 20_000L;
+        assertEquals(StopTimeEditRepository.EditResult.APPLIED,
+                StopTimeEditRepository.applyEdit(
+                        database, tripId, logId, reach, leave,
+                        HaltReason.NONE, 10.5, 76.3));
+        assertEquals(StopTimeEditRepository.EditResult.APPLIED,
+                StopTimeEditRepository.applyEdit(
+                        database, tripId, logId, reach + 1_000L, leave + 1_000L,
+                        HaltReason.BOARDING_DWELL, null, null));
+
+        StopTimeLogEntity storedLog = database.stopTimeLogDao().getByIdSync(logId);
+        assertNotNull(storedLog);
+        assertEquals(reach + 1_000L, storedLog.actualReachMillis);
+        assertEquals(Double.valueOf(10.5), storedLog.correctedLatitude);
+        assertEquals(Double.valueOf(76.3), storedLog.correctedLongitude);
+        StopEntity sharedStop = database.stopDao().getByIdSync("stop_dest");
+        assertNotNull(sharedStop);
+        assertEquals(10.0, sharedStop.latitude, 1e-9);
+        assertEquals(76.0, sharedStop.longitude, 1e-9);
     }
 
     @Test

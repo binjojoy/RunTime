@@ -46,9 +46,9 @@ import java.util.List;
  * and stop location.
  *
  * <p>Times are edited through local time-of-day pickers while keeping the stop's local calendar
- * date. Saving persists the trip, stop log and (when selected) the adjusted stop coordinate in
- * one Room transaction, marks the log as manually edited and recalculates affected dwell,
- * duration and destination arrival status.</p>
+ * date. Saving persists the trip and stop log in one Room transaction, marks the log as manually
+ * edited and recalculates affected dwell, duration and destination arrival status. A selected
+ * location correction is stored on that log only and never mutates the shared stop row.</p>
  */
 public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
 
@@ -198,7 +198,7 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
                         R.string.history_stop_edit_title_format, stopName));
                 binding.chipGroupEditHalt.check(chipIdForHalt(initialHalt));
                 updateTimeButtons();
-                renderCurrentLocation(stop, stopName);
+                renderCurrentLocation(log, stop, stopName);
             });
         });
     }
@@ -212,11 +212,21 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
         return System.currentTimeMillis();
     }
 
-    private void renderCurrentLocation(@Nullable StopEntity stop, @NonNull String stopName) {
+    private void renderCurrentLocation(
+            @Nullable StopTimeLogEntity log,
+            @Nullable StopEntity stop,
+            @NonNull String stopName) {
         if (binding == null) {
             return;
         }
-        if (stop != null && stop.hasCoordinates
+        if (StopTimeEditRules.hasLogLocationCorrection(log)) {
+            double latitude = log.correctedLatitude;
+            double longitude = log.correctedLongitude;
+            binding.tvEditStopLocation.setText(getString(
+                    R.string.history_stop_location_corrected_format,
+                    ManualStopPlacement.formatSelectedLocation(
+                            stopName, latitude, longitude)));
+        } else if (stop != null && stop.hasCoordinates
                 && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude)) {
             binding.tvEditStopLocation.setText(getString(
                     R.string.history_stop_location_current_format,

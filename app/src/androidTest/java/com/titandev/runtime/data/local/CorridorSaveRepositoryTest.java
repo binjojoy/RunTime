@@ -23,6 +23,7 @@ import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.tracking.TrackingRecoveryStore;
 
 import org.junit.After;
 import org.junit.Before;
@@ -43,11 +44,12 @@ import static org.junit.Assert.fail;
 @RunWith(AndroidJUnit4.class)
 public class CorridorSaveRepositoryTest {
 
+    private Context context;
     private AppDatabase database;
 
     @Before
     public void setUp() {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase.class)
                 .allowMainThreadQueries()
                 .addCallback(new RoomDatabase.Callback() {
@@ -144,6 +146,7 @@ public class CorridorSaveRepositoryTest {
         long logId = database.stopTimeLogDao().insert(log);
 
         CorridorSaveRepository.SaveResult result = CorridorSaveRepository.save(
+                context,
                 database,
                 new CorridorSaveRepository.SaveRequest(
                         "routeA",
@@ -272,6 +275,214 @@ public class CorridorSaveRepositoryTest {
         assertEquals(1, busesA.size());
         assertEquals(busId, busesA.get(0).busId);
         assertTrue(database.busDao().getBusesByRouteSync("routeB").isEmpty());
+    }
+
+    @Test
+    public void activeTripBlocksRouteEditAndDeleteWhileUnrelatedRouteStaysEditable() {
+        StopEntity shared = stop("s1", "Shared Stand", "S1", StopType.STAND, true,
+                10.0, 76.3, 90, "seed");
+        StopEntity second = stop("s2", "Second Stop", null, StopType.PASSING_STOP, false,
+                10.01, 76.3, 25, "seed");
+        database.stopDao().upsertAll(Arrays.asList(shared, second));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeA", "Route A", "s1", "s2", 1.1, 150L, "polyA", "OSM", 1000L));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeB", "Route B", "s1", "s2", 1.1, 150L, "polyB", "OSM", 1000L));
+        List<RouteStopEntity> originalStops = Arrays.asList(
+                new RouteStopEntity("routeA", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeA", "s2", 1, 1.1, 150L, true));
+        database.routeDao().upsertRouteStops(originalStops);
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeB", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeB", "s2", 1, 1.1, 150L, true)));
+
+        long activeTripId = database.tripDao().insert(
+                tripForRoute("routeA", JourneyStatus.ACTIVE));
+
+        CorridorSaveRepository.SaveRequest editA = routeEditRequest(
+                "routeA", "Route A edited", "polyA-edited", "Renamed Stand", 10.05);
+        try {
+            CorridorSaveRepository.save(context, database, editA);
+            fail("Route edit must be rejected while an active trip uses the route.");
+        } catch (CorridorSaveRepository.RouteInUseException expected) {
+            assertNotNull(expected.getMessage());
+        }
+
+        RouteEntity routeAAfter = database.routeDao().getRouteByIdSync("routeA");
+        assertNotNull(routeAAfter);
+        assertEquals("Route A", routeAAfter.routeName);
+        assertEquals("polyA", routeAAfter.routePolylineEncoded);
+        List<RouteStopEntity> routeAStopsAfter =
+                database.routeDao().getRouteStopsSync("routeA");
+        assertEquals(2, routeAStopsAfter.size());
+        assertEquals("s1", routeAStopsAfter.get(0).stopId);
+        assertEquals("s2", routeAStopsAfter.get(1).stopId);
+        StopEntity sharedAfter = database.stopDao().getByIdSync("s1");
+        assertNotNull(sharedAfter);
+        assertEquals("Shared Stand", sharedAfter.stopName);
+        assertEquals(10.0, sharedAfter.latitude, 0.0);
+        assertEquals(2, database.stopDao().countSync());
+
+        assertEquals(CorridorSaveRepository.DeleteResult.ROUTE_IN_USE,
+                CorridorSaveRepository.deleteRoute(context, database, "routeA"));
+        assertNotNull(database.routeDao().getRouteByIdSync("routeA"));
+
+        // An unrelated route remains editable and deletable, and route deletion never removes
+        // shared global stop rows.
+        CorridorSaveRepository.SaveResult editB = CorridorSaveRepository.save(
+                context,
+                database,
+                routeEditRequest("routeB", "Route B edited", "polyB-edited", "B Stand", 10.02));
+        assertEquals("routeB", editB.routeId);
+        RouteEntity routeBAfter = database.routeDao().getRouteByIdSync("routeB");
+        assertNotNull(routeBAfter);
+        assertEquals("Route B edited", routeBAfter.routeName);
+        assertEquals("polyB-edited", routeBAfter.routePolylineEncoded);
+        assertNotNull(database.stopDao().getByIdSync("s1"));
+        assertNotNull(database.stopDao().getByIdSync("s2"));
+
+        assertEquals(CorridorSaveRepository.DeleteResult.DELETED,
+                CorridorSaveRepository.deleteRoute(context, database, "routeB"));
+        assertNull(database.routeDao().getRouteByIdSync("routeB"));
+        assertNotNull(database.stopDao().getByIdSync("s1"));
+        assertNotNull(database.stopDao().getByIdSync("s2"));
+        assertEquals(CorridorSaveRepository.DeleteResult.MISSING,
+                CorridorSaveRepository.deleteRoute(context, database, "routeB"));
+        assertNotNull(database.tripDao().getByIdSync(activeTripId));
+    }
+
+    @Test
+    public void pendingRecoverySnapshotBlocksInterruptedRouteUntilResolved() {
+        StopEntity first = stop("s1", "First", "S1", StopType.STAND, true,
+                10.0, 76.3, 90, "seed");
+        StopEntity second = stop("s2", "Second", null, StopType.PASSING_STOP, false,
+                10.01, 76.3, 25, "seed");
+        database.stopDao().upsertAll(Arrays.asList(first, second));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeA", "Route A", "s1", "s2", 1.1, 150L, "polyA", "OSM", 1000L));
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeA", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeA", "s2", 1, 1.1, 150L, true)));
+
+        long interruptedTripId = database.tripDao().insert(
+                tripForRoute("routeA", JourneyStatus.INTERRUPTED));
+        TrackingRecoveryStore.RecoveryState pending =
+                new TrackingRecoveryStore.RecoveryState();
+        pending.tripId = interruptedTripId;
+        pending.routeId = "routeA";
+        pending.journeyStatus = JourneyStatus.INTERRUPTED.name();
+        pending.liveJourneyStatus = JourneyStatus.ACTIVE.name();
+        TrackingRecoveryStore.save(context, pending);
+        try {
+            CorridorSaveRepository.SaveRequest edit = routeEditRequest(
+                    "routeA", "Route A edited", "polyA-edited", "Renamed", 10.05);
+            try {
+                CorridorSaveRepository.save(context, database, edit);
+                fail("Pending recovery snapshot must keep the route protected.");
+            } catch (CorridorSaveRepository.RouteInUseException expected) {
+                assertNotNull(expected.getMessage());
+            }
+            assertEquals(CorridorSaveRepository.DeleteResult.ROUTE_IN_USE,
+                    CorridorSaveRepository.deleteRoute(context, database, "routeA"));
+            RouteEntity unchanged = database.routeDao().getRouteByIdSync("routeA");
+            assertNotNull(unchanged);
+            assertEquals("Route A", unchanged.routeName);
+
+            // Resolving that trip clears only its recovery snapshot and permits editing again.
+            TrackingRecoveryStore.clear(context, interruptedTripId);
+            CorridorSaveRepository.SaveResult applied = CorridorSaveRepository.save(
+                    context,
+                    database,
+                    routeEditRequest("routeA", "Route A edited", "polyA-edited",
+                            "Renamed", 10.05));
+            assertEquals("routeA", applied.routeId);
+            RouteEntity edited = database.routeDao().getRouteByIdSync("routeA");
+            assertNotNull(edited);
+            assertEquals("Route A edited", edited.routeName);
+            assertNotNull(database.stopDao().getByIdSync("s1"));
+            assertNotNull(database.stopDao().getByIdSync("s2"));
+        } finally {
+            TrackingRecoveryStore.clear(context, interruptedTripId);
+        }
+    }
+
+    private static CorridorSaveRepository.SaveRequest routeEditRequest(
+            String routeId,
+            String routeName,
+            String polyline,
+            String firstStopName,
+            double firstStopLatitude) {
+        return new CorridorSaveRepository.SaveRequest(
+                routeId,
+                routeName,
+                polyline,
+                1.2,
+                160L,
+                "OSM",
+                2_000L,
+                Arrays.asList(
+                        new CorridorSaveRepository.StopDraft(
+                                "s1",
+                                firstStopName,
+                                "S1",
+                                StopType.STAND,
+                                true,
+                                firstStopLatitude,
+                                76.3,
+                                true,
+                                "manual_place_projected",
+                                "manual",
+                                0.0,
+                                0L),
+                        new CorridorSaveRepository.StopDraft(
+                                "s2",
+                                "Second",
+                                null,
+                                StopType.PASSING_STOP,
+                                false,
+                                10.01,
+                                76.3,
+                                true,
+                                "mapped_bus_stop",
+                                "seed",
+                                1.2,
+                                160L)),
+                null);
+    }
+
+    private static TripEntity tripForRoute(String routeId, JourneyStatus status) {
+        return new TripEntity(
+                routeId,
+                null,
+                Operator.KSRTC,
+                ServiceClass.ORD,
+                "s1",
+                "s2",
+                "s1",
+                null,
+                status,
+                1_000L,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                EtaEstimateSource.SERVICE_CLASS_BASELINE,
+                0.5,
+                2,
+                0L,
+                0L,
+                0L,
+                0.0,
+                0.0,
+                0L,
+                false,
+                false);
     }
 
     @Test

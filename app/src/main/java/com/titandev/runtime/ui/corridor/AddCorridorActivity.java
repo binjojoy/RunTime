@@ -32,6 +32,7 @@ import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.CorridorSaveRepository;
+import com.titandev.runtime.data.local.RouteUsageGuard;
 import com.titandev.runtime.data.local.StoredRouteCorridor;
 import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
@@ -474,6 +475,18 @@ public class AddCorridorActivity extends AppCompatActivity {
     private void loadRouteForEdit(@NonNull String routeId) {
         showLoading(getString(R.string.edit_corridor_loading));
         executors.diskIO().execute(() -> {
+            if (RouteUsageGuard.isRouteInUse(getApplicationContext(), database, routeId)) {
+                executors.mainThread().execute(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    hideLoading();
+                    binding.previewSection.setVisibility(View.GONE);
+                    setPreviewControlsEnabled(false);
+                    showErrorMessage(getString(R.string.edit_corridor_route_in_use));
+                });
+                return;
+            }
             RouteEntity route = null;
             FetchedCorridor corridor = null;
             Exception failure = null;
@@ -836,7 +849,7 @@ public class AddCorridorActivity extends AppCompatActivity {
                                 lastSyncedMillis,
                                 drafts,
                                 busToSave);
-                CorridorSaveRepository.save(database, request);
+                CorridorSaveRepository.save(getApplicationContext(), database, request);
                 executors.mainThread().execute(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
@@ -844,6 +857,10 @@ public class AddCorridorActivity extends AppCompatActivity {
                     isSaving = false;
                     finish();
                 });
+            } catch (CorridorSaveRepository.RouteInUseException e) {
+                Log.w(TAG, "Route edit rejected while route is in use", e);
+                executors.mainThread().execute(() ->
+                        onSaveFailed(getString(R.string.edit_corridor_route_in_use)));
             } catch (SQLiteConstraintException e) {
                 Log.e(TAG, "Constraint failure while saving corridor", e);
                 executors.mainThread().execute(() ->

@@ -15,6 +15,7 @@ import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 import com.titandev.runtime.data.local.model.StopTimeLogRow;
+import com.titandev.runtime.domain.StopTimeEditRules;
 import com.titandev.runtime.domain.TripAnalytics;
 import com.titandev.runtime.domain.TripArrivalStatus;
 
@@ -295,8 +296,14 @@ public final class TripExportFormatter {
                         .append(" dwellSec=").append(log.dwellSec)
                         .append(" source=").append(safeText(log.timingSource, "UNKNOWN"))
                         .append(" manual=").append(log.isManuallyEdited ? "yes" : "no")
-                        .append(" inferred=").append(log.isPassageInferred ? "yes" : "no")
-                        .append('\n');
+                        .append(" inferred=").append(log.isPassageInferred ? "yes" : "no");
+                if (StopTimeEditRules.hasLogLocationCorrection(log)) {
+                    out.append(" correctedLocation=")
+                            .append(formatDecimal(log.correctedLatitude))
+                            .append(',')
+                            .append(formatDecimal(log.correctedLongitude));
+                }
+                out.append('\n');
             }
         }
 
@@ -501,6 +508,14 @@ public final class TripExportFormatter {
         json.addProperty("isManuallyEdited", log.isManuallyEdited);
         json.addProperty("isPassageInferred", log.isPassageInferred);
         addNullableString(json, "timingSource", log.timingSource);
+        // Journey-scoped location correction only; never the shared global stop coordinate.
+        if (StopTimeEditRules.hasLogLocationCorrection(log)) {
+            json.addProperty("correctedLatitude", log.correctedLatitude);
+            json.addProperty("correctedLongitude", log.correctedLongitude);
+        } else {
+            json.add("correctedLatitude", JsonNull.INSTANCE);
+            json.add("correctedLongitude", JsonNull.INSTANCE);
+        }
         return json;
     }
 
@@ -634,7 +649,8 @@ public final class TripExportFormatter {
                 "livePredictedReachMillis", "livePredictedLeaveMillis", "actualReachMillis",
                 "actualLeaveMillis", "dwellSec", "segmentMovingSec", "segmentTrafficDelaySec",
                 "segmentDelayEstimateSec", "segmentUnexpectedHaltSec", "haltReason",
-                "isManuallyEdited", "isPassageInferred", "timingSource")).append('\n');
+                "isManuallyEdited", "isPassageInferred", "timingSource",
+                "correctedLatitude", "correctedLongitude")).append('\n');
         if (logs == null) {
             return trimTrailingNewline(out);
         }
@@ -665,7 +681,11 @@ public final class TripExportFormatter {
                     enumName(log.haltReason),
                     String.valueOf(log.isManuallyEdited),
                     String.valueOf(log.isPassageInferred),
-                    safeText(log.timingSource, ""))).append('\n');
+                    safeText(log.timingSource, ""),
+                    StopTimeEditRules.hasLogLocationCorrection(log)
+                            ? formatDecimal(log.correctedLatitude) : "",
+                    StopTimeEditRules.hasLogLocationCorrection(log)
+                            ? formatDecimal(log.correctedLongitude) : "")).append('\n');
         }
         return trimTrailingNewline(out);
     }

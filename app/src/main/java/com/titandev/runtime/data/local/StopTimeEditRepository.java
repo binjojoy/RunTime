@@ -12,10 +12,11 @@ import com.titandev.runtime.domain.StopTimeEditRules;
 /**
  * Transactional persistence for a manual stop-time and stop-location correction.
  *
- * <p>The trip row, stop log and adjusted stop coordinate are updated together inside one Room
- * transaction so a failed validation or write never leaves a partially edited journey. Manual
- * edits always record {@code isManuallyEdited = true} and {@code timingSource = "MANUAL"} so
- * they remain distinct from GPS-observed and inferred timings and are excluded from ETA
+ * <p>The trip row and stop log are updated together inside one Room transaction so a failed
+ * validation or write never leaves a partially edited journey. A location correction is stored
+ * only on that trip's stop log and never mutates the shared {@link StopEntity} registry row.
+ * Manual edits always record {@code isManuallyEdited = true} and {@code timingSource = "MANUAL"}
+ * so they remain distinct from GPS-observed and inferred timings and are excluded from ETA
  * learning. Only a user-selected real place can adjust a stop coordinate; invalid coordinates
  * are rejected before writing.</p>
  */
@@ -58,15 +59,10 @@ public final class StopTimeEditRepository {
                 }
                 boolean hasLocationAdjustment = selectedLatitude != null
                         || selectedLongitude != null;
-                StopEntity stop = null;
                 if (hasLocationAdjustment) {
-                    if (selectedLatitude == null || selectedLongitude == null) {
-                        result[0] = EditResult.INVALID_LOCATION;
-                        return;
-                    }
-                    stop = db.stopDao().getByIdSync(log.stopId);
-                    if (stop == null || !StopTimeEditRules.applyLocationAdjustment(
-                            stop, selectedLatitude, selectedLongitude)) {
+                    if (selectedLatitude == null || selectedLongitude == null
+                            || !StopTimeEditRules.applyLogLocationCorrection(
+                                    log, selectedLatitude, selectedLongitude)) {
                         result[0] = EditResult.INVALID_LOCATION;
                         return;
                     }
@@ -101,9 +97,6 @@ public final class StopTimeEditRepository {
 
                 db.stopTimeLogDao().update(log);
                 db.tripDao().update(trip);
-                if (stop != null) {
-                    db.stopDao().update(stop);
-                }
                 result[0] = EditResult.APPLIED;
             });
             return result[0];

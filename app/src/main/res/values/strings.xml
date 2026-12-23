@@ -112,6 +112,7 @@
     <string name="edit_corridor_loading">Loading saved route…</string>
     <string name="edit_corridor_save_button">Save changes</string>
     <string name="edit_corridor_load_failed">This saved route could not be loaded for editing.</string>
+    <string name="edit_corridor_route_in_use">This route can\'t be edited while a trip on it is active or waiting to recover. Finish or resolve that trip first.</string>
     <string name="edit_corridor_unresolved_warning">This route has %1$d stop(s) without mapped coordinates. Edit them to assign a real location.</string>
     <string name="route_edit_action">Edit</string>
     <string name="add_corridor_subtitle">Search origin and destination places, then fetch ordered stops from OpenStreetMap.</string>
@@ -547,9 +548,10 @@
     <string name="history_stop_halt_unexpected">Unexpected halt</string>
     <string name="history_stop_location_title">Stop location</string>
     <string name="history_stop_location_current_format">Current: %1$s</string>
+    <string name="history_stop_location_corrected_format">Corrected for this journey: %1$s</string>
     <string name="history_stop_location_missing">No saved coordinate for this stop</string>
     <string name="history_stop_location_selected_format">Selected: %1$s (%2$.6f, %3$.6f)</string>
-    <string name="history_stop_location_adjust">Adjust stop location from map</string>
+    <string name="history_stop_location_adjust">Adjust location for this journey</string>
     <string name="history_stop_location_search_hint">Search place or stand</string>
     <string name="history_stop_location_search">Search</string>
     <string name="history_stop_location_searching">Searching places...</string>
@@ -564,7 +566,7 @@
     <string name="history_stop_edit_invalid_leave">Enter a valid actual leave time.</string>
     <string name="history_stop_edit_leave_before_reach">Actual leave must not be before actual reach.</string>
     <string name="history_stop_edit_failed">Could not save this stop edit. Please try again.</string>
-    <string name="history_stop_edit_manual_note">Saving marks this stop as manually edited and excludes it from automatic ETA learning.</string>
+    <string name="history_stop_edit_manual_note">Saving marks this stop as manually edited and excludes it from automatic ETA learning. A location change applies only to this journey and does not change the saved stop or other routes.</string>
 
     <!-- Fix 10: alerts, notification detail, stop sensitivity, local privacy and diagnostics -->
     <string name="settings_alerts_section">Alerts &amp; notifications</string>

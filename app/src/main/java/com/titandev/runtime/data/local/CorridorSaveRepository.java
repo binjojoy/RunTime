@@ -1,5 +1,7 @@
 package com.titandev.runtime.data.local;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -128,8 +130,44 @@ public final class CorridorSaveRepository {
         }
     }
 
+    /**
+     * Thrown when an edit targets a route that an active/recoverable trip or recovery session
+     * still uses. Callers surface an explanation and leave all persisted rows unchanged.
+     */
+    public static final class RouteInUseException extends IllegalStateException {
+        public RouteInUseException(@NonNull String message) {
+            super(message);
+        }
+    }
+
+    public enum DeleteResult {
+        DELETED,
+        MISSING,
+        ROUTE_IN_USE
+    }
+
     @NonNull
     public static SaveResult save(@NonNull AppDatabase database, @NonNull SaveRequest request) {
+        return saveInternal(null, database, request);
+    }
+
+    /**
+     * Saves a new route or edits an existing route. Editing is rejected while any active,
+     * paused, waiting or recoverable trip/session still uses {@code request.routeId}.
+     */
+    @NonNull
+    public static SaveResult save(
+            @Nullable Context context,
+            @NonNull AppDatabase database,
+            @NonNull SaveRequest request) {
+        return saveInternal(context, database, request);
+    }
+
+    @NonNull
+    private static SaveResult saveInternal(
+            @Nullable Context context,
+            @NonNull AppDatabase database,
+            @NonNull SaveRequest request) {
         if (request.stops.size() < 2) {
             throw new IllegalArgumentException("A route needs at least two stops.");
         }
@@ -137,6 +175,10 @@ public final class CorridorSaveRepository {
 
         final SaveResult[] resultHolder = new SaveResult[1];
         database.runInTransaction(() -> {
+            if (RouteUsageGuard.isRouteInUse(context, database, request.routeId)) {
+                throw new RouteInUseException(
+                        "Route is in use by an active or recoverable journey.");
+            }
             List<StopEntity> stopsToWrite = new ArrayList<>();
             Map<String, String> finalStopIds = new HashMap<>();
             int clonedStopCount = 0;
@@ -216,6 +258,36 @@ public final class CorridorSaveRepository {
         if (resultHolder[0] == null) {
             throw new IllegalStateException("Corridor save did not complete.");
         }
+        return resultHolder[0];
+    }
+
+    /**
+     * Deletes a saved route only when no active/recoverable trip or pending recovery snapshot
+     * uses it. Stops remain shared global rows and are never deleted here.
+     */
+    @NonNull
+    public static DeleteResult deleteRoute(
+            @Nullable Context context,
+            @NonNull AppDatabase database,
+            @Nullable String routeId) {
+        String safeRouteId = routeId == null ? "" : routeId.trim();
+        if (safeRouteId.isEmpty()) {
+            return DeleteResult.MISSING;
+        }
+        final DeleteResult[] resultHolder = {DeleteResult.MISSING};
+        database.runInTransaction(() -> {
+            RouteEntity route = database.routeDao().getRouteByIdSync(safeRouteId);
+            if (route == null) {
+                resultHolder[0] = DeleteResult.MISSING;
+                return;
+            }
+            if (RouteUsageGuard.isRouteInUse(context, database, safeRouteId)) {
+                resultHolder[0] = DeleteResult.ROUTE_IN_USE;
+                return;
+            }
+            database.routeDao().deleteRoute(route);
+            resultHolder[0] = DeleteResult.DELETED;
+        });
         return resultHolder[0];
     }
 

@@ -25,8 +25,8 @@ Before every numbered fix, read `.agents/rules/fix-workflow.md` (per-fix checkli
    - `0.3.1-alpha` = `9` (Fix #12)
    - `0.3.2-alpha` = `10` (Fix #13, tag `v0.3.2-alpha`, Room schema 6)
    - `0.3.3-alpha` = `11` (Fix #14, tag `v0.3.3-alpha`, Room schema 7)
-   - `0.3.4-alpha` = `12` (current verified baseline; Fix #15, tag `v0.3.4-alpha`, Room schema 7)
-   - `0.3.5-alpha` = `13` (Fix #16)
+   - `0.3.4-alpha` = `12` (Fix #15, tag `v0.3.4-alpha`, Room schema 7)
+   - `0.3.5-alpha` = `13` (current verified baseline; Fix #16, tag `v0.3.5-alpha`, Room schema 8)
    - `0.3.6-alpha` = `14` (Fix #17)
    - `0.4.0-alpha` = `15` (UI phase)
    If an additional APK is distributed within a milestone, assign the next unused integer and shift later milestone codes upward as needed. Never decrease or reuse a `versionCode`.

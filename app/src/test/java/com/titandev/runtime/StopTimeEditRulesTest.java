@@ -224,6 +224,31 @@ public class StopTimeEditRulesTest {
     }
 
     @Test
+    public void logLocationCorrectionRequiresRealCoordinatesAndStaysLogScoped() {
+        StopTimeLogEntity log = buildLog("stop_1", 10_000L, 14_000L, 4L,
+                HaltReason.NONE, false, "OBSERVED");
+
+        assertFalse(StopTimeEditRules.hasLogLocationCorrection(null));
+        assertFalse(StopTimeEditRules.hasLogLocationCorrection(log));
+        assertFalse(StopTimeEditRules.applyLogLocationCorrection(null, 10.0, 76.2));
+        assertFalse(StopTimeEditRules.applyLogLocationCorrection(log, 0.0, 0.0));
+        assertFalse(StopTimeEditRules.applyLogLocationCorrection(log, Double.NaN, 76.2));
+        assertFalse(StopTimeEditRules.applyLogLocationCorrection(log, 91.0, 76.2));
+        assertFalse(StopTimeEditRules.applyLogLocationCorrection(log, 10.0, 181.0));
+        assertNull(log.correctedLatitude);
+        assertNull(log.correctedLongitude);
+
+        assertTrue(StopTimeEditRules.applyLogLocationCorrection(log, 10.1234, 76.1234));
+        assertTrue(StopTimeEditRules.hasLogLocationCorrection(log));
+        assertEquals(Double.valueOf(10.1234), log.correctedLatitude);
+        assertEquals(Double.valueOf(76.1234), log.correctedLongitude);
+        // The log timing/provenance fields are untouched by a coordinate-only change.
+        assertEquals(10_000L, log.actualReachMillis);
+        assertEquals("OBSERVED", log.timingSource);
+        assertFalse(log.isManuallyEdited);
+    }
+
+    @Test
     public void timeOfDayReplacementPreservesLocalCalendarDateAndClampsInputs() {
         ZoneId zone = ZoneId.of("Asia/Kolkata");
         LocalDate date = LocalDate.of(2026, 12, 22);

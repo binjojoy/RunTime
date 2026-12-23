@@ -66,7 +66,7 @@ This section of `genral_fix_instructions.md` is background knowledge. It does no
 
 ### Pre-UI functionality follow-up (Fix #12–#17)
 
-The completed baseline is `v0.3.4-alpha` / version code 12 / Room schema 7 (Fix #15 released). Fix #16–#17 remain functional/data-integrity follow-ups before the UI phase: route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
+The completed baseline is `v0.3.5-alpha` / version code 13 / Room schema 8 (Fix #16 released). Fix #17 remains a functional/data-integrity follow-up before the UI phase: permission/OEM settings handoff. Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
 
 ### Live checkpoints worth re-verifying, not trusting blindly
 

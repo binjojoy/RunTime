@@ -175,6 +175,8 @@ public class TripExportFormatterTest {
         assertTrue(stopLog.get("isManuallyEdited").getAsBoolean());
         assertEquals("MANUAL", stopLog.get("timingSource").getAsString());
         assertEquals(45L, stopLog.get("dwellSec").getAsLong());
+        assertTrue(stopLog.get("correctedLatitude").isJsonNull());
+        assertTrue(stopLog.get("correctedLongitude").isJsonNull());
 
         JsonArray telemetry = root.getAsJsonArray("telemetry");
         assertEquals(1, telemetry.size());
@@ -230,6 +232,41 @@ public class TripExportFormatterTest {
         assertTrue(csv.contains("32.50"));
         // Empty optional values are empty CSV cells, never fabricated numbers.
         assertTrue(csv.contains("bearingDegrees"));
+    }
+
+    @Test
+    public void correctedLogLocationIsExportedInEveryFormat() {
+        StopTimeLogRow row = buildLogRow();
+        row.log.correctedLatitude = 10.1234;
+        row.log.correctedLongitude = 76.1234;
+
+        String json = TripExportFormatter.buildJson(
+                buildTrip(), buildRoute(), buildBus(),
+                buildStop("stop_origin", "Origin", "ORG", StopType.STAND),
+                buildStop("stop_dest", "Destination \"Stand\"", "DST", StopType.STAND),
+                Collections.singletonList(row),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        JsonObject stopLog = JsonParser.parseString(json).getAsJsonObject()
+                .getAsJsonArray("stopTimings").get(0).getAsJsonObject();
+        assertEquals(10.1234, stopLog.get("correctedLatitude").getAsDouble(), 1e-9);
+        assertEquals(76.1234, stopLog.get("correctedLongitude").getAsDouble(), 1e-9);
+
+        String csv = TripExportFormatter.buildCsv(
+                buildTrip(), buildRoute(), buildBus(),
+                buildStop("stop_origin", "Origin", "ORG", StopType.STAND),
+                buildStop("stop_dest", "Destination \"Stand\"", "DST", StopType.STAND),
+                Collections.singletonList(row),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        assertTrue(csv.contains("correctedLatitude,correctedLongitude"));
+        assertTrue(csv.contains(",MANUAL,10.12,76.12"));
+
+        String text = TripExportFormatter.buildText(
+                buildTrip(), buildRoute(), buildBus(),
+                buildStop("stop_origin", "Origin", "ORG", StopType.STAND),
+                buildStop("stop_dest", "Destination \"Stand\"", "DST", StopType.STAND),
+                Collections.singletonList(row),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        assertTrue(text.contains("correctedLocation=10.12,76.12"));
     }
 
     @Test

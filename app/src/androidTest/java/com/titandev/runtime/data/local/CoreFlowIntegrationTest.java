@@ -295,8 +295,8 @@ public class CoreFlowIntegrationTest {
                         tripId));
         assertTrue(suggestionId > 0L);
 
-        // 3. Manual destination stop edit updates dwell, arrival status and stop location
-        // transactionally, and marks the log as MANUAL.
+        // 3. Manual destination stop edit updates dwell, arrival status and stores a
+        // journey-scoped location correction on the log only, marking the log as MANUAL.
         long editedReach = EXPECTED_ARRIVAL + 120_000L;
         long editedLeave = editedReach + 60_000L;
         StopTimeEditRepository.EditResult editResult = StopTimeEditRepository.applyEdit(
@@ -329,10 +329,13 @@ public class CoreFlowIntegrationTest {
         assertEquals(Long.valueOf(editedReach), editedTrip.actualArrivalMillis);
         assertEquals(Long.valueOf(editedLeave), editedTrip.actualCompletionMillis);
         assertEquals(Integer.valueOf(2), editedTrip.arrivalDeviationMinutes);
-        assertEquals(10.0205, editedDestinationStop.latitude, 0.0);
-        assertEquals(76.3015, editedDestinationStop.longitude, 0.0);
+        // The correction lives on this trip's log; the shared stop row is not mutated.
+        assertEquals(Double.valueOf(10.0205), editedDestinationLog.correctedLatitude);
+        assertEquals(Double.valueOf(76.3015), editedDestinationLog.correctedLongitude);
+        assertEquals(10.0200, editedDestinationStop.latitude, 0.0);
+        assertEquals(76.3000, editedDestinationStop.longitude, 0.0);
         assertTrue(editedDestinationStop.hasCoordinates);
-        assertEquals("manual_adjusted", editedDestinationStop.coordinateStatus);
+        assertEquals("mapped_bus_stop", editedDestinationStop.coordinateStatus);
 
         // 4. Editing the saved route clones the referenced destination stop so the historical
         // trip/log keeps the original stop row and label.
@@ -381,7 +384,9 @@ public class CoreFlowIntegrationTest {
         StopEntity originalDestination = database.stopDao().getByIdSync("d1");
         assertNotNull(originalDestination);
         assertEquals("Destination Hub", originalDestination.stopName);
-        assertEquals("manual_adjusted", originalDestination.coordinateStatus);
+        assertEquals("mapped_bus_stop", originalDestination.coordinateStatus);
+        assertEquals(10.0200, originalDestination.latitude, 0.0);
+        assertEquals(76.3000, originalDestination.longitude, 0.0);
         StopEntity clonedDestination =
                 database.stopDao().getByIdSync(clonedDestinationId);
         assertNotNull(clonedDestination);
@@ -468,6 +473,8 @@ public class CoreFlowIntegrationTest {
         assertTrue(destTiming.get("isManuallyEdited").getAsBoolean());
         assertEquals("MANUAL", destTiming.get("timingSource").getAsString());
         assertEquals("UNEXPECTED_HALT", destTiming.get("haltReason").getAsString());
+        assertEquals(10.0205, destTiming.get("correctedLatitude").getAsDouble(), 0.0);
+        assertEquals(76.3015, destTiming.get("correctedLongitude").getAsDouble(), 0.0);
         assertEquals(1, root.getAsJsonArray("telemetry").size());
 
         String text = TripExportFormatter.buildText(
@@ -482,6 +489,7 @@ public class CoreFlowIntegrationTest {
         assertTrue(text.contains("Signed arrival deviation (min): 2"));
         assertTrue(text.contains("Destination Hub (DST) [UNEXPECTED_HALT]"));
         assertTrue(text.contains("manual=yes"));
+        assertTrue(text.contains("correctedLocation=10.02,76.30"));
 
         String csv = TripExportFormatter.buildCsv(
                 tripAfterRouteEdit,
