@@ -106,7 +106,7 @@ After every completed fix, review this file against the current build, add any i
 
 #### 17. FIX 10 follow-up checks (non-UI)
 
-- [ ] Host `assembleDebug`, `testDebugUnitTest`, and all manual phone/mock-server verification for FIX 10 have not been run yet (pending developer run).
+- [x] Host `assembleDebug` and `testDebugUnitTest` passed for the `0.2.5-alpha` release build (212 tests, 0 failures); the developer reported the installed build's FIX 10 features working on the POCO M2 Pro. Local mock-server verification was not separately recorded.
 - [ ] Process-death resume is NOT implemented: a killed live-tracking process is still finalized as interrupted on next app start and offers only keep-as-interrupted or discard via the existing recovery dialog; tracking does not automatically resume into `LiveTrackingService` (see FIX 1 follow-up item 1).
 - [ ] Live tracking permission revocation handling is exercised in `LocationCallback` and start/action paths, but device verification is pending for revoking location while a notification action / pause / resume occurs and for approximate-only permission, notification denial, and location-services-off dialogs.
 - [ ] Ongoing notification content (route, state, current/next stop, distance to next stop, ETA/delay only when reliable, GPS-unavailable/paused/simulated status, no moving/dwell/traffic stopwatch timers) and Pause/Resume/Stop synchronization need device verification.
