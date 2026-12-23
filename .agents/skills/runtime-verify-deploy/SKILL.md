@@ -10,7 +10,7 @@ The agent runs both commands from the project root and fixes all compilation or 
 1. `.\gradlew.bat assembleDebug`
 2. `.\gradlew.bat testDebugUnitTest`
 
-The agent may also run `.\gradlew.bat installDebug` or `.\gradlew.bat connectedDebugAndroidTest`, and builds the release APK when a milestone is ready to publish. The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; the agent must never claim device results the developer did not report, and never commits/pushes/releases before the green flag.
+The agent may also run `.\gradlew.bat installDebug` or `.\gradlew.bat connectedDebugAndroidTest`, and builds the release APK when a milestone is ready to publish. The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; the agent must never claim device results the developer did not report, and never commits/pushes/releases before the green flag. A developer "commit" means the full commit → push → release-APK sequence.
 
 ## Device Checks (developer-performed manual testing)
 - The developer tests the installed app manually on the attached phone and reports the results. The agent may check `adb devices` and install the APK, but does not claim manual test results.

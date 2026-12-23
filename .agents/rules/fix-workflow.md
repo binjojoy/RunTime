@@ -21,7 +21,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 - `not_fixed.md` updated (move verified-fixed items to `## Fixed`, add newly discovered gaps to `## Not fixed`).
 - **Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` (plus `connectedDebugAndroidTest`/install when appropriate), fixing any failures.**
 - Tell the developer all work is finished and wait for the developer to run `.\gradlew.bat` once and give the green flag.
-- **After the green flag: commit and push completed work; at milestone completion, bump the version, build the release APK, create the tag and publish the GitHub Release per `versioning_instructions.md`.**
+- **After the green flag (or a developer message saying "commit"): commit and push completed work; at milestone completion, bump the version, build the release APK, create the tag and publish the GitHub Release per `versioning_instructions.md`. "Commit" always means this full commit → push → release sequence, never a local-only commit.**
 - The developer performs manual on-device app testing and reports results; the agent must never claim unperformed device results.
 - Stop and tell the developer the work is finished and ready for the green flag/manual testing.
 
@@ -36,7 +36,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 
 ## 4. Standing developer preferences
 
-- Developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; only then does the agent commit/push and handle version bumps, tags, release APKs and GitHub Releases.
+- Developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; only then does the agent commit/push and handle version bumps, tags, release APKs and GitHub Releases. A developer "commit" means the full commit → push → release step, never local-only.
 - The agent must never claim a build/test/device result it did not obtain or that the developer did not report, and never commits/pushes/releases before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix).
 - Keep the report concise; no pasted logs.
 
