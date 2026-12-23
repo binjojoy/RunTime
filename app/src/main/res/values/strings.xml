@@ -263,6 +263,17 @@
     <string name="timeline_confirm_departure">Confirm departure</string>
     <string name="timeline_confirm_arrival">Confirm arrival</string>
     <string name="timeline_notice_confirm_arrival">Reached destination. Confirm arrival to complete the trip.</string>
+    <string name="timeline_notice_partial_journey_recorded">Partial journey recorded before the planned destination.</string>
+    <string name="timeline_alight_dialog_title">Did you get off at %1$s?</string>
+    <string name="timeline_alight_dialog_confirm">I got off here</string>
+    <string name="timeline_alight_dialog_keep">The bus is stopped; keep tracking</string>
+    <string name="timeline_stop_without_alight_dialog_title">Stop recording?</string>
+    <string name="timeline_stop_without_alight_dialog_body">Your current position is not confirmed at a mapped route stop. Stopping now cancels the journey without recording an alighting stop.</string>
+    <string name="timeline_stop_without_alight_dialog_confirm">Stop recording</string>
+    <string name="timeline_stop_dialog_keep">Keep tracking</string>
+    <string name="timeline_stop_dialog_cancel">Cancel</string>
+    <string name="notification_tracking_confirm_alight_fmt">Tap to confirm whether you got off at %1$s</string>
+    <string name="notification_tracking_confirm_stop">Tap to confirm stopping recording</string>
     <string name="timeline_route_missing">This route no longer exists in local storage. Reload or add the route again before starting a live trip.</string>
     <string name="timeline_route_missing_stops_fmt">This route is missing %1$d stop(s) from local storage. Restore or edit the route before starting a live trip.</string>
     <string name="timeline_no_stops_for_route">No stop data is available for this route. Edit the route to add mapped stops before starting a live trip.</string>
@@ -455,6 +466,9 @@
     <string name="history_status_late_format">Late by %1$d min</string>
     <string name="history_status_early_format">Early by %1$d min</string>
     <string name="history_status_unavailable">Arrival status unavailable</string>
+    <string name="history_partial_journey">Partial journey</string>
+    <string name="history_partial_ended_at_format">Ended at %1$s</string>
+    <string name="history_detail_partial_notice_format">Partial journey · Ended at %1$s · Planned destination: %2$s</string>
 
     <string name="history_detail_actual_duration">Actual duration</string>
     <string name="history_detail_expected_duration">Expected duration</string>

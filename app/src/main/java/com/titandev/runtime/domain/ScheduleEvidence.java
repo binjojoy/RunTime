@@ -48,6 +48,8 @@ public final class ScheduleEvidence {
         @Nullable
         public final JourneyStatus journeyStatus;
         @Nullable
+        public final JourneyOutcome journeyOutcome;
+        @Nullable
         public final Long observedOriginDepartureMillis;
         @Nullable
         public final Long actualCompletionMillis;
@@ -62,10 +64,25 @@ public final class ScheduleEvidence {
                                @Nullable Long actualCompletionMillis,
                                boolean isManualEntry,
                                boolean isSyntheticDebugData) {
+            this(routeId, busId, serviceClass, journeyStatus,
+                    JourneyOutcome.DESTINATION_REACHED, observedOriginDepartureMillis,
+                    actualCompletionMillis, isManualEntry, isSyntheticDebugData);
+        }
+
+        public TripObservation(@Nullable String routeId,
+                               @Nullable Long busId,
+                               @Nullable ServiceClass serviceClass,
+                               @Nullable JourneyStatus journeyStatus,
+                               @Nullable JourneyOutcome journeyOutcome,
+                               @Nullable Long observedOriginDepartureMillis,
+                               @Nullable Long actualCompletionMillis,
+                               boolean isManualEntry,
+                               boolean isSyntheticDebugData) {
             this.routeId = routeId;
             this.busId = busId;
             this.serviceClass = serviceClass;
             this.journeyStatus = journeyStatus;
+            this.journeyOutcome = journeyOutcome;
             this.observedOriginDepartureMillis = observedOriginDepartureMillis;
             this.actualCompletionMillis = actualCompletionMillis;
             this.isManualEntry = isManualEntry;
@@ -145,6 +162,9 @@ public final class ScheduleEvidence {
             return false;
         }
         if (trip.journeyStatus != JourneyStatus.COMPLETED) {
+            return false;
+        }
+        if (trip.journeyOutcome == JourneyOutcome.ALIGHTED_EARLY) {
             return false;
         }
         if (trip.routeId == null || trip.routeId.trim().isEmpty()

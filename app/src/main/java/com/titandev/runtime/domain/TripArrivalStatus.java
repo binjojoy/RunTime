@@ -66,6 +66,9 @@ public final class TripArrivalStatus {
         if (trip == null) {
             return unavailable();
         }
+        if (trip.getEffectiveOutcome() == JourneyOutcome.ALIGHTED_EARLY) {
+            return unavailable();
+        }
         long actualArrival = trip.actualArrivalMillis != null && trip.actualArrivalMillis > 0L
                 ? trip.actualArrivalMillis
                 : (trip.actualCompletionMillis != null && trip.actualCompletionMillis > 0L

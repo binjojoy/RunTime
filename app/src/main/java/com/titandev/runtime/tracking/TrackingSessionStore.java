@@ -156,6 +156,14 @@ public final class TrackingSessionStore {
          * or cancellation.
          */
         public final boolean simulationFeedActive;
+        /** True while Stop Trip waits for the rider's alighting / stop-without-alighting choice. */
+        public final boolean stopConfirmationPending;
+        /** True when the pending choice names a verified intermediate stop as alighting stop. */
+        public final boolean stopConfirmationAlightingCandidate;
+        @Nullable
+        public final String pendingAlightStopId;
+        @Nullable
+        public final String pendingAlightStopName;
 
         public LiveSnapshot(
                 @Nullable String routeId,
@@ -294,6 +302,62 @@ public final class TrackingSessionStore {
                 double gpsAccuracyMeters,
                 boolean simulated,
                 boolean simulationFeedActive) {
+            this(routeId, isTracking, isPaused, tripState, speedKmh, currentStopIndex,
+                    accumulatedDelaySec, movingSec, dwellSec, trafficSec, currentHaltDurationSec,
+                    stationaryWarningActive, activeHaltReason, offRoute, topSpeedKmh, distanceKm,
+                    tripId, journeyStatus, finalized, timestampMillis, noticeMessage,
+                    originDepartureAnchorMillis, distanceAlongRouteKm, progressFraction,
+                    distanceTravelledMeters, remainingDistanceMeters, distanceToNextStopMeters,
+                    bearingDegrees, currentStopId, nextStopId, trackingQuality,
+                    arrivalConfirmationPending, unexpectedHaltSec, slowCongestionSec, stops,
+                    gpsAvailable, gpsAccuracyMeters, simulated, simulationFeedActive,
+                    false, false, null, null);
+        }
+
+        public LiveSnapshot(
+                @Nullable String routeId,
+                boolean isTracking,
+                boolean isPaused,
+                @NonNull TripState tripState,
+                double speedKmh,
+                int currentStopIndex,
+                long accumulatedDelaySec,
+                long movingSec,
+                long dwellSec,
+                long trafficSec,
+                long currentHaltDurationSec,
+                boolean stationaryWarningActive,
+                @NonNull HaltReason activeHaltReason,
+                boolean offRoute,
+                double topSpeedKmh,
+                double distanceKm,
+                long tripId,
+                @NonNull JourneyStatus journeyStatus,
+                boolean finalized,
+                long timestampMillis,
+                @NonNull String noticeMessage,
+                long originDepartureAnchorMillis,
+                double distanceAlongRouteKm,
+                double progressFraction,
+                double distanceTravelledMeters,
+                double remainingDistanceMeters,
+                double distanceToNextStopMeters,
+                double bearingDegrees,
+                @Nullable String currentStopId,
+                @Nullable String nextStopId,
+                @NonNull TrackingQuality trackingQuality,
+                boolean arrivalConfirmationPending,
+                long unexpectedHaltSec,
+                long slowCongestionSec,
+                @Nullable List<LiveStopSnapshot> stops,
+                boolean gpsAvailable,
+                double gpsAccuracyMeters,
+                boolean simulated,
+                boolean simulationFeedActive,
+                boolean stopConfirmationPending,
+                boolean stopConfirmationAlightingCandidate,
+                @Nullable String pendingAlightStopId,
+                @Nullable String pendingAlightStopName) {
             this.routeId = routeId;
             this.isTracking = isTracking;
             this.isPaused = isPaused;
@@ -335,6 +399,15 @@ public final class TrackingSessionStore {
             this.gpsAccuracyMeters = gpsAccuracyMeters;
             this.simulated = simulated;
             this.simulationFeedActive = simulationFeedActive && simulated;
+            this.stopConfirmationPending = stopConfirmationPending;
+            this.stopConfirmationAlightingCandidate = stopConfirmationPending
+                    && stopConfirmationAlightingCandidate
+                    && pendingAlightStopId != null
+                    && !pendingAlightStopId.trim().isEmpty();
+            this.pendingAlightStopId = this.stopConfirmationAlightingCandidate
+                    ? pendingAlightStopId : null;
+            this.pendingAlightStopName = this.stopConfirmationAlightingCandidate
+                    ? pendingAlightStopName : null;
         }
 
         public LiveSnapshot(

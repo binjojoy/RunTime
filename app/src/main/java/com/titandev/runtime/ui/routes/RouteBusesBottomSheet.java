@@ -252,6 +252,7 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
                     trip.busId,
                     trip.serviceClass,
                     trip.journeyStatus,
+                    trip.getEffectiveOutcome(),
                     trip.observedOriginDepartureMillis,
                     trip.actualCompletionMillis,
                     trip.isManualEntry,

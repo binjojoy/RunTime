@@ -77,19 +77,33 @@ public final class TripExportFormatter {
             @Nullable StopEntity destination,
             @Nullable List<StopTimeLogRow> logs,
             @Nullable List<TripTelemetrySampleEntity> samples) {
+        return buildBytes(format, trip, route, bus, origin, destination, null, logs, samples);
+    }
+
+    @NonNull
+    public static byte[] buildBytes(
+            @NonNull TripExportFormat format,
+            @NonNull TripEntity trip,
+            @Nullable RouteEntity route,
+            @Nullable BusEntity bus,
+            @Nullable StopEntity origin,
+            @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
+            @Nullable List<StopTimeLogRow> logs,
+            @Nullable List<TripTelemetrySampleEntity> samples) {
         switch (format) {
             case CSV:
-                return buildCsv(trip, route, bus, origin, destination, logs, samples)
+                return buildCsv(trip, route, bus, origin, destination, alighting, logs, samples)
                         .getBytes(StandardCharsets.UTF_8);
             case JSON:
-                return buildJson(trip, route, bus, origin, destination, logs, samples)
+                return buildJson(trip, route, bus, origin, destination, alighting, logs, samples)
                         .getBytes(StandardCharsets.UTF_8);
             case TEXT:
-                return buildText(trip, route, bus, origin, destination, logs, samples)
+                return buildText(trip, route, bus, origin, destination, alighting, logs, samples)
                         .getBytes(StandardCharsets.UTF_8);
             case ZIP:
             default:
-                return buildZip(trip, route, bus, origin, destination, logs, samples);
+                return buildZip(trip, route, bus, origin, destination, alighting, logs, samples);
         }
     }
 
@@ -102,11 +116,25 @@ public final class TripExportFormatter {
             @Nullable StopEntity destination,
             @Nullable List<StopTimeLogRow> logs,
             @Nullable List<TripTelemetrySampleEntity> samples) {
+        return buildJson(trip, route, bus, origin, destination, null, logs, samples);
+    }
+
+    @NonNull
+    public static String buildJson(
+            @NonNull TripEntity trip,
+            @Nullable RouteEntity route,
+            @Nullable BusEntity bus,
+            @Nullable StopEntity origin,
+            @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
+            @Nullable List<StopTimeLogRow> logs,
+            @Nullable List<TripTelemetrySampleEntity> samples) {
         TripAnalytics analytics = TripAnalytics.from(trip, extractLogs(logs));
         JsonObject root = new JsonObject();
         root.addProperty("formatVersion", 1);
         root.addProperty("exportedAtMillis", System.currentTimeMillis());
-        root.add("trip", buildSummaryJson(trip, route, bus, origin, destination, analytics));
+        root.add("trip", buildSummaryJson(trip, route, bus, origin, destination, alighting,
+                analytics));
 
         JsonArray stopArray = new JsonArray();
         if (logs != null) {
@@ -141,8 +169,21 @@ public final class TripExportFormatter {
             @Nullable StopEntity destination,
             @Nullable List<StopTimeLogRow> logs,
             @Nullable List<TripTelemetrySampleEntity> samples) {
+        return buildCsv(trip, route, bus, origin, destination, null, logs, samples);
+    }
+
+    @NonNull
+    public static String buildCsv(
+            @NonNull TripEntity trip,
+            @Nullable RouteEntity route,
+            @Nullable BusEntity bus,
+            @Nullable StopEntity origin,
+            @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
+            @Nullable List<StopTimeLogRow> logs,
+            @Nullable List<TripTelemetrySampleEntity> samples) {
         StringBuilder out = new StringBuilder();
-        out.append(buildSummaryCsv(trip, route, bus, origin, destination, logs));
+        out.append(buildSummaryCsv(trip, route, bus, origin, destination, alighting, logs));
         out.append('\n');
         out.append(buildStopTimingsCsv(logs));
         out.append('\n');
@@ -159,7 +200,21 @@ public final class TripExportFormatter {
             @Nullable StopEntity destination,
             @Nullable List<StopTimeLogRow> logs,
             @Nullable List<TripTelemetrySampleEntity> samples) {
+        return buildText(trip, route, bus, origin, destination, null, logs, samples);
+    }
+
+    @NonNull
+    public static String buildText(
+            @NonNull TripEntity trip,
+            @Nullable RouteEntity route,
+            @Nullable BusEntity bus,
+            @Nullable StopEntity origin,
+            @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
+            @Nullable List<StopTimeLogRow> logs,
+            @Nullable List<TripTelemetrySampleEntity> samples) {
         TripAnalytics analytics = TripAnalytics.from(trip, extractLogs(logs));
+        boolean partial = trip.isPartialJourney();
         StringBuilder out = new StringBuilder();
         out.append("RunTime journey summary\n");
         out.append("Trip ID: ").append(trip.tripId).append('\n');
@@ -171,12 +226,25 @@ public final class TripExportFormatter {
                 && !bus.displayName.trim().isEmpty()
                 ? bus.displayName.trim() : "Unavailable").append('\n');
         out.append("From: ").append(stopText(origin, trip.startStopId)).append('\n');
-        out.append("To: ").append(stopText(destination, trip.endStopId)).append('\n');
+        if (partial) {
+            out.append("Planned destination: ")
+                    .append(stopText(destination, trip.endStopId)).append('\n');
+            out.append("Ended at: ")
+                    .append(stopText(alighting, alightingFallbackId(trip))).append('\n');
+        } else {
+            out.append("To: ").append(stopText(destination, trip.endStopId)).append('\n');
+        }
         out.append("Journey status: ").append(enumName(trip.journeyStatus)).append('\n');
+        out.append("Journey outcome: ").append(enumName(trip.getEffectiveOutcome())).append('\n');
+        out.append("Partial journey: ").append(partial ? "yes" : "no").append('\n');
         out.append("Manual entry: ").append(trip.isManualEntry ? "yes" : "no").append('\n');
         out.append("Synthetic debug data: ").append(trip.isSyntheticDebugData ? "yes" : "no")
                 .append('\n');
         out.append("Start: ").append(formatIsoOrUnavailable(analytics.startMillis)).append('\n');
+        out.append("Actual alighting: ").append(partial
+                ? formatIsoOrUnavailable(trip.actualAlightingMillis != null
+                        ? trip.actualAlightingMillis : 0L)
+                : "Unavailable").append('\n');
         out.append("Actual arrival: ").append(formatIsoOrUnavailable(
                 actualArrivalMillis(trip, analytics))).append('\n');
         out.append("Actual completion: ").append(formatIsoOrUnavailable(
@@ -265,12 +333,25 @@ public final class TripExportFormatter {
             @Nullable StopEntity destination,
             @Nullable List<StopTimeLogRow> logs,
             @Nullable List<TripTelemetrySampleEntity> samples) {
+        return buildZip(trip, route, bus, origin, destination, null, logs, samples);
+    }
+
+    @NonNull
+    public static byte[] buildZip(
+            @NonNull TripEntity trip,
+            @Nullable RouteEntity route,
+            @Nullable BusEntity bus,
+            @Nullable StopEntity origin,
+            @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
+            @Nullable List<StopTimeLogRow> logs,
+            @Nullable List<TripTelemetrySampleEntity> samples) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
             writeEntry(zip, "summary.json",
-                    buildJson(trip, route, bus, origin, destination, logs, samples));
+                    buildJson(trip, route, bus, origin, destination, alighting, logs, samples));
             writeEntry(zip, "summary.txt",
-                    buildText(trip, route, bus, origin, destination, logs, samples));
+                    buildText(trip, route, bus, origin, destination, alighting, logs, samples));
             writeEntry(zip, "stop-timings.csv", buildStopTimingsCsv(logs));
             writeEntry(zip, "telemetry.csv", buildTelemetryCsv(samples));
         } catch (IOException e) {
@@ -296,7 +377,9 @@ public final class TripExportFormatter {
             @Nullable BusEntity bus,
             @Nullable StopEntity origin,
             @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
             @NonNull TripAnalytics analytics) {
+        boolean partial = trip.isPartialJourney();
         JsonObject json = new JsonObject();
         json.addProperty("tripId", trip.tripId);
         json.addProperty("routeId", trip.routeId);
@@ -311,12 +394,24 @@ public final class TripExportFormatter {
         addNullableString(json, "busName", bus != null ? bus.displayName : null);
         json.add("origin", buildStopEndpointJson(origin, trip.startStopId));
         json.add("destination", buildStopEndpointJson(destination, trip.endStopId));
+        if (partial) {
+            JsonObject alightJson = buildStopEndpointJson(alighting, alightingFallbackId(trip));
+            json.add("alightingStop", alightJson);
+            json.add("actualEndpoint", alightJson.deepCopy());
+        } else {
+            json.add("alightingStop", JsonNull.INSTANCE);
+            json.add("actualEndpoint", buildStopEndpointJson(destination, trip.endStopId));
+        }
         json.addProperty("journeyStatus", enumName(trip.journeyStatus));
+        json.addProperty("journeyOutcome", enumName(trip.getEffectiveOutcome()));
+        json.addProperty("isPartialJourney", partial);
         json.addProperty("isManualEntry", trip.isManualEntry);
         json.addProperty("isSyntheticDebugData", trip.isSyntheticDebugData);
 
         addTimestamp(json, "requestedAtMillis", trip.requestedAtMillis);
         addTimestamp(json, "startMillis", analytics.startMillis);
+        addNullableTimestamp(json, "actualAlightingMillis",
+                partial ? trip.actualAlightingMillis : null);
         addTimestamp(json, "actualArrivalMillis", actualArrivalMillis(trip, analytics));
         addTimestamp(json, "actualCompletionMillis",
                 trip.actualCompletionMillis != null ? trip.actualCompletionMillis : 0L);
@@ -440,8 +535,10 @@ public final class TripExportFormatter {
             @Nullable BusEntity bus,
             @Nullable StopEntity origin,
             @Nullable StopEntity destination,
+            @Nullable StopEntity alighting,
             @Nullable List<StopTimeLogRow> logs) {
         TripAnalytics analytics = TripAnalytics.from(trip, extractLogs(logs));
+        boolean partial = trip.isPartialJourney();
         StringBuilder out = new StringBuilder();
         out.append(csvRow("field", "value")).append('\n');
         appendCsvSummaryValue(out, "tripId", String.valueOf(trip.tripId));
@@ -460,6 +557,24 @@ public final class TripExportFormatter {
         appendCsvSummaryValue(out, "destinationStopCode", destination != null
                 ? destination.stopCode : null);
         appendCsvSummaryValue(out, "journeyStatus", enumName(trip.journeyStatus));
+        appendCsvSummaryValue(out, "journeyOutcome", enumName(trip.getEffectiveOutcome()));
+        appendCsvSummaryValue(out, "isPartialJourney", String.valueOf(partial));
+        appendCsvSummaryValue(out, "alightingStopId", trip.alightingStopId);
+        appendCsvSummaryValue(out, "alightingStopName",
+                alighting != null ? alighting.stopName : null);
+        appendCsvSummaryValue(out, "alightingStopCode",
+                alighting != null ? alighting.stopCode : null);
+        appendCsvSummaryValue(out, "actualAlightingMillis",
+                timestampValue(partial && trip.actualAlightingMillis != null
+                        ? trip.actualAlightingMillis : 0L));
+        appendCsvSummaryValue(out, "actualEndpointStopId",
+                partial ? trip.alightingStopId : trip.endStopId);
+        appendCsvSummaryValue(out, "actualEndpointStopName", partial
+                ? (alighting != null ? alighting.stopName : null)
+                : (destination != null ? destination.stopName : null));
+        appendCsvSummaryValue(out, "actualEndpointStopCode", partial
+                ? (alighting != null ? alighting.stopCode : null)
+                : (destination != null ? destination.stopCode : null));
         appendCsvSummaryValue(out, "isManualEntry", String.valueOf(trip.isManualEntry));
         appendCsvSummaryValue(out, "isSyntheticDebugData",
                 String.valueOf(trip.isSyntheticDebugData));
@@ -767,9 +882,20 @@ public final class TripExportFormatter {
         return "";
     }
 
+    @NonNull
+    private static String alightingFallbackId(@NonNull TripEntity trip) {
+        if (trip.alightingStopId != null && !trip.alightingStopId.trim().isEmpty()) {
+            return trip.alightingStopId.trim();
+        }
+        return "Unavailable";
+    }
+
     private static long actualArrivalMillis(
             @NonNull TripEntity trip,
             @NonNull TripAnalytics analytics) {
+        if (trip.isPartialJourney()) {
+            return 0L;
+        }
         if (trip.actualArrivalMillis != null && trip.actualArrivalMillis > 0L) {
             return trip.actualArrivalMillis;
         }

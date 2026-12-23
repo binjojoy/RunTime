@@ -47,6 +47,7 @@ public interface TripDao {
      */
     @Query("SELECT * FROM trips WHERE routeId = :routeId "
             + "AND journeyStatus = 'COMPLETED' AND actualCompletionMillis IS NOT NULL "
+            + "AND journeyOutcome = 'DESTINATION_REACHED' "
             + "AND isSyntheticDebugData = 0 AND isManualEntry = 0 "
             + "ORDER BY requestedAtMillis DESC LIMIT :limit")
     List<TripEntity> getCompletedTripsByRouteSync(String routeId, int limit);
@@ -58,6 +59,7 @@ public interface TripDao {
      * window (mirroring the exclusions used for historical ETA samples).
      */
     @Query("SELECT t.* FROM trips t WHERE t.journeyStatus = 'COMPLETED' "
+            + "AND t.journeyOutcome = 'DESTINATION_REACHED' "
             + "AND t.actualCompletionMillis IS NOT NULL "
             + "AND t.observedOriginDepartureMillis IS NOT NULL "
             + "AND t.observedOriginDepartureMillis > 0 "
@@ -78,12 +80,14 @@ public interface TripDao {
 
     @Query("SELECT t.*, r.routeName AS routeName, b.displayName AS busDisplayName, "
             + "so.stopName AS originStopName, so.stopCode AS originStopCode, "
-            + "sd.stopName AS destinationStopName, sd.stopCode AS destinationStopCode "
+            + "sd.stopName AS destinationStopName, sd.stopCode AS destinationStopCode, "
+            + "sa.stopName AS alightingStopName, sa.stopCode AS alightingStopCode "
             + "FROM trips t "
             + "LEFT JOIN routes r ON r.routeId = t.routeId "
             + "LEFT JOIN buses b ON b.busId = t.busId "
             + "LEFT JOIN stops so ON so.stopId = t.startStopId "
             + "LEFT JOIN stops sd ON sd.stopId = t.endStopId "
+            + "LEFT JOIN stops sa ON sa.stopId = t.alightingStopId "
             + "WHERE t.journeyStatus = 'COMPLETED' AND t.actualCompletionMillis IS NOT NULL "
             + "AND t.isSyntheticDebugData = 0 "
             + "ORDER BY t.actualCompletionMillis DESC")
@@ -108,6 +112,7 @@ public interface TripDao {
     int countSyntheticDebugTripsSync();
 
     @Query("SELECT COUNT(*) FROM trips WHERE startStopId = :stopId OR endStopId = :stopId "
-            + "OR routeOriginStopId = :stopId OR boardingStopId = :stopId")
+            + "OR routeOriginStopId = :stopId OR boardingStopId = :stopId "
+            + "OR alightingStopId = :stopId")
     int countTripsReferencingStop(String stopId);
 }

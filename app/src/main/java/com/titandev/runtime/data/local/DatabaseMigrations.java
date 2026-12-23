@@ -154,6 +154,27 @@ public final class DatabaseMigrations {
     };
 
     /**
+     * Version 6 -> 7:
+     * - Adds journey outcome and intermediate alighting stop/time fields to trips.
+     * - Preserves legacy rows: completed trips remain destination-reached, cancelled trips become
+     *   cancelled, and all other legacy statuses become interrupted. No timing or stop data is
+     *   rewritten.
+     */
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `trips` ADD COLUMN `journeyOutcome` "
+                    + "TEXT NOT NULL DEFAULT 'DESTINATION_REACHED'");
+            db.execSQL("ALTER TABLE `trips` ADD COLUMN `alightingStopId` TEXT");
+            db.execSQL("ALTER TABLE `trips` ADD COLUMN `actualAlightingMillis` INTEGER");
+            db.execSQL("UPDATE `trips` SET `journeyOutcome` = CASE "
+                    + "WHEN `journeyStatus` = 'COMPLETED' THEN 'DESTINATION_REACHED' "
+                    + "WHEN `journeyStatus` = 'CANCELLED' THEN 'CANCELLED' "
+                    + "ELSE 'INTERRUPTED' END");
+        }
+    };
+
+    /**
      * Installs the SQLite triggers that enforce the stop-code invariant for every database,
      * whether it was freshly created at v4 or upgraded through {@link #MIGRATION_3_4}.
      */

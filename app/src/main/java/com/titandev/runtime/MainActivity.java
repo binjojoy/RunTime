@@ -18,6 +18,7 @@ import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.databinding.ActivityMainBinding;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.tracking.TrackingRecoveryStore;
 import com.titandev.runtime.tracking.TrackingSessionStore;
@@ -187,6 +188,10 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             trip.journeyStatus = targetStatus;
+            trip.journeyOutcome = targetStatus == JourneyStatus.CANCELLED
+                    ? JourneyOutcome.CANCELLED : JourneyOutcome.INTERRUPTED;
+            trip.alightingStopId = null;
+            trip.actualAlightingMillis = null;
             trip.actualCompletionMillis = null;
             trip.actualArrivalMillis = null;
             db.tripDao().update(trip);

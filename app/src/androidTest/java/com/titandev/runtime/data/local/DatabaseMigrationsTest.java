@@ -24,6 +24,7 @@ public class DatabaseMigrationsTest {
     private static final String DATABASE_NAME_V4 = "migration-3-4-test";
     private static final String DATABASE_NAME_V5 = "migration-4-5-test";
     private static final String DATABASE_NAME_V6 = "migration-5-6-test";
+    private static final String DATABASE_NAME_V7 = "migration-6-7-test";
 
     @Test
     public void migrationPreservesCoordinatesAndMarksNewUnmappedStops() throws Exception {
@@ -440,8 +441,105 @@ public class DatabaseMigrationsTest {
     }
 
     @Test
-    public void chainedMigrationFromPopulatedV1ToV6PreservesLegacyJourneysAndRelations() {
-        final String databaseName = "migration-1-6-populated-test";
+    public void migration6To7MapsLegacyOutcomesForPopulatedV6Database() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context.deleteDatabase(DATABASE_NAME_V7);
+        SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
+                SupportSQLiteOpenHelper.Configuration.builder(context)
+                        .name(DATABASE_NAME_V7)
+                        .callback(new SupportSQLiteOpenHelper.Callback(2) {
+                            @Override
+                            public void onCreate(@NonNull SupportSQLiteDatabase db) {
+                                createV2Schema(db);
+                            }
+
+                            @Override
+                            public void onUpgrade(
+                                    @NonNull SupportSQLiteDatabase db,
+                                    int oldVersion,
+                                    int newVersion) {
+                                throw new IllegalStateException("Unexpected test DB upgrade.");
+                            }
+                        })
+                        .build());
+        SupportSQLiteDatabase migrated = helper.getWritableDatabase();
+        try {
+            insertV2Fixture(migrated);
+            DatabaseMigrations.MIGRATION_2_3.migrate(migrated);
+            migrated.setVersion(3);
+            DatabaseMigrations.MIGRATION_3_4.migrate(migrated);
+            migrated.setVersion(4);
+            DatabaseMigrations.MIGRATION_4_5.migrate(migrated);
+            migrated.setVersion(5);
+            DatabaseMigrations.MIGRATION_5_6.migrate(migrated);
+            migrated.setVersion(6);
+
+            String cloneTrip = "INSERT INTO trips (tripId, routeId, busId, operator, "
+                    + "serviceClass, startStopId, endStopId, routeOriginStopId, boardingStopId, "
+                    + "journeyStatus, requestedAtMillis, boardingStandReachedMillis, "
+                    + "actualBoardingMillis, observedOriginDepartureMillis, "
+                    + "inferredOriginDepartureMillis, actualCompletionMillis, "
+                    + "initialBaselineArrivalMillis, initialExpectedArrivalMillis, "
+                    + "livePredictedArrivalMillis, actualArrivalMillis, "
+                    + "arrivalDeviationMinutes, predictionSource, predictionConfidence, "
+                    + "dayOfWeek, totalMovingSec, totalStopDwellSec, totalTrafficDelaySec, "
+                    + "avgSpeedKmh, topSpeedKmh, mapBaselineDurationSec, isManualEntry, "
+                    + "isSyntheticDebugData) "
+                    + "SELECT %d, routeId, busId, operator, serviceClass, startStopId, "
+                    + "endStopId, routeOriginStopId, boardingStopId, '%s', requestedAtMillis, "
+                    + "boardingStandReachedMillis, actualBoardingMillis, "
+                    + "observedOriginDepartureMillis, inferredOriginDepartureMillis, "
+                    + "actualCompletionMillis, initialBaselineArrivalMillis, "
+                    + "initialExpectedArrivalMillis, livePredictedArrivalMillis, "
+                    + "actualArrivalMillis, arrivalDeviationMinutes, predictionSource, "
+                    + "predictionConfidence, dayOfWeek, totalMovingSec, totalStopDwellSec, "
+                    + "totalTrafficDelaySec, avgSpeedKmh, topSpeedKmh, "
+                    + "mapBaselineDurationSec, isManualEntry, isSyntheticDebugData "
+                    + "FROM trips WHERE tripId = 20";
+            migrated.execSQL(String.format(cloneTrip, 21, "CANCELLED"));
+            migrated.execSQL(String.format(cloneTrip, 22, "INTERRUPTED"));
+            migrated.execSQL(String.format(cloneTrip, 23, "PENDING_LOCATION_VERIFICATION"));
+
+            DatabaseMigrations.MIGRATION_6_7.migrate(migrated);
+            migrated.setVersion(7);
+            assertEquals(7, migrated.getVersion());
+
+            // Legacy completed rows become destination-reached partial-safe defaults; other
+            // statuses map to cancelled/interrupted without fabricating alighting data.
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
+                    + "WHERE tripId = 20 AND journeyStatus = 'COMPLETED' "
+                    + "AND journeyOutcome = 'DESTINATION_REACHED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL "
+                    + "AND actualCompletionMillis = 5000000 "
+                    + "AND actualArrivalMillis = 5000000 AND arrivalDeviationMinutes = 0"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
+                    + "WHERE tripId = 21 AND journeyStatus = 'CANCELLED' "
+                    + "AND journeyOutcome = 'CANCELLED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
+                    + "WHERE tripId = 22 AND journeyStatus = 'INTERRUPTED' "
+                    + "AND journeyOutcome = 'INTERRUPTED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL"));
+            assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
+                    + "WHERE tripId = 23 AND journeyStatus = 'PENDING_LOCATION_VERIFICATION' "
+                    + "AND journeyOutcome = 'INTERRUPTED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL"));
+
+            // Existing stop logs, telemetry and stops are untouched by the outcome backfill.
+            assertEquals(1, count(migrated,
+                    "SELECT COUNT(*) FROM stop_time_logs WHERE logId = 40 AND tripId = 20"));
+            assertEquals(1, count(migrated,
+                    "SELECT COUNT(*) FROM trip_telemetry_samples WHERE sampleId = 30"));
+            assertEquals(3, count(migrated, "SELECT COUNT(*) FROM stops"));
+        } finally {
+            helper.close();
+            context.deleteDatabase(DATABASE_NAME_V7);
+        }
+    }
+
+    @Test
+    public void chainedMigrationFromPopulatedV1ToV7PreservesLegacyJourneysAndRelations() {
+        final String databaseName = "migration-1-7-populated-test";
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteDatabase(databaseName);
         SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
@@ -476,8 +574,10 @@ public class DatabaseMigrationsTest {
             migrated.setVersion(5);
             DatabaseMigrations.MIGRATION_5_6.migrate(migrated);
             migrated.setVersion(6);
+            DatabaseMigrations.MIGRATION_6_7.migrate(migrated);
+            migrated.setVersion(7);
 
-            assertEquals(6, migrated.getVersion());
+            assertEquals(7, migrated.getVersion());
 
             // Stops, routes and ordered route stops survive every migration step.
             assertEquals(3, count(migrated, "SELECT COUNT(*) FROM stops"));
@@ -513,6 +613,8 @@ public class DatabaseMigrationsTest {
             // incomplete v1 trip maps to INTERRUPTED without invented completion.
             assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
                     + "WHERE tripId = 10 AND journeyStatus = 'COMPLETED' "
+                    + "AND journeyOutcome = 'DESTINATION_REACHED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL "
                     + "AND requestedAtMillis = 1000000 AND routeOriginStopId = 'stop_a' "
                     + "AND observedOriginDepartureMillis IS NULL "
                     + "AND inferredOriginDepartureMillis IS NULL "
@@ -530,6 +632,8 @@ public class DatabaseMigrationsTest {
                     + "AND avgSpeedKmh = 30.0 AND topSpeedKmh = 50.0"));
             assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
                     + "WHERE tripId = 11 AND journeyStatus = 'INTERRUPTED' "
+                    + "AND journeyOutcome = 'INTERRUPTED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL "
                     + "AND actualCompletionMillis IS NULL "
                     + "AND actualArrivalMillis IS NULL "
                     + "AND totalUnexpectedHaltSec = 0 AND totalSlowCongestionSec = 0"));
@@ -570,8 +674,8 @@ public class DatabaseMigrationsTest {
     }
 
     @Test
-    public void chainedMigrationFromPopulatedV2ToV6PreservesTelemetryAndExistingFields() {
-        final String databaseName = "migration-2-6-populated-test";
+    public void chainedMigrationFromPopulatedV2ToV7PreservesTelemetryAndExistingFields() {
+        final String databaseName = "migration-2-7-populated-test";
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.deleteDatabase(databaseName);
         SupportSQLiteOpenHelper helper = new FrameworkSQLiteOpenHelperFactory().create(
@@ -604,8 +708,10 @@ public class DatabaseMigrationsTest {
             migrated.setVersion(5);
             DatabaseMigrations.MIGRATION_5_6.migrate(migrated);
             migrated.setVersion(6);
+            DatabaseMigrations.MIGRATION_6_7.migrate(migrated);
+            migrated.setVersion(7);
 
-            assertEquals(6, migrated.getVersion());
+            assertEquals(7, migrated.getVersion());
 
             assertEquals(1, count(migrated,
                     "SELECT COUNT(*) FROM trip_telemetry_samples"));
@@ -619,6 +725,8 @@ public class DatabaseMigrationsTest {
             // Existing v2 trip prediction and departure fields are preserved verbatim.
             assertEquals(1, count(migrated, "SELECT COUNT(*) FROM trips "
                     + "WHERE tripId = 20 AND journeyStatus = 'COMPLETED' "
+                    + "AND journeyOutcome = 'DESTINATION_REACHED' "
+                    + "AND alightingStopId IS NULL AND actualAlightingMillis IS NULL "
                     + "AND requestedAtMillis = 1000000 "
                     + "AND boardingStandReachedMillis = 1010000 "
                     + "AND actualBoardingMillis = 1020000 "

@@ -9,6 +9,7 @@ import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -416,10 +417,17 @@ public class HomeFragment extends Fragment {
                 ? HistoryFormats.timeRange(start, end)
                 : HistoryFormats.dateTime(start));
 
-        binding.tvHomeRecentBadge.setText(
-                TripHistoryAdapter.statusLabel(requireContext(), analytics.arrival));
-        TripHistoryAdapter.applyStatusStyle(
-                requireContext(), binding.tvHomeRecentBadge, analytics.arrival);
+        if (trip.isPartialJourney()) {
+            binding.tvHomeRecentBadge.setText(R.string.history_partial_journey);
+            binding.tvHomeRecentBadge.setBackgroundResource(R.drawable.bg_tag_neutral);
+            binding.tvHomeRecentBadge.setTextColor(
+                    ContextCompat.getColor(requireContext(), R.color.rt_on_surface_variant));
+        } else {
+            binding.tvHomeRecentBadge.setText(
+                    TripHistoryAdapter.statusLabel(requireContext(), analytics.arrival));
+            TripHistoryAdapter.applyStatusStyle(
+                    requireContext(), binding.tvHomeRecentBadge, analytics.arrival);
+        }
 
         double avgSpeed = Double.isFinite(trip.avgSpeedKmh)
                 ? Math.max(0.0, trip.avgSpeedKmh) : 0.0;
@@ -439,10 +447,20 @@ public class HomeFragment extends Fragment {
 
     @NonNull
     private String buildCorridorLabel(@NonNull TripHistoryRow row) {
+        boolean partial = row.trip != null && row.trip.isPartialJourney();
         String origin = formatStopLabel(row.originStopCode, row.originStopName);
-        String dest = formatStopLabel(row.destinationStopCode, row.destinationStopName);
+        String dest = partial
+                ? formatStopLabel(row.alightingStopCode, row.alightingStopName)
+                : formatStopLabel(row.destinationStopCode, row.destinationStopName);
+        if (dest == null && partial && row.trip.alightingStopId != null
+                && !row.trip.alightingStopId.trim().isEmpty()) {
+            dest = row.trip.alightingStopId.trim();
+        }
         if (origin != null && dest != null) {
             return origin + " \u2192 " + dest;
+        }
+        if (partial && dest != null) {
+            return getString(R.string.history_partial_ended_at_format, dest);
         }
         if (row.routeName != null && !row.routeName.trim().isEmpty()) {
             return row.routeName.trim();

@@ -16,6 +16,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -182,6 +183,8 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
             BusEntity bus = trip.busId != null ? db.busDao().getByIdSync(trip.busId) : null;
             StopEntity origin = db.stopDao().getByIdSync(trip.startStopId);
             StopEntity destination = db.stopDao().getByIdSync(trip.endStopId);
+            StopEntity alighting = trip.alightingStopId != null
+                    ? db.stopDao().getByIdSync(trip.alightingStopId) : null;
             List<StopTimeLogRow> logs = db.stopTimeLogDao().getLogRowsForTripSync(tripId);
             List<TripTelemetrySampleEntity> samples =
                     db.tripTelemetryDao().getSamplesForTripSync(tripId);
@@ -191,7 +194,7 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
                     return;
                 }
                 latestTrip = trip;
-                renderTrip(trip, route, bus, origin, destination, logs, samples);
+                renderTrip(trip, route, bus, origin, destination, alighting, logs, samples);
             });
         });
     }
@@ -210,6 +213,7 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
                             @Nullable BusEntity bus,
                             @Nullable StopEntity origin,
                             @Nullable StopEntity destination,
+                            @Nullable StopEntity alighting,
                             @Nullable List<StopTimeLogRow> logs,
                             @Nullable List<TripTelemetrySampleEntity> samples) {
         if (binding == null) {
@@ -218,18 +222,38 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
         binding.tvDetailMissing.setVisibility(View.GONE);
         binding.detailContent.setVisibility(View.VISIBLE);
 
+        boolean partial = trip.isPartialJourney();
         String originLabel = formatStopLabel(origin);
-        String destLabel = formatStopLabel(destination);
+        String plannedDestLabel = formatStopLabel(destination);
+        String alightLabel = formatStopLabel(alighting);
+        if (alightLabel == null && partial && trip.alightingStopId != null
+                && !trip.alightingStopId.trim().isEmpty()) {
+            alightLabel = trip.alightingStopId.trim();
+        }
+        String actualEndpointLabel = partial ? alightLabel : plannedDestLabel;
         String routeName = route != null && route.routeName != null ? route.routeName.trim() : "";
         String corridorTitle;
-        if (originLabel != null && destLabel != null) {
-            corridorTitle = originLabel + " \u2192 " + destLabel;
+        if (originLabel != null && actualEndpointLabel != null) {
+            corridorTitle = originLabel + " \u2192 " + actualEndpointLabel;
+        } else if (partial && actualEndpointLabel != null) {
+            corridorTitle = getString(
+                    R.string.history_partial_ended_at_format, actualEndpointLabel);
         } else if (!routeName.isEmpty()) {
             corridorTitle = routeName;
         } else {
             corridorTitle = getString(R.string.history_unknown_route);
         }
         binding.tvDetailCorridor.setText(corridorTitle);
+
+        if (partial) {
+            String endedAt = actualEndpointLabel != null ? actualEndpointLabel : trip.endStopId;
+            String planned = plannedDestLabel != null ? plannedDestLabel : trip.endStopId;
+            binding.tvDetailPartialNotice.setVisibility(View.VISIBLE);
+            binding.tvDetailPartialNotice.setText(getString(
+                    R.string.history_detail_partial_notice_format, endedAt, planned));
+        } else {
+            binding.tvDetailPartialNotice.setVisibility(View.GONE);
+        }
 
         boolean showRouteName = !routeName.isEmpty() && !routeName.equals(corridorTitle);
         if (showRouteName) {
@@ -270,10 +294,17 @@ public class TripDetailBottomSheet extends BottomSheetDialogFragment {
                 HistoryFormats.durationOrUnavailable(analytics.actualDurationSec));
         binding.tvDetailExpectedDurationValue.setText(
                 HistoryFormats.durationOrUnavailable(analytics.expectedDurationSec));
-        binding.tvDetailArrivalStatus.setText(
-                TripHistoryAdapter.statusLabel(ctx, analytics.arrival));
-        TripHistoryAdapter.applyStatusStyle(
-                ctx, binding.tvDetailArrivalStatus, analytics.arrival);
+        if (partial) {
+            binding.tvDetailArrivalStatus.setText(R.string.history_partial_journey);
+            binding.tvDetailArrivalStatus.setBackgroundResource(R.drawable.bg_tag_neutral);
+            binding.tvDetailArrivalStatus.setTextColor(
+                    ContextCompat.getColor(ctx, R.color.rt_on_surface_variant));
+        } else {
+            binding.tvDetailArrivalStatus.setText(
+                    TripHistoryAdapter.statusLabel(ctx, analytics.arrival));
+            TripHistoryAdapter.applyStatusStyle(
+                    ctx, binding.tvDetailArrivalStatus, analytics.arrival);
+        }
 
         binding.tvDetailMovingValue.setText(HistoryFormats.duration(analytics.movingSec));
         binding.tvDetailDwellValue.setText(HistoryFormats.duration(analytics.dwellSec));

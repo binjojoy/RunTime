@@ -5,6 +5,7 @@ import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
@@ -20,6 +21,7 @@ import java.time.ZonedDateTime;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class StopTimeEditRulesTest {
@@ -117,6 +119,30 @@ public class StopTimeEditRulesTest {
         // Non-destination edits leave recorded arrival/completion untouched.
         assertEquals(Long.valueOf(EXPECTED_ARRIVAL), trip.actualArrivalMillis);
         assertEquals(Long.valueOf(EXPECTED_ARRIVAL), trip.actualCompletionMillis);
+    }
+
+    @Test
+    public void partialJourneyDestinationEditNeverFabricatesDestinationArrival() {
+        TripEntity trip = buildTrip();
+        long alighting = EXPECTED_ARRIVAL - 100_000L;
+        trip.journeyOutcome = JourneyOutcome.ALIGHTED_EARLY;
+        trip.alightingStopId = "stop_mid";
+        trip.actualAlightingMillis = alighting;
+        trip.actualCompletionMillis = alighting;
+        trip.actualArrivalMillis = null;
+        trip.arrivalDeviationMinutes = null;
+        StopTimeLogEntity log = buildLog("stop_dest", 10_000L, 14_000L, 4L,
+                HaltReason.NONE, false, "OBSERVED");
+
+        StopTimeEditRules.Result result = StopTimeEditRules.apply(
+                trip, log, 200_000L, 230_000L, null, true);
+
+        assertEquals(StopTimeEditRules.Result.APPLIED, result);
+        assertNull(trip.actualArrivalMillis);
+        assertEquals(Long.valueOf(alighting), trip.actualAlightingMillis);
+        assertEquals(Long.valueOf(alighting), trip.actualCompletionMillis);
+        assertNull(trip.arrivalDeviationMinutes);
+        assertNull(TripArrivalStatus.evaluate(trip).signedDeviationMinutesOrNull());
     }
 
     @Test

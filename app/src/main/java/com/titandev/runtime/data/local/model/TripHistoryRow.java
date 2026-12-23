@@ -31,4 +31,10 @@ public class TripHistoryRow {
 
     @Nullable
     public String destinationStopCode;
+
+    @Nullable
+    public String alightingStopName;
+
+    @Nullable
+    public String alightingStopCode;
 }

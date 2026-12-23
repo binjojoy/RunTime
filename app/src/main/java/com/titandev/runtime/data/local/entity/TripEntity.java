@@ -9,6 +9,7 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import com.titandev.runtime.domain.EtaEstimateSource;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
@@ -96,6 +97,26 @@ public class TripEntity {
 
     @NonNull
     public JourneyStatus journeyStatus;
+
+    /**
+     * How the journey ended. Partial completed journeys use {@link JourneyOutcome#ALIGHTED_EARLY}.
+     */
+    @NonNull
+    @ColumnInfo(defaultValue = "DESTINATION_REACHED")
+    public JourneyOutcome journeyOutcome;
+
+    /**
+     * Stop where the rider actually got off for a partial journey, or null otherwise.
+     * Never overwrites {@link #endStopId}, which keeps the route's planned destination.
+     */
+    @Nullable
+    public String alightingStopId;
+
+    /**
+     * Actual time the rider got off at an intermediate stop, or null otherwise.
+     */
+    @Nullable
+    public Long actualAlightingMillis;
 
     /**
      * Time the user tapped Start (actual).
@@ -249,6 +270,9 @@ public class TripEntity {
         this.routeOriginStopId = routeOriginStopId;
         this.boardingStopId = boardingStopId;
         this.journeyStatus = journeyStatus;
+        this.journeyOutcome = JourneyOutcome.DESTINATION_REACHED;
+        this.alightingStopId = null;
+        this.actualAlightingMillis = null;
         this.requestedAtMillis = requestedAtMillis;
         this.boardingStandReachedMillis = boardingStandReachedMillis;
         this.actualBoardingMillis = actualBoardingMillis;
@@ -282,6 +306,29 @@ public class TripEntity {
 
     public boolean isCompletedJourney() {
         return getEffectiveStatus() == JourneyStatus.COMPLETED;
+    }
+
+    @NonNull
+    public JourneyOutcome getEffectiveOutcome() {
+        if (journeyOutcome != null) {
+            return journeyOutcome;
+        }
+        JourneyStatus status = getEffectiveStatus();
+        if (status == JourneyStatus.CANCELLED) {
+            return JourneyOutcome.CANCELLED;
+        }
+        if (status == JourneyStatus.INTERRUPTED) {
+            return JourneyOutcome.INTERRUPTED;
+        }
+        return JourneyOutcome.DESTINATION_REACHED;
+    }
+
+    /**
+     * True only for a completed partial journey ended at an intermediate stop.
+     */
+    public boolean isPartialJourney() {
+        return getEffectiveStatus() == JourneyStatus.COMPLETED
+                && getEffectiveOutcome() == JourneyOutcome.ALIGHTED_EARLY;
     }
 
     public long getCompletionTimeMillis() {

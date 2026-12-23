@@ -606,7 +606,7 @@ public class DiagnosticsActivity extends AppCompatActivity {
             return;
         }
         try {
-            startService(LiveTrackingService.buildStopIntent(this));
+            startService(LiveTrackingService.buildStopWithoutAlightingIntent(this));
             Snackbar.make(binding.getRoot(), R.string.diagnostics_simulation_stop_requested,
                     Snackbar.LENGTH_SHORT).show();
             binding.getRoot().postDelayed(this::refreshState, 700L);

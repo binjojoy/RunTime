@@ -149,6 +149,12 @@ public class TimelineViewModel extends AndroidViewModel {
         public final boolean simulated;
         @NonNull
         public final String routeIssueMessage;
+        public final boolean stopConfirmationPending;
+        public final boolean stopConfirmationAlightingCandidate;
+        @Nullable
+        public final String pendingAlightStopId;
+        @Nullable
+        public final String pendingAlightStopName;
 
         public TimelineUiState(
                 String headerTitle,
@@ -180,7 +186,11 @@ public class TimelineViewModel extends AndroidViewModel {
                 double progressFraction,
                 @NonNull HaltReason activeHaltReason,
                 boolean simulated,
-                @NonNull String routeIssueMessage) {
+                @NonNull String routeIssueMessage,
+                boolean stopConfirmationPending,
+                boolean stopConfirmationAlightingCandidate,
+                @Nullable String pendingAlightStopId,
+                @Nullable String pendingAlightStopName) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -211,6 +221,10 @@ public class TimelineViewModel extends AndroidViewModel {
             this.activeHaltReason = activeHaltReason;
             this.simulated = simulated;
             this.routeIssueMessage = routeIssueMessage;
+            this.stopConfirmationPending = stopConfirmationPending;
+            this.stopConfirmationAlightingCandidate = stopConfirmationAlightingCandidate;
+            this.pendingAlightStopId = pendingAlightStopId;
+            this.pendingAlightStopName = pendingAlightStopName;
         }
     }
 
@@ -261,6 +275,12 @@ public class TimelineViewModel extends AndroidViewModel {
     private boolean simulated = false;
     @NonNull
     private String routeIssueMessage = "";
+    private boolean stopConfirmationPending = false;
+    private boolean stopConfirmationAlightingCandidate = false;
+    @Nullable
+    private String pendingAlightStopId;
+    @Nullable
+    private String pendingAlightStopName;
 
     public TimelineViewModel(@NonNull Application application) {
         super(application);
@@ -389,6 +409,10 @@ public class TimelineViewModel extends AndroidViewModel {
         simulated = false;
         noticeMessage = "";
         noticeTimestampMillis = 0L;
+        stopConfirmationPending = false;
+        stopConfirmationAlightingCandidate = false;
+        pendingAlightStopId = null;
+        pendingAlightStopName = null;
         liveStopSnapshots.clear();
     }
 
@@ -403,7 +427,8 @@ public class TimelineViewModel extends AndroidViewModel {
             }
             for (TripEntity trip : trips) {
                 if (trip == null || trip.serviceClass == null
-                        || trip.isManualEntry || trip.isSyntheticDebugData) {
+                        || trip.isManualEntry || trip.isSyntheticDebugData
+                        || trip.isPartialJourney()) {
                     continue;
                 }
                 long departureReferenceMillis = trip.getOriginDepartureReferenceMillis();
@@ -592,6 +617,10 @@ public class TimelineViewModel extends AndroidViewModel {
             speedKmh = 0.0;
             noticeMessage = "";
             noticeTimestampMillis = 0L;
+            stopConfirmationPending = false;
+            stopConfirmationAlightingCandidate = false;
+            pendingAlightStopId = null;
+            pendingAlightStopName = null;
             liveStopSnapshots.clear();
         }
         publishState();
@@ -674,6 +703,50 @@ public class TimelineViewModel extends AndroidViewModel {
         publishState();
     }
 
+    public void confirmAlight(@NonNull String stopId) {
+        synchronized (this) {
+            if (!stopConfirmationPending || !stopConfirmationAlightingCandidate
+                    || pendingAlightStopId == null
+                    || !pendingAlightStopId.equals(stopId)) {
+                return;
+            }
+        }
+        try {
+            Application app = getApplication();
+            app.startService(LiveTrackingService.buildConfirmAlightIntent(app, stopId));
+        } catch (RuntimeException ignored) {
+            // Service remains available for another attempt while the dialog stays pending.
+        }
+    }
+
+    public void stopWithoutAlighting() {
+        synchronized (this) {
+            if (!stopConfirmationPending) {
+                return;
+            }
+        }
+        try {
+            Application app = getApplication();
+            app.startService(LiveTrackingService.buildStopWithoutAlightingIntent(app));
+        } catch (RuntimeException ignored) {
+            // Service remains unavailable; the session is left unchanged.
+        }
+    }
+
+    public void keepTracking() {
+        synchronized (this) {
+            if (!stopConfirmationPending) {
+                return;
+            }
+        }
+        try {
+            Application app = getApplication();
+            app.startService(LiveTrackingService.buildKeepTrackingIntent(app));
+        } catch (RuntimeException ignored) {
+            // Service remains unavailable; the session is left unchanged.
+        }
+    }
+
     private void onLiveSnapshot(@Nullable TrackingSessionStore.LiveSnapshot snapshot) {
         if (snapshot == null) {
             return;
@@ -736,6 +809,13 @@ public class TimelineViewModel extends AndroidViewModel {
         activeHaltReason = snapshot.activeHaltReason != null
                 ? snapshot.activeHaltReason : HaltReason.NONE;
         simulated = snapshot.simulated;
+        stopConfirmationPending = snapshot.stopConfirmationPending && !snapshot.finalized;
+        stopConfirmationAlightingCandidate = stopConfirmationPending
+                && snapshot.stopConfirmationAlightingCandidate;
+        pendingAlightStopId = stopConfirmationAlightingCandidate
+                ? snapshot.pendingAlightStopId : null;
+        pendingAlightStopName = stopConfirmationAlightingCandidate
+                ? snapshot.pendingAlightStopName : null;
         noticeMessage = snapshot.noticeMessage != null ? snapshot.noticeMessage : "";
         noticeTimestampMillis = noticeMessage.isEmpty() ? 0L : snapshot.timestampMillis;
         if (snapshot.originDepartureAnchorMillis > 0L
@@ -818,7 +898,11 @@ public class TimelineViewModel extends AndroidViewModel {
                 progressFraction,
                 activeHaltReason,
                 simulated,
-                routeIssueMessage
+                routeIssueMessage,
+                stopConfirmationPending,
+                stopConfirmationAlightingCandidate,
+                pendingAlightStopId,
+                pendingAlightStopName
         ));
     }
 

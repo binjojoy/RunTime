@@ -58,6 +58,8 @@ public final class TripExportRepository {
         BusEntity bus = trip.busId != null ? db.busDao().getByIdSync(trip.busId) : null;
         StopEntity origin = db.stopDao().getByIdSync(trip.startStopId);
         StopEntity destination = db.stopDao().getByIdSync(trip.endStopId);
+        StopEntity alighting = trip.alightingStopId != null
+                ? db.stopDao().getByIdSync(trip.alightingStopId) : null;
         List<StopTimeLogRow> logs = db.stopTimeLogDao().getLogRowsForTripSync(tripId);
         List<TripTelemetrySampleEntity> samples =
                 db.tripTelemetryDao().getSamplesForTripSync(tripId);
@@ -65,7 +67,7 @@ public final class TripExportRepository {
         byte[] payload;
         try {
             payload = TripExportFormatter.buildBytes(
-                    format, trip, route, bus, origin, destination, logs, samples);
+                    format, trip, route, bus, origin, destination, alighting, logs, samples);
         } catch (RuntimeException e) {
             return ExportResult.WRITE_FAILED;
         }

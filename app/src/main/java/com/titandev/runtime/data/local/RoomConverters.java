@@ -4,6 +4,7 @@ import androidx.room.TypeConverter;
 
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
@@ -75,6 +76,23 @@ public final class RoomConverters {
             return JourneyStatus.valueOf(value);
         } catch (IllegalArgumentException ignored) {
             return JourneyStatus.INTERRUPTED;
+        }
+    }
+
+    @TypeConverter
+    public static String fromJourneyOutcome(JourneyOutcome value) {
+        return value != null ? value.name() : null;
+    }
+
+    @TypeConverter
+    public static JourneyOutcome toJourneyOutcome(String value) {
+        if (value == null) {
+            return JourneyOutcome.DESTINATION_REACHED;
+        }
+        try {
+            return JourneyOutcome.valueOf(value);
+        } catch (IllegalArgumentException ignored) {
+            return JourneyOutcome.DESTINATION_REACHED;
         }
     }
 

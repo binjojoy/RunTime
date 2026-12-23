@@ -72,7 +72,7 @@ public final class StopTimeEditRules {
         long dwellDelta = log.dwellSec - previousDwellSec;
         trip.totalStopDwellSec = Math.max(0L, trip.totalStopDwellSec + dwellDelta);
 
-        if (isDestinationStop) {
+        if (isDestinationStop && !trip.isPartialJourney()) {
             trip.actualArrivalMillis = actualReachMillis;
             trip.actualCompletionMillis = actualLeaveMillis;
             trip.arrivalDeviationMinutes =

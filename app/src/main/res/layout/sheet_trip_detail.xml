@@ -84,6 +84,16 @@
                 android:textSize="13sp" />
 
             <TextView
+                android:id="@+id/tvDetailPartialNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:fontFamily="@font/dm_sans_medium"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/tvDetailTimeRange"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -7,6 +7,7 @@ import android.view.View;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -51,6 +52,10 @@ public class TimelineActivity extends AppCompatActivity {
     private long lastShownNoticeTimestampMillis = -1L;
     private AppPreferences prefs;
     private boolean haltAlertEpisodeActive = false;
+    @Nullable
+    private AlertDialog stopConfirmationDialog;
+    @Nullable
+    private String stopConfirmationDialogKey;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -312,6 +317,91 @@ public class TimelineActivity extends AppCompatActivity {
             lastShownNoticeTimestampMillis = state.noticeTimestampMillis;
             Snackbar.make(binding.getRoot(), state.noticeMessage, Snackbar.LENGTH_LONG).show();
         }
+        renderStopConfirmationDialog(state);
+    }
+
+    private void renderStopConfirmationDialog(@NonNull TimelineViewModel.TimelineUiState state) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (!state.stopConfirmationPending) {
+            if (stopConfirmationDialog != null) {
+                AlertDialog existing = stopConfirmationDialog;
+                stopConfirmationDialog = null;
+                stopConfirmationDialogKey = null;
+                existing.dismiss();
+            }
+            return;
+        }
+        String stopId = state.stopConfirmationAlightingCandidate
+                ? state.pendingAlightStopId : null;
+        String key = stopId != null ? "alight:" + stopId : "stop-without-alighting";
+        if (stopConfirmationDialog != null
+                && stopConfirmationDialog.isShowing()
+                && key.equals(stopConfirmationDialogKey)) {
+            return;
+        }
+        if (stopConfirmationDialog != null) {
+            stopConfirmationDialog.dismiss();
+        }
+        stopConfirmationDialogKey = key;
+        final boolean[] actionTaken = {false};
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        if (stopId != null) {
+            String stopName = state.pendingAlightStopName != null
+                    && !state.pendingAlightStopName.trim().isEmpty()
+                    ? state.pendingAlightStopName.trim() : stopId;
+            builder.setTitle(getString(R.string.timeline_alight_dialog_title, stopName))
+                    .setPositiveButton(R.string.timeline_alight_dialog_confirm,
+                            (dialog, which) -> {
+                                actionTaken[0] = true;
+                                viewModel.confirmAlight(stopId);
+                            })
+                    .setNegativeButton(R.string.timeline_alight_dialog_keep,
+                            (dialog, which) -> {
+                                actionTaken[0] = true;
+                                viewModel.keepTracking();
+                            })
+                    .setNeutralButton(R.string.timeline_stop_dialog_cancel,
+                            (dialog, which) -> {
+                                actionTaken[0] = true;
+                                viewModel.keepTracking();
+                            });
+        } else {
+            builder.setTitle(R.string.timeline_stop_without_alight_dialog_title)
+                    .setMessage(R.string.timeline_stop_without_alight_dialog_body)
+                    .setPositiveButton(R.string.timeline_stop_without_alight_dialog_confirm,
+                            (dialog, which) -> {
+                                actionTaken[0] = true;
+                                viewModel.stopWithoutAlighting();
+                            })
+                    .setNegativeButton(R.string.timeline_stop_dialog_keep,
+                            (dialog, which) -> {
+                                actionTaken[0] = true;
+                                viewModel.keepTracking();
+                            })
+                    .setNeutralButton(R.string.timeline_stop_dialog_cancel,
+                            (dialog, which) -> {
+                                actionTaken[0] = true;
+                                viewModel.keepTracking();
+                            });
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnCancelListener(d -> {
+            actionTaken[0] = true;
+            viewModel.keepTracking();
+        });
+        dialog.setOnDismissListener(d -> {
+            if (stopConfirmationDialog == d) {
+                stopConfirmationDialog = null;
+                stopConfirmationDialogKey = null;
+            }
+            if (!actionTaken[0] && !isFinishing() && !isDestroyed()) {
+                viewModel.keepTracking();
+            }
+        });
+        stopConfirmationDialog = dialog;
+        dialog.show();
     }
 
     private void renderHaltAlert(@NonNull TimelineViewModel.TimelineUiState state) {

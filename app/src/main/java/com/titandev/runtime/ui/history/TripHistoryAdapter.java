@@ -63,6 +63,9 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
                                     b.boardingStandReachedMillis)
                             && Objects.equals(a.actualCompletionMillis, b.actualCompletionMillis)
                             && Objects.equals(a.actualArrivalMillis, b.actualArrivalMillis)
+                            && a.getEffectiveOutcome() == b.getEffectiveOutcome()
+                            && Objects.equals(a.alightingStopId, b.alightingStopId)
+                            && Objects.equals(a.actualAlightingMillis, b.actualAlightingMillis)
                             && Objects.equals(a.initialExpectedArrivalMillis,
                                     b.initialExpectedArrivalMillis)
                             && Objects.equals(oldItem.routeName, newItem.routeName)
@@ -71,7 +74,11 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
                             && Objects.equals(oldItem.destinationStopName,
                                     newItem.destinationStopName)
                             && Objects.equals(oldItem.destinationStopCode,
-                                    newItem.destinationStopCode);
+                                    newItem.destinationStopCode)
+                            && Objects.equals(oldItem.alightingStopName,
+                                    newItem.alightingStopName)
+                            && Objects.equals(oldItem.alightingStopCode,
+                                    newItem.alightingStopCode);
                 }
             };
 
@@ -99,11 +106,20 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
         void bind(@NonNull TripHistoryRow row) {
             Context ctx = binding.getRoot().getContext();
             TripEntity trip = row.trip;
+            boolean partial = trip.isPartialJourney();
             String originLabel = formatStopLabel(row.originStopCode, row.originStopName);
-            String destLabel = formatStopLabel(row.destinationStopCode, row.destinationStopName);
+            String destLabel = partial
+                    ? formatStopLabel(row.alightingStopCode, row.alightingStopName)
+                    : formatStopLabel(row.destinationStopCode, row.destinationStopName);
+            if (destLabel == null && partial && trip.alightingStopId != null
+                    && !trip.alightingStopId.trim().isEmpty()) {
+                destLabel = trip.alightingStopId.trim();
+            }
             String corridorTitle;
             if (originLabel != null && destLabel != null) {
                 corridorTitle = originLabel + " \u2192 " + destLabel;
+            } else if (partial && destLabel != null) {
+                corridorTitle = ctx.getString(R.string.history_partial_ended_at_format, destLabel);
             } else if (row.routeName != null && !row.routeName.trim().isEmpty()) {
                 corridorTitle = row.routeName.trim();
             } else {
@@ -119,9 +135,16 @@ public class TripHistoryAdapter extends ListAdapter<TripHistoryRow, TripHistoryA
             binding.tvTripDuration.setText(HistoryFormats.durationOrUnavailable(
                     analytics.actualDurationSec));
 
-            TripArrivalStatus arrival = analytics.arrival;
-            binding.tvTripStatus.setText(statusLabel(ctx, arrival));
-            applyStatusStyle(ctx, binding.tvTripStatus, arrival);
+            if (partial) {
+                binding.tvTripStatus.setText(R.string.history_partial_journey);
+                binding.tvTripStatus.setBackgroundResource(R.drawable.bg_tag_neutral);
+                binding.tvTripStatus.setTextColor(
+                        ContextCompat.getColor(ctx, R.color.rt_on_surface_variant));
+            } else {
+                TripArrivalStatus arrival = analytics.arrival;
+                binding.tvTripStatus.setText(statusLabel(ctx, arrival));
+                applyStatusStyle(ctx, binding.tvTripStatus, arrival);
+            }
             binding.getRoot().setOnClickListener(v -> listener.onTripClick(row));
         }
 

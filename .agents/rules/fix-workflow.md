@@ -8,7 +8,7 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix.
 2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`.
 3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`). Do **not** switch branches, merge, rebase, force-push or rewrite history.
-   - `main` is the default post-Fix #13 baseline (`v0.3.2-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
+   - `main` is the default post-Fix #14 baseline (`v0.3.3-alpha`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
 4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
 5. Implement **only** the scope of the current numbered fix. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or the UI backlog unless explicitly assigned.
 6. Do not bump `versionName`/`versionCode` per prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`).
@@ -24,6 +24,18 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 - **After the green flag (or a developer message saying "commit"): commit and push completed work; at milestone completion, bump the version, build the release APK, create the tag and publish the GitHub Release per `versioning_instructions.md`. "Commit" always means this full commit → push → release sequence, never a local-only commit.**
 - The developer performs manual on-device app testing and reports results; the agent must never claim unperformed device results.
 - Stop and tell the developer the work is finished and ready for the green flag/manual testing.
+
+## 2a. Efficient incremental execution (mandatory from Fix #15 onward)
+
+The developer requested faster, lower-context fixes after Fix #14 took too long in investigation. For every fix from Fix #15 onward:
+
+1. **Plan first, briefly.** Split the fix into a short checklist of small subtasks before editing. Work on one subtask at a time and track which are done.
+2. **Read only what is required.** Use `rg`/grep to locate exact classes, methods and call sites, then read only the relevant ranges. Do not read entire large files or the whole project unless the task truly requires it. Do not re-read code already inspected unless it changed.
+3. **Start editing early.** Once the relevant implementation is located, make the first concrete change instead of finishing all research first. Continue researching only for the next subtask.
+4. **Implement subtask by subtask.** Keep each edit focused and minimal; preserve existing constructors, APIs, layouts, patterns and unrelated behaviour so the app is not broken.
+5. **Verify incrementally.** After each meaningful subtask, run a fast compile or focused test (for example `.\gradlew.bat compileDebugJavaWithJavac` or a focused `testDebugUnitTest` class). Fix issues immediately before moving on.
+6. **Run the full gate at the end.** Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` before reporting. Review `git diff --stat` and the final diff for accidental regressions or unrelated changes.
+7. **Report concisely.** Keep the final report within the section 3 format and avoid pasting logs or long code excerpts.
 
 ## 3. Report format after each fix
 
@@ -54,7 +66,7 @@ This section of `genral_fix_instructions.md` is background knowledge. It does no
 
 ### Pre-UI functionality follow-up (Fix #12–#17)
 
-The completed baseline is `v0.3.2-alpha` / version code 10 / Room schema 6 (Fix #13 released). Fix #14–#17 remain functional/data-integrity follow-ups before the UI phase: partial journey / intermediate alighting (#14), safe interrupted-session recovery (#15), route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
+The completed baseline is `v0.3.3-alpha` / version code 11 / Room schema 7 (Fix #14 released). Fix #15–#17 remain functional/data-integrity follow-ups before the UI phase: safe interrupted-session recovery (#15), route/history stop-data isolation and active-edit guards (#16), and permission/OEM settings handoff (#17). Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. The UI redesign stays deferred to `0.4.0-alpha`. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for the background audit context; implement only the scope assigned by each numbered fix prompt.
 
 ### Live checkpoints worth re-verifying, not trusting blindly
 
