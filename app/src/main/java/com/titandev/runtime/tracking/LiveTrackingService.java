@@ -71,6 +71,7 @@ import com.titandev.runtime.domain.TrafficAndHaltAnalyzer;
 import com.titandev.runtime.domain.TrafficEvidence;
 import com.titandev.runtime.domain.TripArrivalStatus;
 import com.titandev.runtime.domain.TripState;
+import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
 import java.time.Instant;
@@ -106,6 +107,8 @@ public class LiveTrackingService extends Service {
             "com.titandev.runtime.action.CONFIRM_DEPARTURE";
     public static final String ACTION_CONFIRM_ARRIVAL =
             "com.titandev.runtime.action.CONFIRM_ARRIVAL";
+    public static final String ACTION_RESUME_RECOVERY =
+            "com.titandev.runtime.action.RESUME_RECOVERY";
 
     private static final String EXTRA_ROUTE_ID = "extra_route_id";
     private static final String EXTRA_SERVICE_CLASS = "extra_service_class";
@@ -113,6 +116,7 @@ public class LiveTrackingService extends Service {
     private static final String EXTRA_BUS_ID = "extra_bus_id";
     private static final String EXTRA_SIMULATE_GPS = "extra_simulate_gps";
     private static final String EXTRA_ALIGHT_STOP_ID = "extra_alight_stop_id";
+    private static final String EXTRA_TRIP_ID = "extra_trip_id";
 
     /** One-second cadence for determinant synthetic GPS fixes. */
     private static final long SIMULATION_TICK_MS = 1000L;
@@ -300,6 +304,22 @@ public class LiveTrackingService extends Service {
     private TrackingSessionStore.LiveSnapshot lastSnapshot;
     private long lastNotificationElapsedMillis = 0L;
 
+    /** True while the current service session was explicitly resumed by the user. */
+    private boolean recoverySession = false;
+    /** True while a resumed session is still loading its saved trip/route corridor. */
+    private boolean recoveryLoadPending = false;
+    /**
+     * Restored live status retained while the trip row remains INTERRUPTED until the first
+     * fresh fix is accepted and route continuity is confirmed.
+     */
+    @Nullable
+    private JourneyStatus recoveryLiveStatus;
+    /** True while the first post-restart fix still has to pass fresh/route/direction checks. */
+    private boolean resumeVerificationPending = false;
+    @Nullable
+    private RecoveryResumeVerifier resumeVerifier;
+    private boolean resumeHasPersistedAnchor = false;
+
     private static final class StopLogHandle {
         long logId = -1L;
         int stopIndex;
@@ -394,6 +414,18 @@ public class LiveTrackingService extends Service {
         return intent;
     }
 
+    /**
+     * Explicit user-initiated recovery resume. This never auto-restarts location collection;
+     * the service still requires a fresh accepted fix before restoring progress.
+     */
+    public static Intent buildResumeRecoveryIntent(
+            @NonNull Context context, long tripId) {
+        Intent intent = new Intent(context, LiveTrackingService.class);
+        intent.setAction(ACTION_RESUME_RECOVERY);
+        intent.putExtra(EXTRA_TRIP_ID, tripId);
+        return intent;
+    }
+
     // ---------------------------------------------------------------------
     // Lifecycle
     // ---------------------------------------------------------------------
@@ -455,7 +487,9 @@ public class LiveTrackingService extends Service {
             return START_NOT_STICKY;
         }
         String action = intent.getAction();
-        if (ACTION_START.equals(action)) {
+        if (ACTION_RESUME_RECOVERY.equals(action)) {
+            handleResumeRecovery(intent);
+        } else if (ACTION_START.equals(action)) {
             handleStart(intent);
         } else if (ACTION_PAUSE.equals(action)) {
             if (!sessionInitialized) {
@@ -501,8 +535,18 @@ public class LiveTrackingService extends Service {
         stopLocationUpdates();
         stopSimulation();
         if (sessionInitialized && !finalizing) {
-            // Service death without an observed arrival is an interruption, never a completed trip.
-            finalizeSession(SessionEnd.INTERRUPTED, true);
+            if (recoveryLoadPending) {
+                // Process/service death during corridor loading must not overwrite the
+                // previously persisted recovery snapshot with an empty/unloaded state.
+                recoveryLoadPending = false;
+                sessionInitialized = false;
+                sessionActive = false;
+                recoverySession = false;
+                paused = false;
+            } else {
+                // Service death without an observed arrival is an interruption, never a completed trip.
+                finalizeSession(SessionEnd.INTERRUPTED, true);
+            }
         }
         super.onDestroy();
     }
@@ -593,6 +637,807 @@ public class LiveTrackingService extends Service {
         lastNotificationElapsedMillis = SystemClock.elapsedRealtime();
         publishSnapshot(false);
         loadCorridorAsync();
+    }
+
+    /**
+     * Loads corridor geometry and persisted progress for a user-initiated recovery resume.
+     * Never inserts a new TripEntity and never marks progress before a fresh fix is verified.
+     */
+    private void handleResumeRecovery(@NonNull Intent intent) {
+        if (sessionInitialized || finalizing || destroyed) {
+            // Never hijack or create a second active tracking session.
+            return;
+        }
+        final long targetTripId = intent.getLongExtra(EXTRA_TRIP_ID, -1L);
+        if (targetTripId <= 0L) {
+            stopSelf();
+            return;
+        }
+        TrackingRecoveryStore.LoadResult load =
+                TrackingRecoveryStore.loadPendingRecoveries(this);
+        TrackingRecoveryStore.RecoveryState snapshot = null;
+        for (TrackingRecoveryStore.RecoveryState state : load.pendingStates) {
+            if (state.tripId == targetTripId) {
+                snapshot = state;
+                break;
+            }
+        }
+        resetSessionState();
+        recoverySession = true;
+        tripId = targetTripId;
+        departureConfirmMinMillis = prefs.getDepartureConfirmSec() * 1000L;
+        if (departureConfirmMinMillis <= 0L) {
+            departureConfirmMinMillis =
+                    BoardingVerifier.DEFAULT_SUSTAINED_DEPARTURE_SEC * 1000L;
+        }
+        stopRadiusMeters = prefs.getEffectiveStopRadiusMeters();
+        stationaryWarningSec = prefs.getStationaryWarningSec();
+        analyzer = new TrafficAndHaltAnalyzer(stopRadiusMeters, stationaryWarningSec);
+        gpsFixFilter = new GpsFixFilter();
+        sessionInitialized = true;
+        sessionActive = false;
+        paused = false;
+        finalizing = false;
+        try {
+            startForegroundCompat(buildNotification(null));
+        } catch (SecurityException e) {
+            sessionInitialized = false;
+            recoverySession = false;
+            stopSelf();
+            return;
+        }
+        lastTickElapsedMillis = SystemClock.elapsedRealtime();
+        lastNotificationElapsedMillis = lastTickElapsedMillis;
+        recoveryLoadPending = true;
+        publishSnapshot(false);
+        loadRecoveryCorridorAsync(sessionGeneration, targetTripId, snapshot);
+    }
+
+    private static final class RecoveryLoadPayload {
+        @Nullable
+        TripEntity trip;
+        @Nullable
+        TrackingRecoveryStore.RecoveryState snapshot;
+        @Nullable
+        RouteEntity route;
+        List<RouteStopEntity> routeStops = Collections.emptyList();
+        List<StopEntity> stops = Collections.emptyList();
+        List<LatLngPoint> polyline = Collections.emptyList();
+        @Nullable
+        BoardingVerifier.RouteGeometry geometry;
+        List<StopTimeLogEntity> logs = Collections.emptyList();
+        List<EtaPredictionEngine.HistoricalStopSample> history = Collections.emptyList();
+        TrackingRecoveryPolicy.RestoreMode mode = TrackingRecoveryPolicy.RestoreMode.INVALID;
+        boolean routeMissingOrInvalid = true;
+    }
+
+    private void loadRecoveryCorridorAsync(
+            int generation,
+            long targetTripId,
+            @Nullable TrackingRecoveryStore.RecoveryState snapshot) {
+        executors.diskIO().execute(() -> {
+            RecoveryLoadPayload payload = new RecoveryLoadPayload();
+            payload.snapshot = snapshot;
+            try {
+                TripEntity trip = db.tripDao().getByIdSync(targetTripId);
+                payload.trip = trip;
+                if (trip != null && isRecoverableOrInterrupted(trip.getEffectiveStatus())) {
+                    // The trip stays interrupted in the DB until the first fresh fix confirms
+                    // continuity. The in-memory original status is preserved for derivation.
+                    JourneyStatus originalStatus = trip.getEffectiveStatus();
+                    trip.journeyStatus = JourneyStatus.INTERRUPTED;
+                    try {
+                        db.tripDao().update(trip);
+                    } catch (RuntimeException ignored) {
+                        // Recovery still validates route geometry before restoring any state.
+                    }
+                    trip.journeyStatus = originalStatus;
+                }
+                if (trip != null
+                        && isRecoverableOrInterrupted(trip.getEffectiveStatus())
+                        && trip.routeId != null
+                        && !trip.routeId.trim().isEmpty()) {
+                    RouteEntity route = db.routeDao().getRouteByIdSync(trip.routeId);
+                    List<RouteStopEntity> routeStops =
+                            db.routeDao().getRouteStopsSync(trip.routeId);
+                    List<StopEntity> stops = new ArrayList<>();
+                    List<BoardingVerifier.StopInput> stopInputs = new ArrayList<>();
+                    boolean stopsValid = route != null
+                            && route.routeId != null
+                            && route.routeId.equals(trip.routeId)
+                            && routeStops != null
+                            && !routeStops.isEmpty();
+                    if (stopsValid) {
+                        for (RouteStopEntity rs : routeStops) {
+                            StopEntity stop = rs != null && rs.stopId != null
+                                    ? db.stopDao().getByIdSync(rs.stopId) : null;
+                            if (stop == null || ts(rs.stopId).isEmpty()) {
+                                stopsValid = false;
+                                break;
+                            }
+                            stops.add(stop);
+                            stopInputs.add(new BoardingVerifier.StopInput(
+                                    stop.stopId,
+                                    stop.hasCoordinates,
+                                    stop.latitude,
+                                    stop.longitude,
+                                    rs.distanceFromOriginKm));
+                        }
+                        if (stops.size() != routeStops.size()) {
+                            stopsValid = false;
+                        }
+                    }
+                    List<LatLngPoint> polyline = route != null
+                            ? PolylineCodec.decode(route.routePolylineEncoded)
+                            : Collections.<LatLngPoint>emptyList();
+                    BoardingVerifier.RouteGeometry geometry = null;
+                    boolean geometryValid = false;
+                    if (stopsValid) {
+                        geometry = BoardingVerifier.RouteGeometry.of(polyline, stopInputs);
+                        geometryValid = geometry.mappedNodes != null
+                                && !geometry.mappedNodes.isEmpty();
+                        if (geometryValid) {
+                            RouteMatcher probe = new RouteMatcher(
+                                    polyline, geometry.mappedNodes);
+                            geometryValid = probe.getTotalLengthMeters() > 0.0;
+                        }
+                    }
+                    payload.route = route;
+                    payload.routeStops = routeStops != null
+                            ? new ArrayList<>(routeStops)
+                            : Collections.<RouteStopEntity>emptyList();
+                    payload.stops = stops;
+                    payload.polyline = polyline;
+                    payload.geometry = geometry;
+                    payload.routeMissingOrInvalid = !stopsValid || !geometryValid;
+                    payload.mode = TrackingRecoveryPolicy.determineRestoreMode(
+                            snapshot,
+                            trip,
+                            route != null ? route.routeId : null,
+                            stopsValid,
+                            geometryValid);
+                    List<StopTimeLogEntity> logs =
+                            db.stopTimeLogDao().getLogsForTripSync(targetTripId);
+                    payload.logs = logs != null
+                            ? new ArrayList<>(logs)
+                            : Collections.<StopTimeLogEntity>emptyList();
+                    payload.history = loadHistoricalSamplesForRoute(trip.routeId);
+                } else if (trip != null
+                        && isRecoverableOrInterrupted(trip.getEffectiveStatus())
+                        && trip.routeId != null
+                        && !trip.routeId.trim().isEmpty()) {
+                    payload.history = loadHistoricalSamplesForRoute(trip.routeId);
+                }
+            } catch (RuntimeException ignored) {
+                payload.mode = TrackingRecoveryPolicy.RestoreMode.INVALID;
+                payload.routeMissingOrInvalid = true;
+            }
+            executors.mainThread().execute(() -> {
+                if (destroyed || generation != sessionGeneration) {
+                    return;
+                }
+                onRecoveryCorridorLoaded(generation, payload);
+            });
+        });
+    }
+
+    @NonNull
+    private static String ts(@Nullable String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static boolean isRecoverableOrInterrupted(@Nullable JourneyStatus status) {
+        return status != null
+                && (status.isRecoverable() || status == JourneyStatus.INTERRUPTED);
+    }
+
+    private void onRecoveryCorridorLoaded(
+            int generation,
+            @NonNull RecoveryLoadPayload payload) {
+        if (destroyed || generation != sessionGeneration || !sessionInitialized) {
+            return;
+        }
+        recoveryLoadPending = false;
+        final TripEntity trip = payload.trip;
+        if (trip == null) {
+            String notice = getString(R.string.recovery_resume_trip_missing);
+            TrackingRecoveryStore.markInterruptedWithNotice(this, tripId, notice);
+            finishRecoveryAbortWithoutSession(notice);
+            return;
+        }
+        if (trip.getEffectiveStatus() == JourneyStatus.COMPLETED
+                || trip.getEffectiveStatus() == JourneyStatus.CANCELLED) {
+            final JourneyStatus terminalStatus = trip.getEffectiveStatus();
+            TrackingRecoveryStore.clear(this, trip.tripId);
+            recoveryLoadPending = false;
+            resumeVerificationPending = false;
+            resumeVerifier = null;
+            recoveryLiveStatus = null;
+            recoverySession = false;
+            sessionActive = false;
+            sessionInitialized = false;
+            paused = false;
+            finalizing = true;
+            publishFinalSnapshot(0L, 0L, 0L, 0L, 0L, 0.0, 0.0,
+                    TripState.WAITING, terminalStatus, null);
+            stopForegroundAndStopSelf();
+            return;
+        }
+        if (payload.mode == TrackingRecoveryPolicy.RestoreMode.INVALID
+                || payload.route == null
+                || payload.geometry == null
+                || payload.stops.isEmpty()
+                || payload.routeStops.isEmpty()) {
+            String notice = payload.routeMissingOrInvalid
+                    ? getString(R.string.recovery_resume_route_missing)
+                    : getString(R.string.recovery_resume_state_unusable);
+            markRecoveryInterruptedNotice(trip, payload.snapshot, notice);
+            finishRecoveryAbortWithoutSession(notice);
+            return;
+        }
+
+        final TrackingRecoveryStore.RecoveryState snapshot = payload.snapshot;
+        routeId = trip.routeId;
+        serviceClass = trip.serviceClass != null ? trip.serviceClass : ServiceClass.ORD;
+        operator = trip.operator != null ? trip.operator : Operator.KSRTC;
+        busId = trip.busId;
+        requestedAtMillis = trip.requestedAtMillis > 0L
+                ? trip.requestedAtMillis : System.currentTimeMillis();
+        simulatedTrip = trip.isSyntheticDebugData;
+        simulateGps = false;
+        mapBaselineDurationSec = payload.route.mapBaselineDurationSec;
+        routeTitle = payload.route.routeName != null ? payload.route.routeName : "";
+        routePolyline = new ArrayList<>(payload.polyline);
+        orderedRouteStops = new ArrayList<>(payload.routeStops);
+        orderedStops = new ArrayList<>(payload.stops);
+        historicalSamples = payload.history != null
+                ? new ArrayList<>(payload.history)
+                : Collections.<EtaPredictionEngine.HistoricalStopSample>emptyList();
+        boardingGeometry = payload.geometry;
+        stopNodes = boardingGeometry.mappedNodes;
+        stopNodeRouteIndices = boardingGeometry.mappedRouteIndices;
+        routeMatcher = new RouteMatcher(routePolyline, stopNodes);
+
+        int count = Math.min(orderedStops.size(), orderedRouteStops.size());
+        expectedDwellSec = new int[count];
+        baselineReachMillis = new long[count];
+        baselineLeaveMillis = new long[count];
+        predictedReachMillis = new long[count];
+        predictedLeaveMillis = new long[count];
+        ServiceClassProfile profile = ServiceClassProfile.of(serviceClass);
+        long cumulativeDwellSec = 0L;
+        for (int i = 0; i < count; i++) {
+            StopEntity stop = orderedStops.get(i);
+            RouteStopEntity routeStop = orderedRouteStops.get(i);
+            int dwell = profile.expectedDwellSec(
+                    stop.stopType, stop.isFareStage, stop.defaultDwellSec);
+            expectedDwellSec[i] = dwell;
+            boolean isTerminal = (i == 0 || i == count - 1);
+            int baselineDwell = isTerminal ? 0 : dwell;
+            long scaledRunningSec =
+                    profile.computeRunningDurationSec(routeStop.mapBaselineOffsetSec);
+            baselineReachMillis[i] = requestedAtMillis
+                    + Math.max(0L, routeStop.mapBaselineOffsetSec) * 1000L;
+            baselineLeaveMillis[i] = baselineReachMillis[i] + baselineDwell * 1000L;
+            long reachMillis = requestedAtMillis
+                    + (scaledRunningSec + cumulativeDwellSec) * 1000L;
+            predictedReachMillis[i] = reachMillis;
+            predictedLeaveMillis[i] = reachMillis + baselineDwell * 1000L;
+            cumulativeDwellSec += baselineDwell;
+        }
+
+        actualReachLoggedMillis = new long[count];
+        actualLeaveLoggedMillis = new long[count];
+        passageInferred = new boolean[count];
+        applyRestoredStopLogs(payload.logs, count);
+
+        routeOriginStopId = nonEmpty(trip.routeOriginStopId)
+                ? trip.routeOriginStopId
+                : (nonEmpty(payload.route.originStopId)
+                ? payload.route.originStopId : orderedStops.get(0).stopId);
+
+        final boolean fullRestore = payload.mode
+                == TrackingRecoveryPolicy.RestoreMode.FULL_RESTORE
+                && snapshot != null;
+        JourneyStatus restoredStatus = fullRestore
+                ? TrackingRecoveryPolicy.resolveRestoreStatus(snapshot, trip)
+                : TrackingRecoveryPolicy.deriveWaitingStatus(snapshot, trip);
+        if (restoredStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION
+                || !restoredStatus.isRecoverable()) {
+            restoredStatus = TrackingRecoveryPolicy.deriveWaitingStatus(snapshot, trip);
+        }
+        if (fullRestore && snapshot.paused && restoredStatus == JourneyStatus.ACTIVE) {
+            restoredStatus = JourneyStatus.PAUSED;
+        }
+
+        analyzer = new TrafficAndHaltAnalyzer(stopRadiusMeters, stationaryWarningSec);
+        boolean analyzerRestored = false;
+        if (fullRestore) {
+            analyzerRestored = analyzer.restore(buildAnalyzerRestoreState(snapshot));
+        }
+        if (!analyzerRestored
+                && (restoredStatus == JourneyStatus.ACTIVE
+                || restoredStatus == JourneyStatus.PAUSED)) {
+            // The prior active state could not be reconstructed safely: never pretend
+            // movement continued across the process gap. Fall back to explicit waiting.
+            analyzer = new TrafficAndHaltAnalyzer(stopRadiusMeters, stationaryWarningSec);
+            restoredStatus = TrackingRecoveryPolicy.deriveWaitingStatus(snapshot, trip);
+        }
+
+        paused = restoredStatus == JourneyStatus.PAUSED;
+        statusBeforePause = paused ? JourneyStatus.ACTIVE : null;
+        journeyStatus = restoredStatus;
+        recoveryLiveStatus = restoredStatus;
+
+        boardingStopId = fullRestore && nonEmpty(snapshot.boardingStopId)
+                ? snapshot.boardingStopId : trip.boardingStopId;
+        boardingStandReachedMillis = fullRestore
+                ? pickPositive(snapshot.boardingStandReachedMillis,
+                trip.boardingStandReachedMillis) : trip.boardingStandReachedMillis;
+        actualBoardingMillis = fullRestore
+                ? pickPositive(snapshot.actualBoardingMillis, trip.actualBoardingMillis)
+                : trip.actualBoardingMillis;
+        observedOriginDepartureMillis = fullRestore
+                ? pickPositive(snapshot.observedOriginDepartureMillis,
+                trip.observedOriginDepartureMillis) : trip.observedOriginDepartureMillis;
+        inferredOriginDepartureMillis = fullRestore
+                ? pickPositive(snapshot.inferredOriginDepartureMillis,
+                trip.inferredOriginDepartureMillis) : trip.inferredOriginDepartureMillis;
+
+        int boardingByStopId = indexOfStop(boardingStopId, count);
+        if (boardingByStopId >= 0) {
+            boardingStopIndex = boardingByStopId;
+        } else if (fullRestore && isValidIndex(snapshot.boardingStopIndex, count)) {
+            boardingStopIndex = snapshot.boardingStopIndex;
+        } else {
+            boardingStopIndex = -1;
+        }
+
+        int restoredCurrentStop = fullRestore
+                && isValidIndex(snapshot.currentStopIndex, count)
+                ? snapshot.currentStopIndex
+                : (boardingStopIndex >= 0 ? boardingStopIndex : 0);
+        currentStopIndex = restoredCurrentStop;
+        lastReachedStopIndex = fullRestore
+                && isValidIndex(snapshot.lastReachedStopIndex, count)
+                ? snapshot.lastReachedStopIndex : -1;
+        for (int i = count - 1; i >= 0; i--) {
+            if (i < actualReachLoggedMillis.length && actualReachLoggedMillis[i] > 0L) {
+                lastReachedStopIndex = Math.max(lastReachedStopIndex, i);
+                break;
+            }
+        }
+        insideStopIndex = fullRestore && isValidIndex(snapshot.insideStopIndex, count)
+                ? snapshot.insideStopIndex : -1;
+        if (fullRestore) {
+            lastObservedHaltAtStop = parseHaltReason(snapshot.lastObservedHaltAtStop);
+            lastLeaveMovingSec = Math.max(0L, snapshot.lastLeaveMovingSec);
+            lastLeaveTrafficSec = Math.max(0L, snapshot.lastLeaveTrafficSec);
+            lastLeaveUnexpectedSec = Math.max(0L, snapshot.lastLeaveUnexpectedSec);
+            lastLeaveStopMillis = Math.max(0L, snapshot.lastLeaveStopMillis);
+            topSpeedKmh = isFiniteNonNegative(snapshot.topSpeedKmh)
+                    ? snapshot.topSpeedKmh : 0.0;
+            totalDistanceMeters = isFiniteNonNegative(snapshot.distanceTravelledMeters)
+                    ? snapshot.distanceTravelledMeters : 0.0;
+            distanceToNextStopMeters = isFiniteNonNegative(snapshot.distanceToNextStopMeters)
+                    ? snapshot.distanceToNextStopMeters : Double.NaN;
+            lastAcceptedBearingDegrees = Double.isFinite(snapshot.bearingDegrees)
+                    ? snapshot.bearingDegrees : Double.NaN;
+            trackingQuality = parseTrackingQuality(snapshot.trackingQuality);
+        }
+        if (insideStopIndex >= 0) {
+            activeStopLog = findActiveStopLog(payload.logs, insideStopIndex);
+        }
+
+        double totalMeters = routeMatcher.getTotalLengthMeters();
+        double anchorMeters = -1.0;
+        boolean hasPersistedAnchor = false;
+        if (fullRestore) {
+            double distanceKmMeters = snapshot.distanceAlongRouteKm * 1000.0;
+            if (isFiniteNonNegative(distanceKmMeters)
+                    && distanceKmMeters <= totalMeters + 0.5) {
+                anchorMeters = distanceKmMeters;
+            }
+            double lastAlong = snapshot.lastAcceptedAlongRouteMeters;
+            if (isFiniteNonNegative(lastAlong)
+                    && lastAlong <= totalMeters + 0.5
+                    && (lastAlong > 0.0 || anchorMeters <= 0.5)) {
+                anchorMeters = lastAlong;
+            }
+            hasPersistedAnchor = anchorMeters >= 0.0;
+        }
+        if (anchorMeters < 0.0) {
+            double stopAnchor = stopAlongRouteMeters(currentStopIndex);
+            anchorMeters = Double.isNaN(stopAnchor) ? 0.0 : stopAnchor;
+        }
+        anchorMeters = Math.max(0.0, Math.min(totalMeters, anchorMeters));
+        routeMatcher.anchorAt(anchorMeters, System.currentTimeMillis());
+        syncProgressFromMatcherAnchor();
+        currentProgressFraction = totalMeters > 0.0
+                ? Math.max(0.0, Math.min(1.0, anchorMeters / totalMeters)) : 0.0;
+        lastProgressFraction = currentProgressFraction;
+
+        initialBaselineArrivalMillis = trip.initialBaselineArrivalMillis != null
+                ? trip.initialBaselineArrivalMillis
+                : (count > 0 ? baselineReachMillis[count - 1] : requestedAtMillis);
+        initialExpectedArrivalMillis = trip.initialExpectedArrivalMillis != null
+                ? trip.initialExpectedArrivalMillis
+                : (count > 0 ? predictedReachMillis[count - 1] : requestedAtMillis);
+        livePredictedArrivalMillis = trip.livePredictedArrivalMillis != null
+                && trip.livePredictedArrivalMillis > 0L
+                ? trip.livePredictedArrivalMillis : initialExpectedArrivalMillis;
+        predictionSource = trip.predictionSource != null
+                ? trip.predictionSource : EtaEstimateSource.SERVICE_CLASS_BASELINE;
+        predictionConfidence = Double.isFinite(trip.predictionConfidence)
+                ? Math.max(0.0, Math.min(1.0, trip.predictionConfidence)) : 0.0;
+
+        long departureReference = observedOriginDepartureMillis != null
+                && observedOriginDepartureMillis > 0L
+                ? observedOriginDepartureMillis
+                : (inferredOriginDepartureMillis != null
+                && inferredOriginDepartureMillis > 0L
+                ? inferredOriginDepartureMillis : 0L);
+        if (departureReference > 0L) {
+            shiftBaselineArrays(departureReference - baselineReferenceMillis);
+            baselineReferenceMillis = departureReference;
+        } else {
+            baselineReferenceMillis = requestedAtMillis;
+        }
+
+        resumeVerifier = new RecoveryResumeVerifier(
+                boardingGeometry, anchorMeters, hasPersistedAnchor);
+        resumeHasPersistedAnchor = hasPersistedAnchor;
+        resumeVerificationPending = true;
+        recoverySession = true;
+        sessionActive = true;
+        sessionInitialized = true;
+        finalizing = false;
+        lastReportedSpeedKmh = 0.0;
+        lastOffRoute = false;
+        gpsAvailable = true;
+        lastAcceptedAccuracyMeters = Double.NaN;
+        lastMatchedStopIndex = -1;
+        lastMatchedStopDistanceMeters = Double.NaN;
+        previousLocation = null;
+        clearStopConfirmation();
+        departureEvidence.reset();
+        stableSpeedEstimator.clear();
+        if (gpsFixFilter != null) {
+            gpsFixFilter.reset();
+        }
+        lastTickElapsedMillis = SystemClock.elapsedRealtime();
+        lastProgressPersistElapsedMillis = lastTickElapsedMillis;
+        trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+        sessionNoticeMessage = getString(R.string.recovery_resume_waiting_fresh_fix);
+
+        if (!hasFineLocationPermission() || !PermissionHelper.isLocationEnabled(this)) {
+            abortResumeRecovery(getString(R.string.recovery_resume_permission_required));
+            return;
+        }
+        // Keep the interrupted row and recovery snapshot until a fresh fix is verified.
+        persistRecoveryState(true);
+        publishSnapshot(false);
+        updateNotification(true);
+        requestRecoveryLocationUpdates();
+    }
+
+    @Nullable
+    private TrafficAndHaltAnalyzer.RestoreState buildAnalyzerRestoreState(
+            @NonNull TrackingRecoveryStore.RecoveryState snapshot) {
+        TripState current = parseTripState(snapshot.tripState);
+        if (current == null || current == TripState.ARRIVED) {
+            return null;
+        }
+        TripState lastMoving = parseTripState(snapshot.lastMovingState);
+        if (lastMoving == null || lastMoving == TripState.WAITING
+                || lastMoving == TripState.ARRIVED
+                || lastMoving == TripState.ARRIVAL_PENDING) {
+            lastMoving = TripState.MOVING;
+        }
+        return new TrafficAndHaltAnalyzer.RestoreState(
+                current,
+                lastMoving,
+                parseHaltReason(snapshot.activeHaltReason),
+                Math.max(0L, snapshot.movingSec),
+                Math.max(0L, snapshot.dwellSec),
+                Math.max(0L, snapshot.trafficSec),
+                Math.max(0L, snapshot.unexpectedHaltSec),
+                Math.max(0L, snapshot.slowCongestionSec),
+                Math.max(0L, snapshot.currentHaltDurationSec),
+                Math.max(0L, snapshot.currentStopDwellSec),
+                Math.max(0L, snapshot.destinationStationarySec),
+                Math.max(0L, snapshot.slowMovingSec),
+                snapshot.stationaryWarningActive,
+                current == TripState.ARRIVAL_PENDING,
+                snapshot.destinationContext);
+    }
+
+    private void applyRestoredStopLogs(
+            @Nullable List<StopTimeLogEntity> logs, int stopCount) {
+        if (logs == null || logs.isEmpty()) {
+            return;
+        }
+        for (StopTimeLogEntity log : logs) {
+            if (log == null || log.stopId == null) {
+                continue;
+            }
+            int index = indexOfStop(log.stopId, stopCount);
+            if (index < 0) {
+                continue;
+            }
+            if (log.actualReachMillis > 0L
+                    && (index >= actualReachLoggedMillis.length
+                    || actualReachLoggedMillis[index] <= 0L
+                    || log.actualReachMillis < actualReachLoggedMillis[index])) {
+                if (index < actualReachLoggedMillis.length) {
+                    actualReachLoggedMillis[index] = log.actualReachMillis;
+                }
+            }
+            if (log.actualLeaveMillis > 0L
+                    && index < actualLeaveLoggedMillis.length
+                    && (actualLeaveLoggedMillis[index] <= 0L
+                    || log.actualLeaveMillis > actualLeaveLoggedMillis[index])) {
+                actualLeaveLoggedMillis[index] = log.actualLeaveMillis;
+            }
+            if (log.isPassageInferred && index < passageInferred.length) {
+                passageInferred[index] = true;
+            }
+        }
+    }
+
+    @Nullable
+    private StopLogHandle findActiveStopLog(
+            @Nullable List<StopTimeLogEntity> logs, int insideIndex) {
+        if (logs == null || !isValidIndex(insideIndex, orderedStops.size())) {
+            return null;
+        }
+        String stopId = orderedStops.get(insideIndex).stopId;
+        for (StopTimeLogEntity log : logs) {
+            if (log != null && stopId != null && stopId.equals(log.stopId)
+                    && log.actualReachMillis > 0L && log.actualLeaveMillis <= 0L) {
+                StopLogHandle handle = new StopLogHandle();
+                handle.logId = log.logId;
+                handle.stopIndex = insideIndex;
+                handle.entity = log;
+                return handle;
+            }
+        }
+        return null;
+    }
+
+    private int indexOfStop(@Nullable String stopId, int limit) {
+        if (stopId == null || stopId.trim().isEmpty()) {
+            return -1;
+        }
+        int max = Math.min(limit, orderedStops.size());
+        for (int i = 0; i < max; i++) {
+            StopEntity stop = orderedStops.get(i);
+            if (stop != null && stopId.equals(stop.stopId)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void shiftBaselineArrays(long shiftMillis) {
+        if (shiftMillis == 0L) {
+            return;
+        }
+        for (int i = 0; i < baselineReachMillis.length; i++) {
+            baselineReachMillis[i] += shiftMillis;
+        }
+        for (int i = 0; i < baselineLeaveMillis.length; i++) {
+            baselineLeaveMillis[i] += shiftMillis;
+        }
+        for (int i = 0; i < predictedReachMillis.length; i++) {
+            predictedReachMillis[i] += shiftMillis;
+        }
+        for (int i = 0; i < predictedLeaveMillis.length; i++) {
+            predictedLeaveMillis[i] += shiftMillis;
+        }
+    }
+
+    /**
+     * Persists an honest interruption notice without overwriting previously recorded
+     * counters/progress when corridor loading failed before state restoration.
+     */
+    private void markRecoveryInterruptedNotice(
+            @NonNull TripEntity trip,
+            @Nullable TrackingRecoveryStore.RecoveryState snapshot,
+            @NonNull String notice) {
+        TrackingRecoveryStore.RecoveryState existing =
+                snapshot != null ? snapshot : TrackingRecoveryStore.loadForTrip(this, trip.tripId);
+        if (existing == null) {
+            TrackingRecoveryStore.RecoveryState fallback =
+                    new TrackingRecoveryStore.RecoveryState();
+            fallback.tripId = trip.tripId;
+            fallback.routeId = trip.routeId;
+            fallback.serviceClass = trip.serviceClass != null ? trip.serviceClass.name() : null;
+            fallback.operator = trip.operator != null ? trip.operator.name() : null;
+            fallback.busId = trip.busId;
+            JourneyStatus tripStatus = trip.getEffectiveStatus();
+            fallback.journeyStatus = JourneyStatus.INTERRUPTED.name();
+            fallback.liveJourneyStatus = tripStatus.isRecoverable()
+                    ? tripStatus.name() : null;
+            fallback.requestedAtMillis = trip.requestedAtMillis;
+            fallback.noticeMessage = notice;
+            TrackingRecoveryStore.saveImmediately(this, fallback);
+        } else {
+            TrackingRecoveryStore.markInterruptedWithNotice(this, trip.tripId, notice);
+        }
+        routeId = trip.routeId;
+        requestedAtMillis = trip.requestedAtMillis;
+        final String noticeSnapshot = notice;
+        executors.diskIO().execute(() -> {
+            TripEntity current = db.tripDao().getByIdSync(trip.tripId);
+            if (current == null) {
+                return;
+            }
+            if (TrackingRecoveryPolicy.applyResolution(
+                    current, JourneyStatus.INTERRUPTED)) {
+                db.tripDao().update(current);
+            }
+        });
+        journeyStatus = JourneyStatus.INTERRUPTED;
+        sessionNoticeMessage = noticeSnapshot;
+    }
+
+    /**
+     * Stops a recovery attempt that failed before any live session state was restored.
+     * Existing recorded trip data is untouched; no stop logs, telemetry or route rows change.
+     */
+    private void finishRecoveryAbortWithoutSession(@NonNull String notice) {
+        if (finalizing && !sessionInitialized) {
+            return;
+        }
+        recoveryLiveStatus = null;
+        resumeVerificationPending = false;
+        resumeVerifier = null;
+        recoverySession = false;
+        recoveryLoadPending = false;
+        sessionActive = false;
+        sessionInitialized = false;
+        paused = false;
+        finalizing = true;
+        sessionNoticeMessage = notice;
+        publishFinalSnapshot(0L, 0L, 0L, 0L, 0L, 0.0, 0.0,
+                TripState.WAITING, JourneyStatus.INTERRUPTED, notice);
+        stopForegroundAndStopSelf();
+    }
+
+    /**
+     * Aborts a recovery resume after state was restored. The trip stays interrupted with an
+     * explanation and only its own pending recovery snapshot is updated; no stop log, telemetry,
+     * route, bus or unrelated trip row is modified.
+     */
+    private void abortResumeRecovery(@NonNull String notice) {
+        if (finalizing || destroyed) {
+            return;
+        }
+        JourneyStatus live = recoveryLiveStatus;
+        if (live == null || !live.isRecoverable()) {
+            live = journeyStatus != null && journeyStatus.isRecoverable()
+                    ? journeyStatus : null;
+        }
+        if (live != null) {
+            recoveryLiveStatus = live;
+        }
+        journeyStatus = JourneyStatus.INTERRUPTED;
+        sessionNoticeMessage = notice;
+        finalizing = true;
+        sessionGeneration++;
+        stopLocationUpdates();
+        stopSimulation();
+        // Persist restored counters/progress with the honest interruption notice.
+        persistRecoveryState(true);
+        final long targetTripId = tripId;
+        final String noticeSnapshot = notice;
+        executors.diskIO().execute(() -> {
+            TripEntity current = db.tripDao().getByIdSync(targetTripId);
+            if (current == null) {
+                return;
+            }
+            if (TrackingRecoveryPolicy.applyResolution(
+                    current, JourneyStatus.INTERRUPTED)) {
+                db.tripDao().update(current);
+            }
+        });
+        TrafficAndHaltAnalyzer.AnalysisSnapshot analysis =
+                analyzer != null ? analyzer.snapshot() : null;
+        long movingSec = analysis != null ? analysis.totalMovingSec : 0L;
+        long dwellSec = analysis != null ? analysis.totalStopDwellSec : 0L;
+        long trafficSec = analysis != null ? analysis.totalTrafficDelaySec : 0L;
+        long unexpectedHaltSec = analysis != null ? analysis.getTotalUnexpectedHaltSec() : 0L;
+        long slowCongestionSec = analysis != null ? analysis.getTotalSlowCongestionSec() : 0L;
+        recoverySession = false;
+        recoveryLoadPending = false;
+        resumeVerificationPending = false;
+        resumeVerifier = null;
+        sessionActive = false;
+        sessionInitialized = false;
+        paused = false;
+        publishFinalSnapshot(movingSec, dwellSec, trafficSec,
+                unexpectedHaltSec, slowCongestionSec, 0.0, topSpeedKmh,
+                TripState.WAITING, JourneyStatus.INTERRUPTED, noticeSnapshot);
+        stopForegroundAndStopSelf();
+    }
+
+    /**
+     * Requests location updates for a resumed session without converting a permission/toggle
+     * failure into a cancelled trip.
+     */
+    private void requestRecoveryLocationUpdates() {
+        if (locationUpdatesRequested || simulateGps) {
+            return;
+        }
+        if (!hasFineLocationPermission() || !PermissionHelper.isLocationEnabled(this)) {
+            abortResumeRecovery(getString(R.string.recovery_resume_permission_required));
+            return;
+        }
+        try {
+            fusedLocationClient.requestLocationUpdates(
+                    locationRequest, locationCallback, Looper.getMainLooper());
+            locationUpdatesRequested = true;
+            startPermissionWatchdog();
+        } catch (SecurityException e) {
+            abortResumeRecovery(getString(R.string.recovery_resume_permission_required));
+        }
+    }
+
+    private static boolean isFiniteNonNegative(double value) {
+        return Double.isFinite(value) && value >= 0.0;
+    }
+
+    private static boolean isValidIndex(int index, int count) {
+        return index >= 0 && index < count;
+    }
+
+    private static boolean nonEmpty(@Nullable String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    @Nullable
+    private static Long pickPositive(@Nullable Long preferred, @Nullable Long fallback) {
+        if (preferred != null && preferred > 0L) {
+            return preferred;
+        }
+        return fallback != null && fallback > 0L ? fallback : null;
+    }
+
+    @Nullable
+    private static TripState parseTripState(@Nullable String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return TripState.valueOf(value.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    @NonNull
+    private static HaltReason parseHaltReason(@Nullable String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return HaltReason.NONE;
+        }
+        try {
+            return HaltReason.valueOf(value.trim());
+        } catch (IllegalArgumentException ignored) {
+            return HaltReason.NONE;
+        }
+    }
+
+    @NonNull
+    private static TrackingQuality parseTrackingQuality(@Nullable String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return TrackingQuality.OK;
+        }
+        try {
+            return TrackingQuality.valueOf(value.trim());
+        } catch (IllegalArgumentException ignored) {
+            return TrackingQuality.OK;
+        }
     }
 
     private void loadCorridorAsync() {
@@ -1212,6 +2057,33 @@ public class LiveTrackingService extends Service {
         if (finalizing || destroyed) {
             return;
         }
+        if (recoveryLoadPending) {
+            // Stop pressed before the saved corridor finished loading: end the service
+            // attempt without overwriting the persisted recovery snapshot.
+            String notice = getString(R.string.recovery_resume_stopped);
+            clearStopConfirmation();
+            recoveryLoadPending = false;
+            recoverySession = false;
+            resumeVerificationPending = false;
+            resumeVerifier = null;
+            sessionActive = false;
+            sessionInitialized = false;
+            paused = false;
+            finalizing = true;
+            sessionGeneration++;
+            stopLocationUpdates();
+            stopSimulation();
+            sessionNoticeMessage = notice;
+            publishFinalSnapshot(0L, 0L, 0L, 0L, 0L, 0.0, 0.0,
+                    TripState.WAITING, JourneyStatus.INTERRUPTED, notice);
+            stopForegroundAndStopSelf();
+            return;
+        }
+        if (recoverySession && resumeVerificationPending) {
+            clearStopConfirmation();
+            abortResumeRecovery(getString(R.string.recovery_resume_stopped));
+            return;
+        }
         if (journeyStatus != JourneyStatus.ACTIVE && journeyStatus != JourneyStatus.PAUSED) {
             // Waiting/verification sessions have no partial journey to confirm.
             clearStopConfirmation();
@@ -1530,7 +2402,8 @@ public class LiveTrackingService extends Service {
         long nowMillis = System.currentTimeMillis();
         long eventEndMillis = partial && pendingStopRequestMillis > 0L
                 ? pendingStopRequestMillis : nowMillis;
-        if (insideStopIndex >= 0) {
+        boolean preserveResumedStopState = recoverySession && resumeVerificationPending;
+        if (insideStopIndex >= 0 && !preserveResumedStopState) {
             if (activeStopLog != null) {
                 leaveStop(insideStopIndex, eventEndMillis);
             }
@@ -1564,6 +2437,7 @@ public class LiveTrackingService extends Service {
                 journeyStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION
                         || journeyStatus == JourneyStatus.WAITING_AT_ORIGIN
                         || journeyStatus == JourneyStatus.WAITING_FOR_DEPARTURE;
+        JourneyStatus preFinalStatus = journeyStatus;
         final JourneyStatus finalStatus;
         if (completed) {
             finalStatus = JourneyStatus.COMPLETED;
@@ -1571,6 +2445,13 @@ public class LiveTrackingService extends Service {
             finalStatus = JourneyStatus.CANCELLED;
         } else {
             finalStatus = JourneyStatus.INTERRUPTED;
+        }
+        if (end == SessionEnd.INTERRUPTED) {
+            if (preFinalStatus != null && preFinalStatus.isRecoverable()) {
+                recoveryLiveStatus = preFinalStatus;
+            } else if (recoveryLiveStatus == null || !recoveryLiveStatus.isRecoverable()) {
+                recoveryLiveStatus = null;
+            }
         }
         final JourneyOutcome finalOutcome;
         if (partial) {
@@ -1655,6 +2536,8 @@ public class LiveTrackingService extends Service {
 
         if (end == SessionEnd.INTERRUPTED) {
             persistRecoveryState(true);
+        } else if (tripId > 0L) {
+            TrackingRecoveryStore.clear(this, tripId);
         } else {
             TrackingRecoveryStore.clear(this);
         }
@@ -1679,6 +2562,10 @@ public class LiveTrackingService extends Service {
         sessionActive = false;
         sessionInitialized = false;
         paused = false;
+        recoverySession = false;
+        recoveryLoadPending = false;
+        resumeVerificationPending = false;
+        resumeVerifier = null;
         stopForegroundAndStopSelf();
     }
 
@@ -1717,6 +2604,10 @@ public class LiveTrackingService extends Service {
             return;
         }
         long nowElapsed = SystemClock.elapsedRealtime();
+        if (recoverySession && resumeVerificationPending) {
+            handleRecoveryVerificationFix(location, nowElapsed);
+            return;
+        }
         if (stopConfirmationPending) {
             // Freeze stop/week progress while the rider answers the Stop Trip dialog.
             previousLocation = location;
@@ -1801,6 +2692,7 @@ public class LiveTrackingService extends Service {
         }
         consecutiveRejectedFixes = 0;
         gpsAvailable = true;
+        lastAcceptedLocation = location;
         lastAcceptedAccuracyMeters = accuracyMeters;
         if (sessionNoticeMessage != null
                 && sessionNoticeMessage.equals(getString(R.string.timeline_notice_gps_unavailable))) {
@@ -2062,6 +2954,153 @@ public class LiveTrackingService extends Service {
         maybePersistProgress(nowElapsed, false);
         publishSnapshot(false);
         maybeUpdateNotification();
+    }
+
+    /**
+     * Processes fixes while a resumed session waits for the first fresh, route-consistent fix.
+     * This path never ticks the analyzer, advances distance or logs stops.
+     */
+    private void handleRecoveryVerificationFix(
+            @NonNull Location location, long nowElapsed) {
+        if (!sessionActive || finalizing || destroyed || analyzer == null
+                || resumeVerifier == null || gpsFixFilter == null
+                || boardingGeometry == null || boardingGeometry.mappedNodes.isEmpty()) {
+            return;
+        }
+        double accuracyMeters = location.hasAccuracy()
+                ? (double) location.getAccuracy() : Double.NaN;
+        double bearingDegrees = location.hasBearing() && !Float.isNaN(location.getBearing())
+                ? (double) location.getBearing() : Double.NaN;
+        long nowMillis = System.currentTimeMillis();
+        boolean hasReportedSpeed = location.hasSpeed()
+                && !Float.isNaN(location.getSpeed());
+        double rawSpeedKmh = hasReportedSpeed
+                ? Math.max(0.0, location.getSpeed() * 3.6) : Double.NaN;
+        BoardingVerifier.FixSample fix = new BoardingVerifier.FixSample(
+                location.getTime(),
+                location.getLatitude(),
+                location.getLongitude(),
+                accuracyMeters,
+                rawSpeedKmh,
+                bearingDegrees);
+        GpsFixFilter.FilterResult filterResult = gpsFixFilter.observe(fix, nowMillis);
+        if (filterResult.status == GpsFixFilter.Status.SIGNAL_GAP) {
+            // Long gap between tentative pre-confirmation fixes: restart continuity check
+            // from the persisted progress anchor without advancing time or distance.
+            if (routeMatcher != null && routeMatcher.isInitialized()) {
+                routeMatcher.anchorAt(routeMatcher.getLastAlongRouteMeters(), nowMillis);
+                resumeVerifier = new RecoveryResumeVerifier(
+                        boardingGeometry,
+                        routeMatcher.getLastAlongRouteMeters(),
+                        resumeHasPersistedAnchor);
+            }
+            trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+            sessionNoticeMessage = getString(R.string.recovery_resume_waiting_fresh_fix);
+            previousLocation = null;
+            lastTickElapsedMillis = nowElapsed;
+            publishSnapshot(false);
+            maybeUpdateNotification();
+            return;
+        }
+        if (!filterResult.accepted) {
+            previousLocation = null;
+            lastTickElapsedMillis = nowElapsed;
+            trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+            sessionNoticeMessage = getString(R.string.recovery_resume_waiting_fresh_fix);
+            publishSnapshot(false);
+            maybeUpdateNotification();
+            return;
+        }
+        double sanitizedSpeed = filterResult.derivedSpeedKmh;
+        BoardingVerifier.FixSample normalizedFix = new BoardingVerifier.FixSample(
+                fix.timestampMillis,
+                fix.latitude,
+                fix.longitude,
+                fix.accuracyMeters,
+                sanitizedSpeed,
+                bearingDegrees);
+        RecoveryResumeVerifier.Result result =
+                resumeVerifier.verify(normalizedFix, nowMillis);
+        switch (result.status) {
+            case ACCEPTED:
+                completeRecoveryResume(normalizedFix, location, nowElapsed, result);
+                return;
+            case WAITING_FOR_FRESH_FIX:
+                previousLocation = null;
+                lastTickElapsedMillis = nowElapsed;
+                trackingQuality = TrackingQuality.GPS_UNAVAILABLE;
+                sessionNoticeMessage = getString(R.string.recovery_resume_waiting_fresh_fix);
+                publishSnapshot(false);
+                maybeUpdateNotification();
+                return;
+            case PENDING_CONFIRMATION:
+                previousLocation = null;
+                lastTickElapsedMillis = nowElapsed;
+                trackingQuality = TrackingQuality.RECOVERY_PENDING;
+                sessionNoticeMessage = getString(R.string.recovery_resume_confirming_position);
+                publishSnapshot(false);
+                maybeUpdateNotification();
+                return;
+            case REJECTED_ROUTE:
+                abortResumeRecovery(getString(R.string.recovery_resume_route_missing));
+                return;
+            case REJECTED_OFF_ROUTE:
+                abortResumeRecovery(getString(R.string.recovery_resume_off_route));
+                return;
+            case REJECTED_BACKWARD:
+                abortResumeRecovery(getString(R.string.recovery_resume_backward));
+                return;
+            case REJECTED_OPPOSITE_DIRECTION:
+                abortResumeRecovery(getString(R.string.recovery_resume_opposite_direction));
+                return;
+            default:
+                abortResumeRecovery(getString(R.string.recovery_resume_state_unusable));
+        }
+    }
+
+    /**
+     * Confirms continuity on the first fresh resumed fix. The fix anchors subsequent tracking
+     * but adds no process-death time or distance, and emits no stop event.
+     */
+    private void completeRecoveryResume(
+            @NonNull BoardingVerifier.FixSample normalizedFix,
+            @NonNull Location location,
+            long nowElapsed,
+            @NonNull RecoveryResumeVerifier.Result result) {
+        if (resumeVerifier == null) {
+            abortResumeRecovery(getString(R.string.recovery_resume_state_unusable));
+            return;
+        }
+        routeMatcher = resumeVerifier.getRouteMatcher();
+        syncProgressFromMatcherAnchor();
+        totalDistanceMeters = Math.max(0.0, totalDistanceMeters);
+        lastAcceptedLocation = location;
+        previousLocation = location;
+        lastTickElapsedMillis = nowElapsed;
+        lastProgressPersistElapsedMillis = nowElapsed;
+        lastReportedSpeedKmh = 0.0;
+        if (normalizedFix.hasBearing() && Double.isFinite(normalizedFix.bearingDegrees)) {
+            lastAcceptedBearingDegrees = normalizedFix.bearingDegrees;
+        }
+        if (normalizedFix.hasAccuracy()) {
+            lastAcceptedAccuracyMeters = normalizedFix.accuracyMeters;
+        }
+        consecutiveRejectedFixes = 0;
+        gpsAvailable = true;
+        lastOffRoute = false;
+        trackingQuality = TrackingQuality.OK;
+        resumeVerificationPending = false;
+        resumeVerifier = null;
+        if (paused) {
+            journeyStatus = JourneyStatus.PAUSED;
+            statusBeforePause = JourneyStatus.ACTIVE;
+        }
+        recoveryLiveStatus = journeyStatus;
+        sessionNoticeMessage = null;
+        persistTripStatusAsync(journeyStatus);
+        persistRecoveryState(true);
+        publishSnapshot(false);
+        updateNotification(true);
     }
 
     /**
@@ -2347,7 +3386,13 @@ public class LiveTrackingService extends Service {
         state.serviceClass = serviceClass.name();
         state.operator = operator.name();
         state.busId = busId;
-        state.journeyStatus = journeyStatus.name();
+        boolean resumeStillVerifying = recoverySession && resumeVerificationPending;
+        state.journeyStatus = resumeStillVerifying
+                ? JourneyStatus.INTERRUPTED.name() : journeyStatus.name();
+        state.liveJourneyStatus = journeyStatus.isRecoverable()
+                ? journeyStatus.name()
+                : (recoveryLiveStatus != null && recoveryLiveStatus.isRecoverable()
+                ? recoveryLiveStatus.name() : null);
         state.requestedAtMillis = requestedAtMillis;
         state.boardingStopId = boardingStopId;
         state.routeOriginStopId = routeOriginStopId;
@@ -2380,12 +3425,39 @@ public class LiveTrackingService extends Service {
         state.paused = paused;
         state.arrivalConfirmationPending = arrivalConfirmationPending;
         state.trackingQuality = trackingQuality != null ? trackingQuality.name() : null;
-        state.tripState = displayTripState(analysis).name();
-        if (previousLocation != null) {
+        TrafficAndHaltAnalyzer.RestoreState exported =
+                analyzer != null ? analyzer.exportState() : null;
+        state.tripState = exported != null
+                ? exported.currentState.name() : TripState.WAITING.name();
+        if (exported != null) {
+            state.currentHaltDurationSec = exported.currentHaltDurationSec;
+            state.currentStopDwellSec = exported.currentStopDwellSec;
+            state.destinationStationarySec = exported.destinationStationarySec;
+            state.slowMovingSec = exported.slowMovingSec;
+            state.stationaryWarningActive = exported.stationaryWarningActive;
+            state.activeHaltReason = exported.activeHaltReason.name();
+            state.destinationContext = exported.destinationContext;
+            state.lastMovingState = exported.lastMovingState.name();
+        } else {
+            state.lastMovingState = null;
+            state.activeHaltReason = null;
+        }
+        state.lastAcceptedAlongRouteMeters = lastAcceptedAlongRouteMeters;
+        state.insideStopIndex = insideStopIndex;
+        state.lastReachedStopIndex = lastReachedStopIndex;
+        state.boardingStopIndex = boardingStopIndex;
+        state.lastObservedHaltAtStop = lastObservedHaltAtStop.name();
+        state.lastLeaveMovingSec = lastLeaveMovingSec;
+        state.lastLeaveTrafficSec = lastLeaveTrafficSec;
+        state.lastLeaveUnexpectedSec = lastLeaveUnexpectedSec;
+        state.lastLeaveStopMillis = lastLeaveStopMillis;
+        Location lastKnown = lastAcceptedLocation != null
+                ? lastAcceptedLocation : previousLocation;
+        if (lastKnown != null) {
             state.hasLastLocation = true;
-            state.lastLatitude = previousLocation.getLatitude();
-            state.lastLongitude = previousLocation.getLongitude();
-            state.lastLocationTimestampMillis = previousLocation.getTime();
+            state.lastLatitude = lastKnown.getLatitude();
+            state.lastLongitude = lastKnown.getLongitude();
+            state.lastLocationTimestampMillis = lastKnown.getTime();
         }
         if (immediate) {
             TrackingRecoveryStore.saveImmediately(this, state);
@@ -2742,6 +3814,9 @@ public class LiveTrackingService extends Service {
     // ---------------------------------------------------------------------
 
     private TripState displayTripState(@Nullable TrafficAndHaltAnalyzer.AnalysisSnapshot analysis) {
+        if (resumeVerificationPending) {
+            return TripState.WAITING;
+        }
         if (journeyStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION
                 || journeyStatus == JourneyStatus.WAITING_AT_ORIGIN
                 || journeyStatus == JourneyStatus.WAITING_FOR_DEPARTURE) {
@@ -2761,7 +3836,10 @@ public class LiveTrackingService extends Service {
         boolean stationaryWarning = analysis != null && analysis.stationaryWarningActive;
         HaltReason activeHaltReason = analysis != null ? analysis.activeHaltReason : HaltReason.NONE;
 
-        boolean tracking = sessionInitialized && !finalized
+        boolean resumeVerifying = recoverySession && resumeVerificationPending;
+        JourneyStatus effectiveStatus = resumeVerifying
+                ? JourneyStatus.PENDING_LOCATION_VERIFICATION : journeyStatus;
+        boolean tracking = sessionInitialized && !finalized && !resumeVerifying
                 && (journeyStatus == JourneyStatus.ACTIVE
                 || journeyStatus == JourneyStatus.PAUSED);
         boolean snapshotPaused = tracking && paused;
@@ -2790,7 +3868,7 @@ public class LiveTrackingService extends Service {
                 topSpeedKmh,
                 totalDistanceMeters / 1000.0,
                 tripId,
-                journeyStatus,
+                effectiveStatus,
                 finalized,
                 System.currentTimeMillis(),
                 sessionNoticeMessage != null ? sessionNoticeMessage : "",
@@ -3011,6 +4089,13 @@ public class LiveTrackingService extends Service {
         sessionActive = false;
         paused = false;
         finalizing = false;
+        recoverySession = false;
+        recoveryLoadPending = false;
+        recoveryLiveStatus = null;
+        resumeVerificationPending = false;
+        resumeVerifier = null;
+        resumeHasPersistedAnchor = false;
+        lastAcceptedLocation = null;
         simulateGps = false;
         simulatedTrip = false;
         simulationFeedActive = false;
@@ -3454,7 +4539,11 @@ public class LiveTrackingService extends Service {
         }
         if (sessionInitialized && !finalizing) {
             sessionNoticeMessage = getString(R.string.timeline_notice_location_permission_revoked);
-            finalizeSession(SessionEnd.CANCELLED, true);
+            if (recoverySession) {
+                abortResumeRecovery(getString(R.string.recovery_resume_permission_required));
+            } else {
+                finalizeSession(SessionEnd.CANCELLED, true);
+            }
         }
         return false;
     }

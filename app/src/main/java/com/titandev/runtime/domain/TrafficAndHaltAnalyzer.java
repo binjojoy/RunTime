@@ -373,6 +373,162 @@ public final class TrafficAndHaltAnalyzer {
         return snapshot();
     }
 
+    public static final class RestoreState {
+        @NonNull
+        public final TripState currentState;
+        @NonNull
+        public final TripState lastMovingState;
+        @NonNull
+        public final HaltReason activeHaltReason;
+        public final long totalMovingSec;
+        public final long totalStopDwellSec;
+        public final long totalTrafficDelaySec;
+        public final long totalUnexpectedHaltSec;
+        public final long totalSlowCongestionSec;
+        public final long currentHaltDurationSec;
+        public final long currentStopDwellSec;
+        public final long destinationStationarySec;
+        public final long slowMovingSec;
+        public final boolean stationaryWarningActive;
+        public final boolean arrivalPending;
+        public final boolean destinationContext;
+
+        public RestoreState(
+                @NonNull TripState currentState,
+                @NonNull TripState lastMovingState,
+                @Nullable HaltReason activeHaltReason,
+                long totalMovingSec,
+                long totalStopDwellSec,
+                long totalTrafficDelaySec,
+                long totalUnexpectedHaltSec,
+                long totalSlowCongestionSec,
+                long currentHaltDurationSec,
+                long currentStopDwellSec,
+                long destinationStationarySec,
+                long slowMovingSec,
+                boolean stationaryWarningActive,
+                boolean arrivalPending,
+                boolean destinationContext) {
+            this.currentState = currentState;
+            this.lastMovingState = lastMovingState;
+            this.activeHaltReason = activeHaltReason != null
+                    ? activeHaltReason : HaltReason.NONE;
+            this.totalMovingSec = totalMovingSec;
+            this.totalStopDwellSec = totalStopDwellSec;
+            this.totalTrafficDelaySec = totalTrafficDelaySec;
+            this.totalUnexpectedHaltSec = totalUnexpectedHaltSec;
+            this.totalSlowCongestionSec = totalSlowCongestionSec;
+            this.currentHaltDurationSec = currentHaltDurationSec;
+            this.currentStopDwellSec = currentStopDwellSec;
+            this.destinationStationarySec = destinationStationarySec;
+            this.slowMovingSec = slowMovingSec;
+            this.stationaryWarningActive = stationaryWarningActive;
+            this.arrivalPending = arrivalPending;
+            this.destinationContext = destinationContext;
+        }
+    }
+
+    /**
+     * Validates and restores previously persisted counters/stop state after a process death.
+     * Restoring never advances timers or invents elapsed time; the caller must start the next
+     * accepted fix from a fresh elapsed-time anchor.
+     *
+     * @return true when state was valid and restored; false leaves this analyzer unchanged
+     */
+    public boolean restore(@Nullable RestoreState state) {
+        if (state == null) {
+            return false;
+        }
+        if (state.currentState == TripState.ARRIVED) {
+            return false;
+        }
+        if (state.totalMovingSec < 0L
+                || state.totalStopDwellSec < 0L
+                || state.totalTrafficDelaySec < 0L
+                || state.totalUnexpectedHaltSec < 0L
+                || state.totalSlowCongestionSec < 0L
+                || state.currentHaltDurationSec < 0L
+                || state.currentStopDwellSec < 0L
+                || state.destinationStationarySec < 0L
+                || state.slowMovingSec < 0L) {
+            return false;
+        }
+        if (state.currentStopDwellSec > state.totalStopDwellSec
+                || state.destinationStationarySec > state.totalStopDwellSec
+                || state.slowMovingSec > state.totalMovingSec) {
+            return false;
+        }
+        long activeElapsed = state.totalMovingSec + state.totalStopDwellSec
+                + state.totalTrafficDelaySec + state.totalUnexpectedHaltSec;
+        if (state.currentHaltDurationSec > activeElapsed + SHORT_PAUSE_SEC) {
+            return false;
+        }
+        boolean pending = state.currentState == TripState.ARRIVAL_PENDING;
+        if (state.arrivalPending != pending) {
+            return false;
+        }
+        TripState restoredMovingState = state.lastMovingState;
+        if (restoredMovingState == TripState.WAITING
+                || restoredMovingState == TripState.ARRIVED
+                || restoredMovingState == TripState.ARRIVAL_PENDING) {
+            restoredMovingState = TripState.MOVING;
+        }
+        HaltReason restoredReason;
+        switch (state.currentState) {
+            case BOARDING_DWELL:
+                restoredReason = HaltReason.BOARDING_DWELL;
+                break;
+            case TRAFFIC_BLOCK:
+                restoredReason = HaltReason.TRAFFIC_BLOCK;
+                break;
+            case UNEXPECTED_HALT:
+                restoredReason = HaltReason.UNEXPECTED_HALT;
+                break;
+            default:
+                restoredReason = HaltReason.NONE;
+                break;
+        }
+        currentState = state.currentState;
+        lastMovingState = restoredMovingState;
+        activeHaltReason = restoredReason;
+        totalMovingSec = state.totalMovingSec;
+        totalStopDwellSec = state.totalStopDwellSec;
+        totalTrafficDelaySec = state.totalTrafficDelaySec;
+        totalUnexpectedHaltSec = state.totalUnexpectedHaltSec;
+        totalSlowCongestionSec = state.totalSlowCongestionSec;
+        currentHaltDurationSec = state.currentHaltDurationSec;
+        currentStopDwellSec = state.currentStopDwellSec;
+        destinationStationarySec = state.destinationStationarySec;
+        slowMovingSec = state.slowMovingSec;
+        arrivalPending = pending;
+        destinationContext = state.destinationContext || pending;
+        stationaryWarningActive = state.stationaryWarningActive
+                && currentHaltDurationSec >= stationaryWarningSec
+                && (currentState == TripState.UNEXPECTED_HALT
+                || currentState == TripState.TRAFFIC_BLOCK);
+        return true;
+    }
+
+    @NonNull
+    public RestoreState exportState() {
+        return new RestoreState(
+                currentState,
+                lastMovingState,
+                activeHaltReason,
+                totalMovingSec,
+                totalStopDwellSec,
+                totalTrafficDelaySec,
+                totalUnexpectedHaltSec,
+                totalSlowCongestionSec,
+                currentHaltDurationSec,
+                currentStopDwellSec,
+                destinationStationarySec,
+                slowMovingSec,
+                stationaryWarningActive,
+                arrivalPending,
+                destinationContext);
+    }
+
     public AnalysisSnapshot snapshot() {
         return new AnalysisSnapshot(
                 currentState,
