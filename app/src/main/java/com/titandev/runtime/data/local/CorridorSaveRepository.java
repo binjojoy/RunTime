@@ -143,7 +143,8 @@ public final class CorridorSaveRepository {
     public enum DeleteResult {
         DELETED,
         MISSING,
-        ROUTE_IN_USE
+        ROUTE_IN_USE,
+        ROUTE_HAS_HISTORY
     }
 
     @NonNull
@@ -263,7 +264,8 @@ public final class CorridorSaveRepository {
 
     /**
      * Deletes a saved route only when no active/recoverable trip or pending recovery snapshot
-     * uses it. Stops remain shared global rows and are never deleted here.
+     * uses it and no historical trip row references it. Any completed, cancelled or interrupted
+     * trip is preserved unchanged; stops remain shared global rows and are never deleted here.
      */
     @NonNull
     public static DeleteResult deleteRoute(
@@ -283,6 +285,10 @@ public final class CorridorSaveRepository {
             }
             if (RouteUsageGuard.isRouteInUse(context, database, safeRouteId)) {
                 resultHolder[0] = DeleteResult.ROUTE_IN_USE;
+                return;
+            }
+            if (database.tripDao().countTripsByRouteIdSync(safeRouteId) > 0) {
+                resultHolder[0] = DeleteResult.ROUTE_HAS_HISTORY;
                 return;
             }
             database.routeDao().deleteRoute(route);

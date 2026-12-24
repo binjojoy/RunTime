@@ -22,12 +22,12 @@ description: "RunTime version roadmap, milestone-to-versionCode mapping, when to
    - `0.3.3-alpha` = `11` (Fix #14, Room schema 7)
    - `0.3.4-alpha` = `12` (Fix #15, Room schema 7)
    - `0.3.5-alpha` = `13` (Fix #16, Room schema 8)
-   - `0.3.6-alpha` = `14` (current verified baseline; Fix #17, tag `v0.3.6-alpha`, Room schema 8)
-   - `0.3.7-alpha` = `15` (Fix #18, route-deletion history protection)
+   - `0.3.6-alpha` = `14` (Fix #17, tag `v0.3.6-alpha`, Room schema 8)
+   - `0.3.7-alpha` = `15` (current verified baseline; Fix #18, tag `v0.3.7-alpha`, Room schema 8)
    - `0.3.8-alpha` = `16` (Fix #19, pending alighting confirmation recovery)
    - `0.3.9-alpha` = `17` (Fix #20, partial-journey expected duration)
    - `0.4.0-alpha` = `18` (UI phase)
-   If an additional APK is distributed within a milestone, assign the next unused integer and shift later milestone codes upward as needed. Never decrease or reuse a `versionCode`. Fix #18–#20 and UI codes are proposed mappings; check the last distributed APK before changing Gradle.
+   If an additional APK is distributed within a milestone, assign the next unused integer and shift later milestone codes upward as needed. Never decrease or reuse a `versionCode`. Fix #19–#20 and UI codes are proposed mappings; check the last distributed APK before changing Gradle.
 5. **Actor rule:** The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag. After the green flag, the agent runs Gradle builds/tests/installs, bumps versions at milestone completion, commits, pushes, creates Git tags, builds release APKs and publishes GitHub Releases. A developer message of "commit" means the complete delivery sequence (commit, push, release the applicable version/APK). Never overwrite or move a release tag, rewrite Git history, or force-push. Before starting a new fix, check `git status` and commit/push any prior uncommitted work first.
 6. Preserve `v0.1.0-alpha` as the initial baseline. Follow the roadmap's `0.2.x` functionality milestones, `0.3.0-alpha` integration baseline, `0.3.1-alpha`–`0.3.9-alpha` pre-UI functionality follow-ups, and `0.4.0-alpha` UI phase in order. Keep the UI phase deferred until the pre-UI functionality fixes (Fix #12–#20) are completed and verified.
 7. **Beta/Stable gates:** All releases remain `-alpha` until the Beta entry gate in `versioning_instructions.md` is fully met and the developer explicitly authorizes a beta milestone (suggested `0.9.0-beta.1`; assign next unused `versionCode` at release, never pre-assign final codes). `1.0.0` stable requires the separate Stable gate, including a full beta cycle, a production-signed release APK (alpha artifacts are debug APKs) and honest known-limitation release notes. A version number or passing unit-test count alone does not justify leaving `-alpha`.

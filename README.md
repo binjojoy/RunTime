@@ -46,9 +46,9 @@ The user interface follows strict Material You 3 Expressive guidelines, supporti
 
 ## Development Status
 
-> **RunTime is currently under active alpha development (`0.3.6-alpha` baseline, versionCode 14, Room schema 8).**
+> **RunTime is currently under active alpha development (`0.3.7-alpha` baseline, versionCode 15, Room schema 8).**
 >
-> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation and process-death recovery are implemented and under verification. Remaining pre-UI correctness fixes (#18–#20: route-deletion history protection, pending-alighting recovery and partial-journey expected duration) are scheduled next, followed by the `0.4.0-alpha` UI redesign (`versioning_instructions.md`). Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer completes manual on-device verification. A stable `1.0.0` release is not promised until its separate release gate is met.
+> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation, process-death recovery and route-deletion history protection are implemented and under verification. Remaining pre-UI correctness fixes (#19–#20: pending-alighting recovery and partial-journey expected duration) are scheduled next, followed by the `0.4.0-alpha` UI redesign (`versioning_instructions.md`). Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer completes manual on-device verification. A stable `1.0.0` release is not promised until its separate release gate is met.
 >
 > Known limitations: no verified live bus timetable or schedule feed, no confirmed live traffic feed, no definitive bus-identity detection, unmapped stops cannot be geo-matched, and live OSM features depend on network availability. See `not_fixed.md` for the authoritative status register.
 

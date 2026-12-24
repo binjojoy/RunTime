@@ -115,4 +115,11 @@ public interface TripDao {
             + "OR routeOriginStopId = :stopId OR boardingStopId = :stopId "
             + "OR alightingStopId = :stopId")
     int countTripsReferencingStop(String stopId);
+
+    /**
+     * Counts every trip row referencing the route regardless of journey status, outcome or
+     * synthetic/manual flags. Used to protect all historical trips from route-deletion cascade.
+     */
+    @Query("SELECT COUNT(*) FROM trips WHERE routeId = :routeId")
+    int countTripsByRouteIdSync(String routeId);
 }

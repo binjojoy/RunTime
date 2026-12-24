@@ -11,11 +11,13 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.BusRouteEntity;
+import com.titandev.runtime.data.local.entity.JourneySuggestionEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
+import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 import com.titandev.runtime.data.local.model.StopTimeLogRow;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
@@ -404,6 +406,186 @@ public class CorridorSaveRepositoryTest {
         } finally {
             TrackingRecoveryStore.clear(context, interruptedTripId);
         }
+    }
+
+    @Test
+    public void completedTripHistoryBlocksDeletionAndPreservesAllReferences() {
+        StopEntity first = stop("s1", "First Stand", "S1", StopType.STAND, true,
+                10.0, 76.3, 90, "seed");
+        StopEntity second = stop("s2", "Second Stop", null, StopType.PASSING_STOP, false,
+                10.01, 76.3, 25, "seed");
+        database.stopDao().upsertAll(Arrays.asList(first, second));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeHistory", "Route History", "s1", "s2", 1.1, 150L, "polyH", "OSM", 1000L));
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeHistory", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeHistory", "s2", 1, 1.1, 150L, true)));
+        long busId = database.busDao().insert(new BusEntity(
+                "Bus History", "KL01", Operator.KSRTC, ServiceClass.ORD, 420, null));
+        database.busDao().insertBusRoute(new BusRouteEntity(busId, "routeHistory"));
+
+        long tripId = database.tripDao().insert(
+                tripForRoute("routeHistory", JourneyStatus.COMPLETED));
+        StopTimeLogEntity log = new StopTimeLogEntity(
+                tripId,
+                "s1",
+                1_000L,
+                2_000L,
+                null,
+                null,
+                null,
+                1_000L,
+                2_000L,
+                0L,
+                0L,
+                HaltReason.NONE,
+                null,
+                false,
+                "First Stand",
+                "S1",
+                "STAND");
+        long logId = database.stopTimeLogDao().insert(log);
+        long sampleId = database.tripTelemetryDao().insert(new TripTelemetrySampleEntity(
+                tripId,
+                1_500L,
+                0.5,
+                0.45,
+                25.0,
+                5.0,
+                90.0,
+                "s1",
+                0));
+        long suggestionId = database.journeySuggestionDao().insert(new JourneySuggestionEntity(
+                "routeHistory",
+                "s1",
+                "s2",
+                1_000L,
+                9_000L,
+                300L,
+                25.0,
+                40.0,
+                0.8,
+                0.9,
+                10,
+                JourneySuggestionEntity.STATUS_CONFIRMED,
+                500L,
+                tripId));
+
+        assertEquals(1, database.tripDao().countTripsByRouteIdSync("routeHistory"));
+        assertEquals(CorridorSaveRepository.DeleteResult.ROUTE_HAS_HISTORY,
+                CorridorSaveRepository.deleteRoute(context, database, "routeHistory"));
+
+        RouteEntity routeAfter = database.routeDao().getRouteByIdSync("routeHistory");
+        assertNotNull(routeAfter);
+        assertEquals("Route History", routeAfter.routeName);
+        TripEntity tripAfter = database.tripDao().getByIdSync(tripId);
+        assertNotNull(tripAfter);
+        assertEquals("routeHistory", tripAfter.routeId);
+        assertEquals(JourneyStatus.COMPLETED, tripAfter.journeyStatus);
+        assertEquals(1, database.tripDao().countSync());
+        List<StopTimeLogEntity> logs = database.stopTimeLogDao().getLogsForTripSync(tripId);
+        assertEquals(1, logs.size());
+        assertEquals(logId, logs.get(0).logId);
+        assertEquals("First Stand", logs.get(0).stopNameSnapshot);
+        List<TripTelemetrySampleEntity> samples =
+                database.tripTelemetryDao().getSamplesForTripSync(tripId);
+        assertEquals(1, samples.size());
+        assertEquals(sampleId, samples.get(0).sampleId);
+        assertEquals(25.0, samples.get(0).speedKmh, 0.0);
+        JourneySuggestionEntity suggestion =
+                database.journeySuggestionDao().getByIdSync(suggestionId);
+        assertNotNull(suggestion);
+        assertEquals("routeHistory", suggestion.routeId);
+        assertEquals(Long.valueOf(tripId), suggestion.confirmedTripId);
+        assertEquals(JourneySuggestionEntity.STATUS_CONFIRMED, suggestion.status);
+        assertEquals(1, database.busDao().getBusesByRouteSync("routeHistory").size());
+        assertNotNull(database.stopDao().getByIdSync("s1"));
+        assertNotNull(database.stopDao().getByIdSync("s2"));
+    }
+
+    @Test
+    public void cancelledAndInterruptedHistoryAlsoBlockDeletionAndRemainIntact() {
+        StopEntity first = stop("s1", "First Stop", null, StopType.PASSING_STOP, false,
+                10.0, 76.3, 25, "seed");
+        StopEntity second = stop("s2", "Second Stop", null, StopType.PASSING_STOP, false,
+                10.01, 76.3, 25, "seed");
+        database.stopDao().upsertAll(Arrays.asList(first, second));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeCancelled", "Route Cancelled", "s1", "s2", 1.1, 150L, "polyC",
+                "OSM", 1000L));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeInterrupted", "Route Interrupted", "s1", "s2", 1.1, 150L, "polyI",
+                "OSM", 1000L));
+        long cancelledTripId = database.tripDao().insert(
+                tripForRoute("routeCancelled", JourneyStatus.CANCELLED));
+        long interruptedTripId = database.tripDao().insert(
+                tripForRoute("routeInterrupted", JourneyStatus.INTERRUPTED));
+
+        assertEquals(1, database.tripDao().countTripsByRouteIdSync("routeCancelled"));
+        assertEquals(1, database.tripDao().countTripsByRouteIdSync("routeInterrupted"));
+        assertEquals(CorridorSaveRepository.DeleteResult.ROUTE_HAS_HISTORY,
+                CorridorSaveRepository.deleteRoute(context, database, "routeCancelled"));
+        assertEquals(CorridorSaveRepository.DeleteResult.ROUTE_HAS_HISTORY,
+                CorridorSaveRepository.deleteRoute(context, database, "routeInterrupted"));
+
+        assertNotNull(database.routeDao().getRouteByIdSync("routeCancelled"));
+        assertNotNull(database.routeDao().getRouteByIdSync("routeInterrupted"));
+        TripEntity cancelledAfter = database.tripDao().getByIdSync(cancelledTripId);
+        assertNotNull(cancelledAfter);
+        assertEquals(JourneyStatus.CANCELLED, cancelledAfter.journeyStatus);
+        TripEntity interruptedAfter = database.tripDao().getByIdSync(interruptedTripId);
+        assertNotNull(interruptedAfter);
+        assertEquals(JourneyStatus.INTERRUPTED, interruptedAfter.journeyStatus);
+        assertEquals(2, database.tripDao().countSync());
+    }
+
+    @Test
+    public void routeWithoutHistoryDeletesWithoutRemovingSharedStopsBusesOrOtherRoute() {
+        StopEntity first = stop("s1", "Shared Stand", "S1", StopType.STAND, true,
+                10.0, 76.3, 90, "seed");
+        StopEntity second = stop("s2", "Shared Stop", null, StopType.PASSING_STOP, false,
+                10.01, 76.3, 25, "seed");
+        database.stopDao().upsertAll(Arrays.asList(first, second));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeEmpty", "Route Empty", "s1", "s2", 1.1, 150L, "polyE", "OSM", 1000L));
+        database.routeDao().upsertRoute(new RouteEntity(
+                "routeOther", "Route Other", "s1", "s2", 1.1, 150L, "polyO", "OSM", 1000L));
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeEmpty", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeEmpty", "s2", 1, 1.1, 150L, true)));
+        database.routeDao().upsertRouteStops(Arrays.asList(
+                new RouteStopEntity("routeOther", "s1", 0, 0.0, 0L, true),
+                new RouteStopEntity("routeOther", "s2", 1, 1.1, 150L, true)));
+        long sharedBusId = database.busDao().insert(new BusEntity(
+                "Shared Bus", "KL02", Operator.PRIVATE, ServiceClass.LS, 420, null));
+        database.busDao().insertBusRoute(new BusRouteEntity(sharedBusId, "routeEmpty"));
+        database.busDao().insertBusRoute(new BusRouteEntity(sharedBusId, "routeOther"));
+
+        assertEquals(0, database.tripDao().countTripsByRouteIdSync("routeEmpty"));
+        assertEquals(CorridorSaveRepository.DeleteResult.DELETED,
+                CorridorSaveRepository.deleteRoute(context, database, "routeEmpty"));
+
+        assertNull(database.routeDao().getRouteByIdSync("routeEmpty"));
+        assertTrue(database.routeDao().getRouteStopsSync("routeEmpty").isEmpty());
+        assertNotNull(database.stopDao().getByIdSync("s1"));
+        assertNotNull(database.stopDao().getByIdSync("s2"));
+        BusEntity busAfter = database.busDao().getByIdSync(sharedBusId);
+        assertNotNull(busAfter);
+        assertEquals("Shared Bus", busAfter.displayName);
+        assertTrue(database.busDao().getBusesByRouteSync("routeEmpty").isEmpty());
+        assertNotNull(database.routeDao().getRouteByIdSync("routeOther"));
+        assertEquals(2, database.routeDao().getRouteStopsSync("routeOther").size());
+        assertEquals(1, database.busDao().getBusesByRouteSync("routeOther").size());
+    }
+
+    @Test
+    public void missingRouteDeletionRemainsIdempotentlyMissing() {
+        assertEquals(CorridorSaveRepository.DeleteResult.MISSING,
+                CorridorSaveRepository.deleteRoute(context, database, null));
+        assertEquals(CorridorSaveRepository.DeleteResult.MISSING,
+                CorridorSaveRepository.deleteRoute(context, database, "   "));
+        assertEquals(CorridorSaveRepository.DeleteResult.MISSING,
+                CorridorSaveRepository.deleteRoute(context, database, "no-such-route"));
     }
 
     private static CorridorSaveRepository.SaveRequest routeEditRequest(
