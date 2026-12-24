@@ -12,7 +12,13 @@ import java.util.List;
  * Derived journey analytics shared by the history detail sheet, exports and tests.
  *
  * <p>Actual duration is always derived from the trip's chronological start and end timestamps.
- * Analyzer counters (moving, stop dwell, confirmed traffic delay, unexpected halt and slow
+ * Expected duration uses the preserved full-route expected arrival for normal completed journeys.
+ * A partial journey ended at an intermediate stop is never compared with the full-destination
+ * expected arrival: its expected duration is available only when the trip's own stop log for the
+ * actual alighting stop carries a valid preserved initial expected reach baseline, and is
+ * otherwise unavailable.</p>
+ *
+ * <p>Analyzer counters (moving, stop dwell, confirmed traffic delay, unexpected halt and slow
  * congestion estimate) are reported separately and are never summed to manufacture a total
  * journey duration. Confirmed traffic delay comes from the trip's traffic-evidence-backed total;
  * estimated delay is the sum of non-overlapping per-segment delay estimates from stop logs and is
@@ -86,10 +92,8 @@ public final class TripAnalytics {
                 : null;
         long expectedArrivalMillis = trip.initialExpectedArrivalMillis != null
                 ? trip.initialExpectedArrivalMillis : 0L;
-        Long expectedDurationSec = startMillis > 0L
-                && expectedArrivalMillis > startMillis
-                ? Long.valueOf((expectedArrivalMillis - startMillis) / 1000L)
-                : null;
+        Long expectedDurationSec = resolveExpectedDurationSec(trip, logs, startMillis,
+                expectedArrivalMillis);
 
         Long estimatedDelaySec = null;
         int stopLogCount = 0;
@@ -120,6 +124,55 @@ public final class TripAnalytics {
                 Math.max(0L, trip.totalSlowCongestionSec),
                 estimatedDelaySec,
                 stopLogCount);
+    }
+
+    @Nullable
+    private static Long resolveExpectedDurationSec(
+            @NonNull TripEntity trip,
+            @Nullable List<StopTimeLogEntity> logs,
+            long startMillis,
+            long fullRouteExpectedArrivalMillis) {
+        if (trip.isPartialJourney()) {
+            if (startMillis <= 0L) {
+                return null;
+            }
+            Long alightingBaselineMillis =
+                    resolveAlightingStopBaselineMillis(trip, logs, startMillis);
+            return alightingBaselineMillis != null
+                    ? Long.valueOf((alightingBaselineMillis - startMillis) / 1000L)
+                    : null;
+        }
+        return startMillis > 0L && fullRouteExpectedArrivalMillis > startMillis
+                ? Long.valueOf((fullRouteExpectedArrivalMillis - startMillis) / 1000L)
+                : null;
+    }
+
+    /**
+     * Resolves the preserved initial expected reach for the actual alighting stop from this
+     * trip's own stop-time log. The full-destination expected arrival and current route geometry
+     * are never used for a partial journey.
+     */
+    @Nullable
+    private static Long resolveAlightingStopBaselineMillis(
+            @NonNull TripEntity trip,
+            @Nullable List<StopTimeLogEntity> logs,
+            long startMillis) {
+        if (logs == null || trip.alightingStopId == null
+                || trip.alightingStopId.trim().isEmpty()) {
+            return null;
+        }
+        String alightingStopId = trip.alightingStopId.trim();
+        for (StopTimeLogEntity log : logs) {
+            if (log == null || log.tripId != trip.tripId
+                    || log.stopId == null
+                    || !alightingStopId.equals(log.stopId.trim())) {
+                continue;
+            }
+            if (log.predictedReachMillis > startMillis) {
+                return Long.valueOf(log.predictedReachMillis);
+            }
+        }
+        return null;
     }
 
     public boolean hasActualDuration() {

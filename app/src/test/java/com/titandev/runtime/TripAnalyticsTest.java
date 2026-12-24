@@ -4,6 +4,7 @@ import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
@@ -161,6 +162,71 @@ public class TripAnalyticsTest {
         assertNull(noTrip.expectedDurationSec);
         assertTrue(noTrip.arrival.isUnavailable());
         assertEquals(1L, noTrip.breakdownBarTotalSec());
+    }
+
+    @Test
+    public void partialJourneyDoesNotUseFullRouteExpectedDuration() {
+        TripEntity partial = buildPartialTrip();
+        partial.actualArrivalMillis = null;
+        TripAnalytics analytics = TripAnalytics.from(partial, Collections.emptyList());
+
+        assertEquals(OBSERVED_START, analytics.startMillis);
+        assertEquals(520_000L, analytics.endMillis);
+        assertEquals(Long.valueOf(360L), analytics.actualDurationSec);
+        assertNull(analytics.expectedDurationSec);
+        assertFalse(analytics.hasExpectedDuration());
+        assertTrue(analytics.arrival.isUnavailable());
+        assertEquals(500L, analytics.movingSec);
+        assertEquals(100L, analytics.dwellSec);
+
+        // A destination log for the planned full route must not become the partial baseline.
+        StopTimeLogEntity destinationLog = log(partial.tripId, 5L);
+        destinationLog.stopId = "stop_b";
+        destinationLog.predictedReachMillis = EXPECTED_ARRIVAL;
+        TripAnalytics withDestinationLog = TripAnalytics.from(
+                partial, Collections.singletonList(destinationLog));
+        assertNull(withDestinationLog.expectedDurationSec);
+        assertEquals(Long.valueOf(360L), withDestinationLog.actualDurationSec);
+        assertEquals(1, withDestinationLog.stopLogCount);
+    }
+
+    @Test
+    public void partialJourneyUsesValidatedAlightingStopBaselineWhenAvailable() {
+        TripEntity partial = buildPartialTrip();
+        partial.actualArrivalMillis = null;
+
+        StopTimeLogEntity alightingLog = log(partial.tripId, 0L);
+        alightingLog.stopId = "stop_mid";
+        alightingLog.predictedReachMillis = 460_000L;
+        TripAnalytics withBaseline = TripAnalytics.from(
+                partial, Collections.singletonList(alightingLog));
+        assertEquals(Long.valueOf(300L), withBaseline.expectedDurationSec);
+        assertTrue(withBaseline.hasExpectedDuration());
+        assertEquals(Long.valueOf(360L), withBaseline.actualDurationSec);
+
+        // A baseline not after the trip start is invalid and stays unavailable.
+        alightingLog.predictedReachMillis = OBSERVED_START;
+        TripAnalytics invalidBaseline = TripAnalytics.from(
+                partial, Collections.singletonList(alightingLog));
+        assertNull(invalidBaseline.expectedDurationSec);
+        assertEquals(Long.valueOf(360L), invalidBaseline.actualDurationSec);
+
+        // A log from another trip is not trusted.
+        alightingLog.predictedReachMillis = 460_000L;
+        alightingLog.tripId = partial.tripId + 1L;
+        TripAnalytics foreignLog = TripAnalytics.from(
+                partial, Collections.singletonList(alightingLog));
+        assertNull(foreignLog.expectedDurationSec);
+    }
+
+    private static TripEntity buildPartialTrip() {
+        TripEntity trip = buildTrip(
+                OBSERVED_START, EXPECTED_ARRIVAL, null, 520_000L);
+        trip.tripId = 42L;
+        trip.journeyOutcome = JourneyOutcome.ALIGHTED_EARLY;
+        trip.alightingStopId = "stop_mid";
+        trip.actualAlightingMillis = 520_000L;
+        return trip;
     }
 
     @Test

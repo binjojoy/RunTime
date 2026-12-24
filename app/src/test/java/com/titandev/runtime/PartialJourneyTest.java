@@ -114,6 +114,8 @@ public class PartialJourneyTest {
         TripAnalytics analytics = TripAnalytics.from(partial, Collections.emptyList());
         assertEquals(ALIGHT_TIME, analytics.endMillis);
         assertEquals(Long.valueOf((ALIGHT_TIME - START) / 1000L), analytics.actualDurationSec);
+        assertNull(analytics.expectedDurationSec);
+        assertFalse(analytics.hasExpectedDuration());
         assertEquals(TripArrivalStatus.Kind.UNAVAILABLE, analytics.arrival.kind);
     }
 

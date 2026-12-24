@@ -14,6 +14,7 @@ import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 import com.titandev.runtime.data.local.model.StopTimeLogRow;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
@@ -31,6 +32,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -76,6 +78,16 @@ public class TripExportFormatterTest {
                 false,
                 false);
         trip.tripId = 77L;
+        return trip;
+    }
+
+    private static TripEntity buildPartialTrip() {
+        TripEntity trip = buildTrip();
+        trip.actualArrivalMillis = null;
+        trip.actualCompletionMillis = START + 300_000L;
+        trip.journeyOutcome = JourneyOutcome.ALIGHTED_EARLY;
+        trip.alightingStopId = "stop_mid";
+        trip.actualAlightingMillis = START + 300_000L;
         return trip;
     }
 
@@ -267,6 +279,52 @@ public class TripExportFormatterTest {
                 Collections.singletonList(row),
                 Collections.<TripTelemetrySampleEntity>emptyList());
         assertTrue(text.contains("correctedLocation=10.12,76.12"));
+    }
+
+    @Test
+    public void partialJourneyExportsNoFullRouteExpectedDurationInAnyFormat() throws IOException {
+        TripEntity partial = buildPartialTrip();
+        StopEntity origin = buildStop("stop_origin", "Origin", "ORG", StopType.STAND);
+        StopEntity destination = buildStop("stop_dest", "Destination", "DST", StopType.STAND);
+        StopEntity alighting = buildStop("stop_mid", "Mid Stop", "MID", StopType.STAND);
+
+        String json = TripExportFormatter.buildJson(
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                Collections.<StopTimeLogRow>emptyList(),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        JsonObject trip = JsonParser.parseString(json).getAsJsonObject()
+                .getAsJsonObject("trip");
+        assertEquals(300L, trip.get("actualDurationSec").getAsLong());
+        assertTrue(trip.get("expectedDurationSec").isJsonNull());
+
+        String text = TripExportFormatter.buildText(
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                Collections.<StopTimeLogRow>emptyList(),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        assertTrue(text.contains("Actual duration: 5m 0s"));
+        assertTrue(text.contains("Expected duration: Unavailable"));
+        assertFalse(text.contains("Expected duration: 10m 0s"));
+
+        String csv = TripExportFormatter.buildCsv(
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                Collections.<StopTimeLogRow>emptyList(),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        assertTrue(csv.contains("actualDurationSec,300"));
+        assertTrue(csv.contains("expectedDurationSec,\n"));
+        assertFalse(csv.contains("expectedDurationSec,600"));
+
+        Map<String, String> entries = readZip(TripExportFormatter.buildBytes(
+                TripExportFormat.ZIP,
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                Collections.<StopTimeLogRow>emptyList(),
+                Collections.<TripTelemetrySampleEntity>emptyList()));
+        assertEquals(4, entries.size());
+        JsonObject zipTrip = JsonParser.parseString(entries.get("summary.json"))
+                .getAsJsonObject().getAsJsonObject("trip");
+        assertEquals(300L, zipTrip.get("actualDurationSec").getAsLong());
+        assertTrue(zipTrip.get("expectedDurationSec").isJsonNull());
+        assertTrue(entries.get("summary.txt").contains("Expected duration: Unavailable"));
+        assertFalse(entries.get("summary.txt").contains("Expected duration: 10m 0s"));
     }
 
     @Test

@@ -2,7 +2,7 @@
 
 > **Local-First, Offline-Friendly Transit & Bus Tracking for Android**
 
-[![Status](https://img.shields.io/badge/status-under%20development-orange.svg)]() [![Version](https://img.shields.io/badge/version-0.3.8--alpha-blue.svg)]() [![License](https://img.shields.io/badge/license-MIT-green.svg)]() [![Java 17](https://img.shields.io/badge/Java-17-orange.svg)]() [![Android SDK 36/37](https://img.shields.io/badge/Android-SDK%2036%2F37-brightgreen.svg)]()
+[![Status](https://img.shields.io/badge/status-under%20development-orange.svg)]() [![Version](https://img.shields.io/badge/version-0.3.9--alpha-blue.svg)]() [![License](https://img.shields.io/badge/license-MIT-green.svg)]() [![Java 17](https://img.shields.io/badge/Java-17-orange.svg)]() [![Android SDK 36/37](https://img.shields.io/badge/Android-SDK%2036%2F37-brightgreen.svg)]()
 
 RunTime is a native, privacy-first Android application built for commuters who value local data ownership and offline access to saved routes. It estimates ETAs from service-class speed/dwell models, live route progress and validated local history, and logs journeys locally — without cloud accounts, external tracking SDKs, or guaranteed network connectivity. OpenStreetMap place search, stop discovery and route geometry retrieval use external OSM services and require network access; RunTime does not provide a verified live timetable, confirmed live traffic feed or definitive bus-identity detection.
 
@@ -46,9 +46,9 @@ The user interface follows strict Material You 3 Expressive guidelines, supporti
 
 ## Development Status
 
-> **RunTime is currently under active alpha development (`0.3.8-alpha` baseline, versionCode 16, Room schema 8).**
+> **RunTime is currently under active alpha development (`0.3.9-alpha` baseline, versionCode 17, Room schema 8).**
 >
-> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation, process-death recovery, route-deletion history protection and pending-alighting confirmation recovery are implemented and under verification. Remaining pre-UI correctness fix (#20: partial-journey expected duration) is scheduled next, followed by the `0.4.0-alpha` UI redesign (`versioning_instructions.md`). Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer completes manual on-device verification. A stable `1.0.0` release is not promised until its separate release gate is met.
+> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation, process-death recovery, route-deletion history protection, pending-alighting confirmation recovery and partial-journey expected-duration correctness are implemented and under verification. All pre-UI correctness fixes (#12–#20) are complete; the next milestone is the `0.4.0-alpha` UI redesign (`versioning_instructions.md`). Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer completes manual on-device verification. A stable `1.0.0` release is not promised until its separate release gate is met.
 >
 > Known limitations: no verified live bus timetable or schedule feed, no confirmed live traffic feed, no definitive bus-identity detection, unmapped stops cannot be geo-matched, and live OSM features depend on network availability. See `not_fixed.md` for the authoritative status register.
 
