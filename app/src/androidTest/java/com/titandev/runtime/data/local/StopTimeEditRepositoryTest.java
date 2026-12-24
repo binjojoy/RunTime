@@ -15,13 +15,16 @@ import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 import com.titandev.runtime.data.local.model.StopTimeLogRow;
+import com.titandev.runtime.data.export.TripExportFormatter;
 import com.titandev.runtime.domain.EtaEstimateSource;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopTimeEditRules;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.domain.TripAnalytics;
 import com.titandev.runtime.domain.TripArrivalStatus;
 
 import org.junit.After;
@@ -29,11 +32,20 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
@@ -223,6 +235,224 @@ public class StopTimeEditRepositoryTest {
         assertNotNull(sharedStop);
         assertEquals(10.0, sharedStop.latitude, 1e-9);
         assertEquals(76.0, sharedStop.longitude, 1e-9);
+    }
+
+    @Test
+    public void partialJourneyAlightingEditSyncsTripAndExportsWhileDestinationEditDoesNot()
+            throws IOException {
+        database.stopDao().upsertAll(Collections.singletonList(stop("stop_mid", "Mid Stop", "MID")));
+
+        long oldAlighting = REQUESTED + 100_000L;
+        TripEntity partial = new TripEntity(
+                "route_1",
+                null,
+                Operator.KSRTC,
+                ServiceClass.LS,
+                "stop_origin",
+                "stop_dest",
+                "stop_origin",
+                null,
+                JourneyStatus.COMPLETED,
+                REQUESTED,
+                null,
+                null,
+                null,
+                null,
+                EXPECTED,
+                null,
+                EXPECTED,
+                null,
+                null,
+                null,
+                EtaEstimateSource.SERVICE_CLASS_BASELINE,
+                0.8,
+                2,
+                500L,
+                10L,
+                0L,
+                30.0,
+                45.0,
+                1_800L,
+                false,
+                false);
+        partial.journeyOutcome = JourneyOutcome.ALIGHTED_EARLY;
+        partial.alightingStopId = "stop_mid";
+        partial.actualAlightingMillis = oldAlighting;
+        partial.actualCompletionMillis = oldAlighting;
+        partial.totalStopDwellSec = 10L;
+        long partialTripId = database.tripDao().insert(partial);
+
+        StopTimeLogEntity alightingLog = new StopTimeLogEntity(
+                partialTripId,
+                "stop_mid",
+                EXPECTED - 50_000L,
+                EXPECTED - 20_000L,
+                null,
+                null,
+                null,
+                oldAlighting,
+                oldAlighting + 10_000L,
+                300L,
+                0L,
+                10L,
+                0L,
+                10L,
+                HaltReason.BOARDING_DWELL,
+                null,
+                false,
+                false,
+                "OBSERVED",
+                "Mid Stop",
+                "MID",
+                StopType.STAND.name());
+        long alightingLogId = database.stopTimeLogDao().insert(alightingLog);
+
+        StopTimeLogEntity destinationLog = new StopTimeLogEntity(
+                partialTripId,
+                "stop_dest",
+                EXPECTED,
+                EXPECTED + 10_000L,
+                null,
+                null,
+                null,
+                EXPECTED - 10_000L,
+                EXPECTED,
+                450L,
+                0L,
+                10L,
+                0L,
+                10L,
+                HaltReason.NONE,
+                null,
+                false,
+                true,
+                "INFERRED_PASSAGE",
+                "Destination",
+                "DST",
+                StopType.STAND.name());
+        long destinationLogId = database.stopTimeLogDao().insert(destinationLog);
+
+        long editedReach = REQUESTED + 200_000L;
+        long editedLeave = editedReach + 30_000L;
+        assertEquals(StopTimeEditRepository.EditResult.APPLIED,
+                StopTimeEditRepository.applyEdit(
+                        database, partialTripId, alightingLogId,
+                        editedReach, editedLeave, HaltReason.NONE, null, null));
+
+        StopTimeLogEntity storedAlightingLog =
+                database.stopTimeLogDao().getByIdSync(alightingLogId);
+        assertNotNull(storedAlightingLog);
+        assertEquals(editedReach, storedAlightingLog.actualReachMillis);
+        assertEquals(editedLeave, storedAlightingLog.actualLeaveMillis);
+        assertEquals(30L, storedAlightingLog.dwellSec);
+        assertTrue(storedAlightingLog.isManuallyEdited);
+        assertEquals(StopTimeEditRules.SOURCE_MANUAL, storedAlightingLog.timingSource);
+
+        TripEntity storedTrip = database.tripDao().getByIdSync(partialTripId);
+        assertNotNull(storedTrip);
+        assertEquals(Long.valueOf(editedReach), storedTrip.actualAlightingMillis);
+        assertEquals(Long.valueOf(editedLeave), storedTrip.actualCompletionMillis);
+        assertNull(storedTrip.actualArrivalMillis);
+        assertNull(storedTrip.arrivalDeviationMinutes);
+        assertEquals(30L, storedTrip.totalStopDwellSec);
+        assertTrue(TripArrivalStatus.evaluate(storedTrip).isUnavailable());
+
+        java.util.List<StopTimeLogEntity> logs =
+                database.stopTimeLogDao().getLogsForTripSync(partialTripId);
+        TripAnalytics analytics = TripAnalytics.from(storedTrip, logs);
+        assertEquals(Long.valueOf((editedLeave - REQUESTED) / 1000L),
+                analytics.actualDurationSec);
+        assertEquals(Long.valueOf((EXPECTED - 50_000L - REQUESTED) / 1000L),
+                analytics.expectedDurationSec);
+        assertEquals(TripArrivalStatus.Kind.UNAVAILABLE, analytics.arrival.kind);
+
+        RouteEntity route = database.routeDao().getRouteByIdSync("route_1");
+        StopEntity origin = database.stopDao().getByIdSync("stop_origin");
+        StopEntity destination = database.stopDao().getByIdSync("stop_dest");
+        StopEntity alighting = database.stopDao().getByIdSync("stop_mid");
+        assertNotNull(route);
+        assertNotNull(origin);
+        assertNotNull(destination);
+        assertNotNull(alighting);
+        java.util.List<StopTimeLogRow> rows =
+                database.stopTimeLogDao().getLogRowsForTripSync(partialTripId);
+
+        String json = TripExportFormatter.buildJson(
+                storedTrip, route, null, origin, destination, alighting, rows,
+                Collections.emptyList());
+        assertTrue(json.contains("\"actualDurationSec\": 230"));
+        assertTrue(json.contains("\"expectedDurationSec\": 350"));
+        assertTrue(json.contains("\"actualAlightingMillis\": " + editedReach));
+        assertTrue(json.contains("\"actualCompletionMillis\": " + editedLeave));
+        assertTrue(json.contains("\"actualArrivalMillis\": null"));
+        assertTrue(json.contains("\"arrivalStatus\": \"UNAVAILABLE\""));
+
+        String text = TripExportFormatter.buildText(
+                storedTrip, route, null, origin, destination, alighting, rows,
+                Collections.emptyList());
+        assertTrue(text.contains("Actual duration: 3m 50s"));
+        assertTrue(text.contains("Expected duration: 5m 50s"));
+        assertTrue(text.contains("Actual arrival: Unavailable"));
+
+        String csv = TripExportFormatter.buildCsv(
+                storedTrip, route, null, origin, destination, alighting, rows,
+                Collections.emptyList());
+        assertTrue(csv.contains("actualDurationSec,230"));
+        assertTrue(csv.contains("expectedDurationSec,350"));
+        assertTrue(csv.contains("actualAlightingMillis," + editedReach));
+        assertTrue(csv.contains("actualArrivalMillis,\n"));
+
+        Map<String, String> entries = readZip(TripExportFormatter.buildBytes(
+                com.titandev.runtime.data.export.TripExportFormat.ZIP,
+                storedTrip, route, null, origin, destination, alighting, rows,
+                Collections.emptyList()));
+        assertTrue(entries.get("summary.json").contains("\"actualDurationSec\": 230"));
+        assertTrue(entries.get("summary.json").contains("\"expectedDurationSec\": 350"));
+        assertTrue(entries.get("summary.txt").contains("Actual duration: 3m 50s"));
+
+        // Editing the planned destination log of the same partial journey still must not
+        // fabricate a destination arrival or alter the recorded alighting endpoint.
+        long destinationReach = REQUESTED + 350_000L;
+        long destinationLeave = destinationReach + 10_000L;
+        assertEquals(StopTimeEditRepository.EditResult.APPLIED,
+                StopTimeEditRepository.applyEdit(
+                        database, partialTripId, destinationLogId,
+                        destinationReach, destinationLeave, HaltReason.NONE, null, null));
+        StopTimeLogEntity editedDestination =
+                database.stopTimeLogDao().getByIdSync(destinationLogId);
+        assertNotNull(editedDestination);
+        assertEquals(destinationReach, editedDestination.actualReachMillis);
+        assertTrue(editedDestination.isManuallyEdited);
+
+        TripEntity afterDestinationEdit = database.tripDao().getByIdSync(partialTripId);
+        assertNotNull(afterDestinationEdit);
+        assertEquals(Long.valueOf(editedReach), afterDestinationEdit.actualAlightingMillis);
+        assertEquals(Long.valueOf(editedLeave), afterDestinationEdit.actualCompletionMillis);
+        assertNull(afterDestinationEdit.actualArrivalMillis);
+        assertNull(afterDestinationEdit.arrivalDeviationMinutes);
+        assertTrue(TripArrivalStatus.evaluate(afterDestinationEdit).isUnavailable());
+        TripAnalytics unchanged = TripAnalytics.from(
+                afterDestinationEdit,
+                database.stopTimeLogDao().getLogsForTripSync(partialTripId));
+        assertEquals(Long.valueOf((editedLeave - REQUESTED) / 1000L),
+                unchanged.actualDurationSec);
+    }
+
+    private static Map<String, String> readZip(byte[] bytes) throws IOException {
+        Map<String, String> entries = new HashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int read;
+                while ((read = zip.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+                entries.put(entry.getName(), new String(out.toByteArray(), StandardCharsets.UTF_8));
+            }
+        }
+        return entries;
     }
 
     @Test

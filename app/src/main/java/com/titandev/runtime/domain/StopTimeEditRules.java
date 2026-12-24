@@ -17,9 +17,12 @@ import java.time.ZonedDateTime;
  *
  * <p>Manual edits set {@code isManuallyEdited = true} and {@code timingSource = "MANUAL"} so they
  * are visibly distinct from GPS-observed and inferred timings and remain excluded from historical
- * ETA learning. Trip summary dwell time is adjusted by the dwell delta, and when the edited stop
- * is the trip destination the trip's actual arrival/completion timestamps and signed arrival
- * deviation are recalculated from the shared {@link TripArrivalStatus} rules.</p>
+ * ETA learning. Trip summary dwell time is adjusted by the dwell delta. On a normal trip, editing
+ * the planned destination recalculates the trip's actual arrival/completion timestamps and signed
+ * arrival deviation from the shared {@link TripArrivalStatus} rules. On a partial journey, editing
+ * the actual alighting stop synchronizes the trip's alighting and completion timestamps while
+ * leaving destination arrival and deviation unavailable; editing the planned destination never
+ * fabricates a destination arrival.</p>
  */
 public final class StopTimeEditRules {
 
@@ -34,9 +37,27 @@ public final class StopTimeEditRules {
         MISSING_TRIP_OR_LOG
     }
 
+    /**
+     * Which trip-level endpoint, if any, the edited stop log represents.
+     *
+     * <p>A normal destination-reached trip ends at its planned {@code endStopId}. A partial
+     * ({@code ALIGHTED_EARLY}) journey ends at its actual {@code alightingStopId}; editing the
+     * planned destination log of a partial journey must never fabricate a destination arrival.</p>
+     */
+    public enum EndpointRole {
+        NONE,
+        PLANNED_DESTINATION,
+        PARTIAL_ALIGHTING
+    }
+
     private StopTimeEditRules() {
     }
 
+    /**
+     * Legacy boolean entry point. {@code true} always means the planned destination of a normal
+     * trip; partial-journey alighting endpoint edits must use
+     * {@link #apply(TripEntity, StopTimeLogEntity, long, long, HaltReason, EndpointRole)}.
+     */
     @NonNull
     public static Result apply(
             @Nullable TripEntity trip,
@@ -45,6 +66,28 @@ public final class StopTimeEditRules {
             long actualLeaveMillis,
             @Nullable HaltReason haltReason,
             boolean isDestinationStop) {
+        return apply(trip, log, actualReachMillis, actualLeaveMillis, haltReason,
+                isDestinationStop ? EndpointRole.PLANNED_DESTINATION : EndpointRole.NONE);
+    }
+
+    /**
+     * Applies a manual stop-time edit and synchronizes the matching trip-level endpoint.
+     *
+     * <p>For a normal trip's planned destination, actual arrival is the edited reach time,
+     * completion is the edited leave time, and arrival deviation is recalculated. For a partial
+     * journey's actual alighting stop, the alighting and completion timestamps follow the same
+     * reach/leave event semantics while destination arrival and its deviation remain unavailable.
+     * Editing the planned destination of a partial journey (or any non-endpoint log) updates only
+     * the log and trip dwell total.</p>
+     */
+    @NonNull
+    public static Result apply(
+            @Nullable TripEntity trip,
+            @Nullable StopTimeLogEntity log,
+            long actualReachMillis,
+            long actualLeaveMillis,
+            @Nullable HaltReason haltReason,
+            @Nullable EndpointRole endpointRole) {
         if (trip == null || log == null) {
             return Result.MISSING_TRIP_OR_LOG;
         }
@@ -72,11 +115,16 @@ public final class StopTimeEditRules {
         long dwellDelta = log.dwellSec - previousDwellSec;
         trip.totalStopDwellSec = Math.max(0L, trip.totalStopDwellSec + dwellDelta);
 
-        if (isDestinationStop && !trip.isPartialJourney()) {
+        if (endpointRole == EndpointRole.PLANNED_DESTINATION && !trip.isPartialJourney()) {
             trip.actualArrivalMillis = actualReachMillis;
             trip.actualCompletionMillis = actualLeaveMillis;
             trip.arrivalDeviationMinutes =
                     TripArrivalStatus.evaluate(trip).signedDeviationMinutesOrNull();
+        } else if (endpointRole == EndpointRole.PARTIAL_ALIGHTING && trip.isPartialJourney()) {
+            trip.actualAlightingMillis = actualReachMillis;
+            trip.actualCompletionMillis = actualLeaveMillis;
+            trip.actualArrivalMillis = null;
+            trip.arrivalDeviationMinutes = null;
         }
         return Result.APPLIED;
     }

@@ -2,7 +2,7 @@
 
 - **Tech Stack**: Pure Java 17 + Android XML Views with ViewBinding. NO Kotlin source files, NO Jetpack Compose.
 - **Architecture**: Local-first & offline-friendly (Room 2.8.5 with `annotationProcessor`, SQLite, SharedPreferences). Zero cloud, login, Firebase, or analytics.
-- **Versioning**: Follow `versioning_instructions.md`. Current verified baseline: `0.3.9-alpha` (vCode 17, Room schema 8; Fix #20 released). Pre-UI follow-up fixes #12–#20 are complete; next milestone is the UI phase `0.4.0-alpha` (proposed vCode 18). All releases stay `-alpha` until the Beta/Stable gates in `versioning_instructions.md` are met and the developer authorizes a beta milestone. Keep versions aligned; the agent bumps, commits, pushes, tags and publishes releases when the milestone is complete and tested, per the actor rule below.
+- **Versioning**: Follow `versioning_instructions.md`. Current verified baseline: `0.3.10-alpha` (vCode 18, Room schema 8; Fix #21 released). Pre-UI follow-up fixes #12–#21 are complete; next milestone is the UI phase `0.4.0-alpha` (proposed vCode 19). All releases stay `-alpha` until the Beta/Stable gates in `versioning_instructions.md` are met and the developer authorizes a beta milestone. Keep versions aligned; the agent bumps, commits, pushes, tags and publishes releases when the milestone is complete and tested, per the actor rule below.
 - **Domain Rules**: 
   - Operators: KSRTC, PRIVATE, OTHER.
   - Service classes (6): ORD, FSLS, LS, FP, TT, SF.

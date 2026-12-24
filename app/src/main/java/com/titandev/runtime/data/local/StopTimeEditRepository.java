@@ -68,15 +68,25 @@ public final class StopTimeEditRepository {
                     }
                 }
 
-                boolean isDestinationStop = trip.endStopId != null
-                        && trip.endStopId.equals(log.stopId);
+                StopTimeEditRules.EndpointRole endpointRole;
+                if (trip.isPartialJourney()) {
+                    endpointRole = trip.alightingStopId != null
+                            && trip.alightingStopId.equals(log.stopId)
+                            ? StopTimeEditRules.EndpointRole.PARTIAL_ALIGHTING
+                            : StopTimeEditRules.EndpointRole.NONE;
+                } else {
+                    endpointRole = trip.endStopId != null
+                            && trip.endStopId.equals(log.stopId)
+                            ? StopTimeEditRules.EndpointRole.PLANNED_DESTINATION
+                            : StopTimeEditRules.EndpointRole.NONE;
+                }
                 StopTimeEditRules.Result rulesResult = StopTimeEditRules.apply(
                         trip,
                         log,
                         actualReachMillis,
                         actualLeaveMillis,
                         haltReason,
-                        isDestinationStop);
+                        endpointRole);
                 switch (rulesResult) {
                     case APPLIED:
                         break;

@@ -18,6 +18,7 @@ import com.titandev.runtime.domain.JourneyOutcome;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.StopTimeEditRules;
 import com.titandev.runtime.domain.StopType;
 
 import org.junit.Test;
@@ -325,6 +326,93 @@ public class TripExportFormatterTest {
         assertTrue(zipTrip.get("expectedDurationSec").isJsonNull());
         assertTrue(entries.get("summary.txt").contains("Expected duration: Unavailable"));
         assertFalse(entries.get("summary.txt").contains("Expected duration: 10m 0s"));
+    }
+
+    @Test
+    public void partialJourneyAfterAlightingManualEditKeepsAllFormatsConsistent()
+            throws IOException {
+        TripEntity partial = buildPartialTrip();
+        long predictedReach = START + 300_000L;
+        long editedReach = START + 250_000L;
+        long editedLeave = START + 280_000L;
+        StopTimeLogEntity log = new StopTimeLogEntity(
+                77L,
+                "stop_mid",
+                predictedReach,
+                predictedReach + 30_000L,
+                null,
+                null,
+                null,
+                START + 200_000L,
+                START + 230_000L,
+                300L,
+                0L,
+                15L,
+                0L,
+                30L,
+                HaltReason.BOARDING_DWELL,
+                null,
+                false,
+                false,
+                "OBSERVED",
+                "Mid Stop",
+                "MID",
+                StopType.STAND.name());
+        log.logId = 92L;
+        assertEquals(StopTimeEditRules.Result.APPLIED, StopTimeEditRules.apply(
+                partial, log, editedReach, editedLeave, HaltReason.NONE,
+                StopTimeEditRules.EndpointRole.PARTIAL_ALIGHTING));
+        StopTimeLogRow row = new StopTimeLogRow();
+        row.log = log;
+        row.stopName = "Mid Stop";
+        row.stopCode = "MID";
+        row.stopType = StopType.STAND;
+        StopEntity origin = buildStop("stop_origin", "Origin", "ORG", StopType.STAND);
+        StopEntity destination = buildStop("stop_dest", "Destination", "DST", StopType.STAND);
+        StopEntity alighting = buildStop("stop_mid", "Mid Stop", "MID", StopType.STAND);
+        java.util.List<StopTimeLogRow> rows = Collections.singletonList(row);
+
+        String json = TripExportFormatter.buildJson(
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                rows, Collections.<TripTelemetrySampleEntity>emptyList());
+        JsonObject jsonTrip = JsonParser.parseString(json).getAsJsonObject()
+                .getAsJsonObject("trip");
+        assertEquals(280L, jsonTrip.get("actualDurationSec").getAsLong());
+        assertEquals(300L, jsonTrip.get("expectedDurationSec").getAsLong());
+        assertEquals(editedReach, jsonTrip.get("actualAlightingMillis").getAsLong());
+        assertEquals(editedLeave, jsonTrip.get("actualCompletionMillis").getAsLong());
+        assertTrue(jsonTrip.get("actualArrivalMillis").isJsonNull());
+        assertEquals("UNAVAILABLE", jsonTrip.get("arrivalStatus").getAsString());
+
+        String text = TripExportFormatter.buildText(
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                rows, Collections.<TripTelemetrySampleEntity>emptyList());
+        assertTrue(text.contains("Actual duration: 4m 40s"));
+        assertTrue(text.contains("Expected duration: 5m 0s"));
+        assertTrue(text.contains("Actual arrival: Unavailable"));
+        assertTrue(text.contains("MANUAL"));
+
+        String csv = TripExportFormatter.buildCsv(
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                rows, Collections.<TripTelemetrySampleEntity>emptyList());
+        assertTrue(csv.contains("actualDurationSec,280"));
+        assertTrue(csv.contains("expectedDurationSec,300"));
+        assertTrue(csv.contains("actualAlightingMillis," + editedReach));
+        assertTrue(csv.contains("actualCompletionMillis," + editedLeave));
+        assertTrue(csv.contains("actualArrivalMillis,\n"));
+
+        Map<String, String> entries = readZip(TripExportFormatter.buildBytes(
+                TripExportFormat.ZIP,
+                partial, buildRoute(), buildBus(), origin, destination, alighting,
+                rows, Collections.<TripTelemetrySampleEntity>emptyList()));
+        JsonObject zipTrip = JsonParser.parseString(entries.get("summary.json"))
+                .getAsJsonObject().getAsJsonObject("trip");
+        assertEquals(280L, zipTrip.get("actualDurationSec").getAsLong());
+        assertEquals(300L, zipTrip.get("expectedDurationSec").getAsLong());
+        assertEquals(editedReach, zipTrip.get("actualAlightingMillis").getAsLong());
+        assertTrue(zipTrip.get("actualArrivalMillis").isJsonNull());
+        assertTrue(entries.get("summary.txt").contains("Actual duration: 4m 40s"));
+        assertTrue(entries.get("stop-timings.csv").contains("MANUAL"));
     }
 
     @Test

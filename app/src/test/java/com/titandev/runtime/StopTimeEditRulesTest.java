@@ -11,6 +11,7 @@ import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopTimeEditRules;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.domain.TripAnalytics;
 import com.titandev.runtime.domain.TripArrivalStatus;
 
 import org.junit.Test;
@@ -18,6 +19,7 @@ import org.junit.Test;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -143,6 +145,47 @@ public class StopTimeEditRulesTest {
         assertEquals(Long.valueOf(alighting), trip.actualCompletionMillis);
         assertNull(trip.arrivalDeviationMinutes);
         assertNull(TripArrivalStatus.evaluate(trip).signedDeviationMinutesOrNull());
+    }
+
+    @Test
+    public void partialJourneyAlightingEditUpdatesAlightingAndCompletionWithoutArrival() {
+        TripEntity trip = buildTrip();
+        trip.tripId = 1L;
+        long initialAlighting = EXPECTED_ARRIVAL - 100_000L;
+        trip.journeyOutcome = JourneyOutcome.ALIGHTED_EARLY;
+        trip.alightingStopId = "stop_mid";
+        trip.actualAlightingMillis = initialAlighting;
+        trip.actualCompletionMillis = initialAlighting;
+        trip.actualArrivalMillis = null;
+        trip.arrivalDeviationMinutes = null;
+        trip.totalStopDwellSec = 25L;
+        StopTimeLogEntity log = buildLog("stop_mid", 300_000L, 314_000L, 14L,
+                HaltReason.BOARDING_DWELL, false, "OBSERVED");
+        log.predictedReachMillis = 300_000L;
+
+        long newReach = 250_000L;
+        long newLeave = 270_000L;
+        StopTimeEditRules.Result result = StopTimeEditRules.apply(
+                trip, log, newReach, newLeave, HaltReason.NONE,
+                StopTimeEditRules.EndpointRole.PARTIAL_ALIGHTING);
+
+        assertEquals(StopTimeEditRules.Result.APPLIED, result);
+        assertEquals(newReach, log.actualReachMillis);
+        assertEquals(newLeave, log.actualLeaveMillis);
+        assertEquals(20L, log.dwellSec);
+        assertTrue(log.isManuallyEdited);
+        assertEquals(StopTimeEditRules.SOURCE_MANUAL, log.timingSource);
+        assertEquals(31L, trip.totalStopDwellSec);
+        assertEquals(Long.valueOf(newReach), trip.actualAlightingMillis);
+        assertEquals(Long.valueOf(newLeave), trip.actualCompletionMillis);
+        assertNull(trip.actualArrivalMillis);
+        assertNull(trip.arrivalDeviationMinutes);
+        assertNull(TripArrivalStatus.evaluate(trip).signedDeviationMinutesOrNull());
+
+        TripAnalytics analytics = TripAnalytics.from(trip, Collections.singletonList(log));
+        assertEquals(Long.valueOf((newLeave - START) / 1000L), analytics.actualDurationSec);
+        assertEquals(Long.valueOf((300_000L - START) / 1000L), analytics.expectedDurationSec);
+        assertEquals(TripArrivalStatus.Kind.UNAVAILABLE, analytics.arrival.kind);
     }
 
     @Test
