@@ -116,6 +116,17 @@ public final class TrackingRecoveryStore {
         public long lastLeaveUnexpectedSec;
         public long lastLeaveStopMillis;
 
+        // Extended fields added by Fix #19: pending Stop Trip / alighting confirmation.
+        // Missing fields in older JSON snapshots decode as no pending request.
+        public boolean stopConfirmationPending;
+        public boolean pendingAlightCandidate;
+        public int pendingAlightStopIndex = -1;
+        @Nullable
+        public String pendingAlightStopId;
+        @Nullable
+        public String pendingAlightStopName;
+        public long pendingStopRequestMillis;
+
         public RecoveryState() {
         }
 
@@ -297,6 +308,49 @@ public final class TrackingRecoveryStore {
         } catch (RuntimeException ignored) {
             // Best-effort cleanup.
         }
+    }
+
+    /**
+     * Clears only the pending Stop Trip / alighting confirmation fields of one snapshot while
+     * preserving the trip's recoverable progress and counters.
+     */
+    public static synchronized void clearPendingStopConfirmation(
+            @NonNull Context context, long tripId) {
+        if (tripId <= 0L) {
+            return;
+        }
+        try {
+            DecodedSnapshot decoded = readDecoded(context);
+            List<RecoveryState> states = new ArrayList<>(decoded.states);
+            boolean changed = false;
+            for (RecoveryState state : states) {
+                if (state.tripId == tripId && hasPendingStopConfirmation(state)) {
+                    state.stopConfirmationPending = false;
+                    state.pendingAlightCandidate = false;
+                    state.pendingAlightStopIndex = -1;
+                    state.pendingAlightStopId = null;
+                    state.pendingAlightStopName = null;
+                    state.pendingStopRequestMillis = 0L;
+                    state.updatedAtMillis = System.currentTimeMillis();
+                    changed = true;
+                    break;
+                }
+            }
+            if (changed) {
+                writeStates(context, filterPending(states), true);
+            }
+        } catch (RuntimeException ignored) {
+            // Best-effort cleanup of stale pending prompt metadata.
+        }
+    }
+
+    private static boolean hasPendingStopConfirmation(@NonNull RecoveryState state) {
+        return state.stopConfirmationPending
+                || state.pendingAlightCandidate
+                || state.pendingAlightStopIndex >= 0
+                || state.pendingAlightStopId != null
+                || state.pendingAlightStopName != null
+                || state.pendingStopRequestMillis != 0L;
     }
 
     /**

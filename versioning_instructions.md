@@ -18,12 +18,12 @@
 | `0.3.4-alpha` | Fix 15 | 12 | Process-death recovery and unfinished-session reconciliation. |
 | `0.3.5-alpha` | Fix 16 | 13 | Route/history stop data isolation and active-edit guards. |
 | `0.3.6-alpha` | Fix 17 | 14 | Permission/OEM settings handoff correctness. |
-| `0.3.7-alpha` | Fix 18 | 15 | Refuse route deletion when any trip history references the route. Current verified baseline. |
-| `0.3.8-alpha` | Fix 19 | 16 | Persist and safely re-evaluate pending stop/alighting confirmation across process death. |
+| `0.3.7-alpha` | Fix 18 | 15 | Refuse route deletion when any trip history references the route. |
+| `0.3.8-alpha` | Fix 19 | 16 | Persist and safely re-evaluate pending stop/alighting confirmation across process death. Current verified baseline. |
 | `0.3.9-alpha` | Fix 20 | 17 | Partial-journey expected-duration correctness (unavailable unless a trustworthy alighting-stop baseline exists). |
 | `0.4.0-alpha` | UI phase | 18 | UI/UX redesign and visual refinement, only after all pre-UI functionality fixes are implemented and verified. |
 
-Fix #18–#20 and the `0.4.0-alpha` code numbers above are proposed mappings. Always check the last distributed APK and release history before assigning a code; if an additional APK is distributed inside a milestone, allocate the next unused integer and shift later codes upward. Never reuse a code. All releases remain `-alpha` until the Beta/Stable release gates below are explicitly satisfied and the developer authorizes a beta milestone.
+Fix #20 and the `0.4.0-alpha` code numbers above are proposed mappings. Always check the last distributed APK and release history before assigning a code; if an additional APK is distributed inside a milestone, allocate the next unused integer and shift later codes upward. Never reuse a code. All releases remain `-alpha` until the Beta/Stable release gates below are explicitly satisfied and the developer authorizes a beta milestone.
 
 ## Pre-UI functionality follow-up (Fix #12–#20)
 
@@ -74,7 +74,7 @@ Stable release naming: `1.0.0` (no `-alpha` or `-beta` suffix), with the GitHub 
 
 1. **Do not bump the version for every commit or prompt.** Keep the current version while implementing a milestone. Move to the next version only after all fixes assigned to that milestone are implemented and tests pass. Each version on this roadmap is published on GitHub after all fixes assigned to it are complete, built, and tested.
 2. Set Gradle `versionName` to the exact version in the roadmap. Keep the `-alpha` suffix until the Beta/Stable release gates above are explicitly met and the developer authorizes the change.
-3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build. The current verified baseline is `0.3.7-alpha` / code `15` / Room schema `8`. If an additional APK is distributed inside a milestone, allocate the next unused integer and shift every later code upward.
+3. `versionCode` must always increase for every APK distributed or published. Never reuse or decrease a code. The baseline `0.1.0-alpha` uses code `1`; start `0.2.0-alpha` at code `2`, then use the next available integer for each subsequent distributed build. The current verified baseline is `0.3.8-alpha` / code `16` / Room schema `8`. If an additional APK is distributed inside a milestone, allocate the next unused integer and shift every later code upward.
 4. Before marking a milestone complete, run the relevant unit tests and build checks. Do not bump the version or claim completion when required checks fail; report blockers instead.
 5. **Actor rule:** The developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag. After the green flag, the agent runs Gradle builds/tests/installs, bumps versions at milestone completion, commits, pushes, creates tags, builds release APKs and publishes GitHub Releases per this file. A developer message of "commit" means the complete delivery step: commit, push, and release the applicable version/APK (bump, tag, GitHub Release with APK attached). The agent must never claim device results the developer did not report, commit/push/release before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix), or overwrite/move an existing release tag, rewrite Git history, or force-push.
 6. For each completed milestone, update the changelog/version references, run tests, bump the version, commit and push after the green flag; keep each milestone traceable to its commit.

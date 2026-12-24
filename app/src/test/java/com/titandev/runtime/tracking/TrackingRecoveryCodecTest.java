@@ -107,6 +107,77 @@ public class TrackingRecoveryCodecTest {
         assertEquals("r7", result.states.get(0).routeId);
         assertEquals(42L, result.states.get(0).movingSec);
         assertEquals(2.5, result.states.get(0).distanceAlongRouteKm, 1e-9);
+        // Older snapshots without Fix #19 fields must decode as no pending request.
+        TrackingRecoveryStore.RecoveryState decoded = result.states.get(0);
+        assertFalse(decoded.stopConfirmationPending);
+        assertFalse(decoded.pendingAlightCandidate);
+        assertEquals(-1, decoded.pendingAlightStopIndex);
+        assertNull(decoded.pendingAlightStopId);
+        assertNull(decoded.pendingAlightStopName);
+        assertEquals(0L, decoded.pendingStopRequestMillis);
+        assertNull(PendingStopRecoveryPolicy.fromSnapshot(decoded));
+    }
+
+    @Test
+    public void pendingMappedCandidate_roundTripsAllPendingFields() {
+        TrackingRecoveryStore.RecoveryState state = state(12L, 120L);
+        state.stopConfirmationPending = true;
+        state.pendingAlightCandidate = true;
+        state.pendingAlightStopIndex = 2;
+        state.pendingAlightStopId = "stop_c";
+        state.pendingAlightStopName = "Stop C";
+        state.pendingStopRequestMillis = 1_234_567L;
+
+        TrackingRecoveryCodec.DecodeResult result = TrackingRecoveryCodec.decode(
+                TrackingRecoveryCodec.encode(Collections.singletonList(state)), null);
+
+        assertFalse(result.hadCorruptData);
+        assertEquals(1, result.states.size());
+        TrackingRecoveryStore.RecoveryState decoded = result.states.get(0);
+        assertTrue(decoded.stopConfirmationPending);
+        assertTrue(decoded.pendingAlightCandidate);
+        assertEquals(2, decoded.pendingAlightStopIndex);
+        assertEquals("stop_c", decoded.pendingAlightStopId);
+        assertEquals("Stop C", decoded.pendingAlightStopName);
+        assertEquals(1_234_567L, decoded.pendingStopRequestMillis);
+        PendingStopRecoveryPolicy.PendingRequest request =
+                PendingStopRecoveryPolicy.fromSnapshot(decoded);
+        assertNotNull(request);
+        assertTrue(request.alightCandidate);
+        assertEquals(2, request.alightStopIndex);
+        assertEquals("stop_c", request.alightStopId);
+        assertEquals("Stop C", request.alightStopName);
+        assertEquals(1_234_567L, request.requestMillis);
+    }
+
+    @Test
+    public void pendingGenericRequest_roundTripsWithoutInventedStopFields() {
+        TrackingRecoveryStore.RecoveryState state = state(13L, 130L);
+        state.stopConfirmationPending = true;
+        state.pendingAlightCandidate = false;
+        state.pendingAlightStopIndex = -1;
+        state.pendingAlightStopId = null;
+        state.pendingAlightStopName = null;
+        state.pendingStopRequestMillis = 2_345_678L;
+
+        TrackingRecoveryCodec.DecodeResult result = TrackingRecoveryCodec.decode(
+                TrackingRecoveryCodec.encode(Collections.singletonList(state)), null);
+
+        assertFalse(result.hadCorruptData);
+        TrackingRecoveryStore.RecoveryState decoded = result.states.get(0);
+        assertTrue(decoded.stopConfirmationPending);
+        assertFalse(decoded.pendingAlightCandidate);
+        assertEquals(-1, decoded.pendingAlightStopIndex);
+        assertNull(decoded.pendingAlightStopId);
+        assertNull(decoded.pendingAlightStopName);
+        assertEquals(2_345_678L, decoded.pendingStopRequestMillis);
+        PendingStopRecoveryPolicy.PendingRequest request =
+                PendingStopRecoveryPolicy.fromSnapshot(decoded);
+        assertNotNull(request);
+        assertFalse(request.alightCandidate);
+        assertEquals(-1, request.alightStopIndex);
+        assertNull(request.alightStopId);
+        assertNull(request.alightStopName);
     }
 
     @Test

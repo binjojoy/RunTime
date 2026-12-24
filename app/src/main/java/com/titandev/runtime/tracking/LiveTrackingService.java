@@ -183,6 +183,15 @@ public class LiveTrackingService extends Service {
     @Nullable
     private String pendingAlightStopName;
     private long pendingStopRequestMillis = 0L;
+    /**
+     * Pending Stop Trip request held during explicit recovery verification. It is persisted
+     * with the interrupted snapshot but is not shown until a fresh fix passes verification and
+     * the current stop state is re-evaluated.
+     */
+    @Nullable
+    private PendingStopRecoveryPolicy.PendingRequest recoveredPendingStopRequest;
+    @Nullable
+    private String recoveredPendingStopRouteId;
 
     @Nullable
     private String routeId;
@@ -841,6 +850,7 @@ public class LiveTrackingService extends Service {
         final TripEntity trip = payload.trip;
         if (trip == null) {
             String notice = getString(R.string.recovery_resume_trip_missing);
+            TrackingRecoveryStore.clearPendingStopConfirmation(this, tripId);
             TrackingRecoveryStore.markInterruptedWithNotice(this, tripId, notice);
             finishRecoveryAbortWithoutSession(notice);
             return;
@@ -871,6 +881,7 @@ public class LiveTrackingService extends Service {
             String notice = payload.routeMissingOrInvalid
                     ? getString(R.string.recovery_resume_route_missing)
                     : getString(R.string.recovery_resume_state_unusable);
+            TrackingRecoveryStore.clearPendingStopConfirmation(this, trip.tripId);
             markRecoveryInterruptedNotice(trip, payload.snapshot, notice);
             finishRecoveryAbortWithoutSession(notice);
             return;
@@ -1100,6 +1111,7 @@ public class LiveTrackingService extends Service {
         lastMatchedStopDistanceMeters = Double.NaN;
         previousLocation = null;
         clearStopConfirmation();
+        configureRecoveredPendingStopRequest(snapshot);
         departureEvidence.reset();
         stableSpeedEstimator.clear();
         if (gpsFixFilter != null) {
@@ -2117,6 +2129,9 @@ public class LiveTrackingService extends Service {
             pendingAlightStopId = null;
             pendingAlightStopName = null;
         }
+        // Persist immediately so process death while the dialog is open does not lose the
+        // rider's Stop Trip request or its original request timestamp.
+        persistRecoveryState(true);
         publishSnapshot(false);
         updateNotification(true);
     }
@@ -2202,6 +2217,8 @@ public class LiveTrackingService extends Service {
             routeMatcher.anchorAt(routeMatcher.getLastAlongRouteMeters(), System.currentTimeMillis());
         }
         stableSpeedEstimator.clear();
+        // Clear the persisted pending choice immediately so it cannot return after restart.
+        persistRecoveryState(true);
         publishSnapshot(false);
         updateNotification(true);
     }
@@ -2213,6 +2230,28 @@ public class LiveTrackingService extends Service {
         pendingAlightStopId = null;
         pendingAlightStopName = null;
         pendingStopRequestMillis = 0L;
+        recoveredPendingStopRequest = null;
+        recoveredPendingStopRouteId = null;
+    }
+
+    /**
+     * Holds a persisted pending Stop Trip request while recovery waits for a fresh verified fix.
+     * It is not shown to the rider until the fresh-fix gate and stop re-evaluation both pass.
+     */
+    private void configureRecoveredPendingStopRequest(
+            @Nullable TrackingRecoveryStore.RecoveryState snapshot) {
+        recoveredPendingStopRequest = null;
+        recoveredPendingStopRouteId = null;
+        if (snapshot == null) {
+            return;
+        }
+        PendingStopRecoveryPolicy.PendingRequest pending =
+                PendingStopRecoveryPolicy.fromSnapshot(snapshot);
+        if (pending == null) {
+            return;
+        }
+        recoveredPendingStopRequest = pending;
+        recoveredPendingStopRouteId = snapshot.routeId;
     }
 
     /**
@@ -3042,18 +3081,23 @@ public class LiveTrackingService extends Service {
                 maybeUpdateNotification();
                 return;
             case REJECTED_ROUTE:
+                clearStopConfirmation();
                 abortResumeRecovery(getString(R.string.recovery_resume_route_missing));
                 return;
             case REJECTED_OFF_ROUTE:
+                clearStopConfirmation();
                 abortResumeRecovery(getString(R.string.recovery_resume_off_route));
                 return;
             case REJECTED_BACKWARD:
+                clearStopConfirmation();
                 abortResumeRecovery(getString(R.string.recovery_resume_backward));
                 return;
             case REJECTED_OPPOSITE_DIRECTION:
+                clearStopConfirmation();
                 abortResumeRecovery(getString(R.string.recovery_resume_opposite_direction));
                 return;
             default:
+                clearStopConfirmation();
                 abortResumeRecovery(getString(R.string.recovery_resume_state_unusable));
         }
     }
@@ -3068,6 +3112,7 @@ public class LiveTrackingService extends Service {
             long nowElapsed,
             @NonNull RecoveryResumeVerifier.Result result) {
         if (resumeVerifier == null) {
+            clearStopConfirmation();
             abortResumeRecovery(getString(R.string.recovery_resume_state_unusable));
             return;
         }
@@ -3097,10 +3142,93 @@ public class LiveTrackingService extends Service {
         }
         recoveryLiveStatus = journeyStatus;
         sessionNoticeMessage = null;
+        applyFreshFixStopMatch(result.snap);
+        evaluateRecoveredPendingStopChoice(normalizedFix, System.currentTimeMillis());
         persistTripStatusAsync(journeyStatus);
         persistRecoveryState(true);
         publishSnapshot(false);
         updateNotification(true);
+    }
+
+    /**
+     * Updates the matched stop from the accepted fresh recovery fix without ticking the
+     * analyzer or adding any process-death time/distance. This lets a stored pending Stop Trip
+     * choice be re-evaluated against the rider's current position.
+     */
+    private void applyFreshFixStopMatch(@Nullable RouteSnapper.SnapResult snap) {
+        if (snap == null || boardingGeometry == null) {
+            lastMatchedStopIndex = -1;
+            lastMatchedStopDistanceMeters = Double.NaN;
+            return;
+        }
+        Integer routeIndex = boardingGeometry.routeIndexForNearest(snap.nearestStopIndex);
+        int nearestIndex = routeIndex != null ? routeIndex : -1;
+        boolean valid = nearestIndex >= 0 && nearestIndex < orderedStops.size();
+        lastMatchedStopIndex = valid ? nearestIndex : -1;
+        lastMatchedStopDistanceMeters = valid ? snap.distanceToNearestStopMeters : Double.NaN;
+    }
+
+    /**
+     * Re-evaluates a persisted Stop Trip / alighting choice only after the fresh-fix recovery
+     * gate accepted the current position. The choice is re-shown only when the same mapped
+     * intermediate stop is still supported; otherwise it is cleared with an explanatory notice
+     * and tracking continues normally. Alighting is never auto-confirmed.
+     */
+    private void evaluateRecoveredPendingStopChoice(
+            @NonNull BoardingVerifier.FixSample normalizedFix, long nowMillis) {
+        PendingStopRecoveryPolicy.PendingRequest request = recoveredPendingStopRequest;
+        if (request == null) {
+            return;
+        }
+        String snapshotRouteId = recoveredPendingStopRouteId;
+        List<PendingStopRecoveryPolicy.StopInfo> stopInfos =
+                new ArrayList<>(orderedStops.size());
+        for (StopEntity stop : orderedStops) {
+            String name = stop.stopName != null ? stop.stopName.trim() : "";
+            if (name.isEmpty()) {
+                name = stop.stopId;
+            }
+            stopInfos.add(new PendingStopRecoveryPolicy.StopInfo(
+                    stop.stopId, name, stop.hasCoordinates));
+        }
+        StopAlightDecision.Input freshInput = buildStopAlightInput();
+        freshInput.speedKmh = normalizedFix.hasSpeed()
+                && Double.isFinite(normalizedFix.speedKmh)
+                ? Math.max(0.0, normalizedFix.speedKmh) : 0.0;
+        PendingStopRecoveryPolicy.Decision decision =
+                PendingStopRecoveryPolicy.evaluateAfterFreshFix(
+                        request,
+                        snapshotRouteId,
+                        routeId,
+                        stopInfos,
+                        freshInput,
+                        nowMillis);
+        recoveredPendingStopRequest = null;
+        recoveredPendingStopRouteId = null;
+        if (decision.canRestore() && decision.request != null) {
+            PendingStopRecoveryPolicy.PendingRequest restored = decision.request;
+            clearStopConfirmation();
+            pendingStopRequestMillis = restored.requestMillis;
+            stopConfirmationPending = true;
+            if (restored.alightCandidate
+                    && restored.alightStopIndex >= 0
+                    && restored.alightStopIndex < orderedStops.size()) {
+                StopEntity stop = orderedStops.get(restored.alightStopIndex);
+                pendingAlightCandidate = true;
+                pendingAlightStopIndex = restored.alightStopIndex;
+                pendingAlightStopId = stop.stopId;
+                String name = stop.stopName != null ? stop.stopName.trim() : "";
+                pendingAlightStopName = name.isEmpty() ? stop.stopId : name;
+            } else {
+                pendingAlightCandidate = false;
+                pendingAlightStopIndex = -1;
+                pendingAlightStopId = null;
+                pendingAlightStopName = null;
+            }
+        } else if (decision.outcome == PendingStopRecoveryPolicy.Outcome.DISCARDED) {
+            clearStopConfirmation();
+            sessionNoticeMessage = getString(R.string.timeline_notice_pending_stop_cleared);
+        }
     }
 
     /**
@@ -3451,6 +3579,15 @@ public class LiveTrackingService extends Service {
         state.lastLeaveTrafficSec = lastLeaveTrafficSec;
         state.lastLeaveUnexpectedSec = lastLeaveUnexpectedSec;
         state.lastLeaveStopMillis = lastLeaveStopMillis;
+        writePendingStopRequestToRecoveryState(
+                state,
+                stopConfirmationPending,
+                pendingAlightCandidate,
+                pendingAlightStopIndex,
+                pendingAlightStopId,
+                pendingAlightStopName,
+                pendingStopRequestMillis,
+                recoveredPendingStopRequest);
         Location lastKnown = lastAcceptedLocation != null
                 ? lastAcceptedLocation : previousLocation;
         if (lastKnown != null) {
@@ -3464,6 +3601,36 @@ public class LiveTrackingService extends Service {
         } else {
             TrackingRecoveryStore.save(this, state);
         }
+    }
+
+    /**
+     * Writes the service's live or recovery-verification pending Stop Trip request into a
+     * recovery snapshot. Kept package-visible so instrumentation tests verify the exact
+     * persistence wiring used during process death and recovery verification.
+     */
+    static void writePendingStopRequestToRecoveryState(
+            @NonNull TrackingRecoveryStore.RecoveryState state,
+            boolean stopConfirmationPending,
+            boolean pendingAlightCandidate,
+            int pendingAlightStopIndex,
+            @Nullable String pendingAlightStopId,
+            @Nullable String pendingAlightStopName,
+            long pendingStopRequestMillis,
+            @Nullable PendingStopRecoveryPolicy.PendingRequest recoveredPendingRequest) {
+        PendingStopRecoveryPolicy.PendingRequest pendingStopRequest = null;
+        if (stopConfirmationPending) {
+            pendingStopRequest = pendingAlightCandidate
+                    ? PendingStopRecoveryPolicy.PendingRequest.alight(
+                    pendingAlightStopIndex,
+                    pendingAlightStopId,
+                    pendingAlightStopName,
+                    pendingStopRequestMillis)
+                    : PendingStopRecoveryPolicy.PendingRequest.generic(
+                    pendingStopRequestMillis);
+        } else if (recoveredPendingRequest != null) {
+            pendingStopRequest = recoveredPendingRequest;
+        }
+        PendingStopRecoveryPolicy.writeToSnapshot(state, pendingStopRequest);
     }
 
     private void updateStopPresence(

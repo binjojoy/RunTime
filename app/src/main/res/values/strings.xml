@@ -265,6 +265,7 @@
     <string name="timeline_confirm_arrival">Confirm arrival</string>
     <string name="timeline_notice_confirm_arrival">Reached destination. Confirm arrival to complete the trip.</string>
     <string name="timeline_notice_partial_journey_recorded">Partial journey recorded before the planned destination.</string>
+    <string name="timeline_notice_pending_stop_cleared">Your earlier Stop Trip request could not be verified after resuming, so it was cleared. Tracking continues.</string>
     <string name="timeline_alight_dialog_title">Did you get off at %1$s?</string>
     <string name="timeline_alight_dialog_confirm">I got off here</string>
     <string name="timeline_alight_dialog_keep">The bus is stopped; keep tracking</string>
