@@ -1,33 +1,33 @@
-# RunTime — Per-Fix Workflow & Persistent Context
+# RunTime — Per-Fix / Per-Prompt Workflow & Persistent Context
 
-Applies to **every** numbered fix prompt (`Fix #3`, `Fix #4`, …), in every session.
+Applies to **every** numbered fix prompt (`Fix #3`, `Fix #4`, …) and UI prompt (`UI-00`, `UI-01`, …), in every session.
 This file is deliberately kept in `.agents/rules/` so it is loaded automatically.
 
-## 1. Before starting any fix
+## 1. Before starting any fix or UI prompt
 
-1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix.
-2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`.
-3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`). Do **not** switch branches, merge, rebase, force-push or rewrite history.
-   - `main` is the current default branch and post-Fix #17 baseline (`v0.3.6-alpha`, commit `fc9cc80`). `feat/fix-2-edit` was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
+1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix or UI prompt.
+2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`. For UI prompts also read `UI_IMPLEMENTATION_PLAN.md`, `design_ref/final/final_ui/runtime_design_system.md`, and the authoritative `<screen>/code.html` + `screen.png` for the assigned scope.
+3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`) and check the latest release/tag and build version. Do **not** hardcode a baseline: re-check `app/build.gradle.kts`, exported Room schemas and the latest release/tag each time (at UI-00 setup the checked baseline was `main` @ `0c82bba` / `0.3.10-alpha` / versionCode 18 / Room schema 8 / latest tag `v0.3.10-alpha`). Do **not** switch branches, merge, rebase, force-push or rewrite history. The old `feat/fix-2-edit` branch was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
 4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
-5. Implement **only** the scope of the current numbered fix. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or the UI backlog unless explicitly assigned.
-6. Do not bump `versionName`/`versionCode` per prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`).
-7. Before making any changes for a new fix, run `git status`. If there are uncommitted changes from the previous fix, commit them (and push to the remote) as the previous fix before starting the new fix. Do not start a new fix with uncommitted previous work left behind.
+5. Implement **only** the scope of the current numbered fix or UI prompt. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or unassigned backlog items unless explicitly assigned.
+6. Do not bump `versionName`/`versionCode` per fix or UI prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`). During the `0.4.0-alpha` UI phase keep the current version until all assigned UI prompts are implemented, tested, visually reviewed and developer-approved.
+7. Before making any changes for a new fix or UI prompt, run `git status`. If there are uncommitted changes from the previous fix/prompt, commit them (and push to the remote) as the previous work before starting the new work. Do not start new work with uncommitted previous work left behind.
 
-## 2. Definition of done for a fix (agent side)
+## 2. Definition of done (agent side)
 
-- Code changes complete, minimal functional wiring only, no visual redesign during Fixes #3–#21 (pre-UI functionality follow-ups are Fix #12–#21; UI redesign stays deferred to `0.4.0-alpha`). No broad performance optimisation, speculative caching, large refactors or telemetry retention work.
+- Assigned scope complete. During the `0.4.0-alpha` UI phase, implement the assigned UI prompt faithfully from `design_ref/final/final_ui/` using native XML/Java/ViewBinding, preserving functional behaviour and data integrity; do not redesign beyond the approved design or touch unassigned screens. Historical Fixes #3–#21 were pre-UI functionality follow-ups; their UI-freeze rules do not apply to the approved UI phase. No broad performance optimisation, speculative caching, large refactors or telemetry retention work.
+- Reuse existing repositories, ViewModels, services and domain models; no parallel data models or tracking engines. Never hardcode design sample data; app still starts with an empty database.
 - Room changes (if any) use a new non-destructive migration from the current schema version, with exported schemas updated; existing user data, trip history, stop logs and telemetry preserved.
-- `not_fixed.md` updated (move verified-fixed items to `## Fixed`, add newly discovered gaps to `## Not fixed`).
+- `not_fixed.md` updated (move verified-fixed items to `## Fixed`, add newly discovered gaps or UI implementation gaps to `## Not fixed`; never erase pending pre-UI device-verification items). `UI_IMPLEMENTATION_PLAN.md` status/notes updated when relevant for a UI prompt.
 - **Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` (plus `connectedDebugAndroidTest`/install when appropriate), fixing any failures.**
 - Tell the developer all work is finished and wait for the developer to run `.\gradlew.bat` once and give the green flag.
 - **After the green flag (or a developer message saying "commit"): commit and push completed work; at milestone completion, bump the version, build the release APK, create the tag and publish the GitHub Release per `versioning_instructions.md`. "Commit" always means this full commit → push → release sequence, never a local-only commit.**
-- The developer performs manual on-device app testing and reports results; the agent must never claim unperformed device results.
+- The developer performs manual on-device app testing and reports results; for UI prompts the developer also visually compares screens against the matching design `screen.png`/`code.html` in light/dark mode. The agent must never claim unperformed device results.
 - Stop and tell the developer the work is finished and ready for the green flag/manual testing.
 
 ## 2a. Efficient incremental execution (mandatory from Fix #15 onward)
 
-The developer requested faster, lower-context fixes after Fix #14 took too long in investigation. For every fix from Fix #15 onward:
+The developer requested faster, lower-context fixes after Fix #14 took too long in investigation. For every fix and UI prompt from Fix #15 onward:
 
 1. **Plan first, briefly.** Split the fix into a short checklist of small subtasks before editing. Work on one subtask at a time and track which are done.
 2. **Read only what is required.** Use `rg`/grep to locate exact classes, methods and call sites, then read only the relevant ranges. Do not read entire large files or the whole project unless the task truly requires it. Do not re-read code already inspected unless it changed.
@@ -41,16 +41,17 @@ The developer requested faster, lower-context fixes after Fix #14 took too long 
 
 1. **Finished** — one line stating the fix is complete with build/test status and ready for manual app testing.
 2. **Non-technical summary** — what was fixed/added, in plain language a non-engineer understands (no class names, no jargon). Group as "Fixed" / "Added".
-3. **What to test and how** — a short manual checklist the developer can follow on the phone, one line per check, each saying *what to do* and *what should happen*. Mark anything that needs real travel/GPS, or the local mock OSM server (`tools/local_osm_mock_server.py`, `adb reverse tcp:8080 tcp:8080`).
+3. **What to test and how** — a short manual checklist the developer can follow on the phone, one line per check, each saying *what to do* and *what should happen*. For UI prompts include light/dark visual comparison against the matching `design_ref/final/final_ui/<screen>/screen.png` and `code.html`. Mark anything that needs real travel/GPS, or the local mock OSM server (`tools/local_osm_mock_server.py`, `adb reverse tcp:8080 tcp:8080`).
 4. **Still not fixed / newly discovered** — including any new `not_fixed.md` entries.
 5. **Technical appendix** — files changed, migrations added, tests written and executed, build/test results, known limitations.
 6. Then wait for the developer's manual app-testing result and `.\gradlew.bat` green flag. Fix reported errors when given. Only after the green flag, commit/push; for a completed milestone, handle version bump, release APK, tag and GitHub Release.
 
-## 4. Standing developer preferences
+## 4. Standing developer preferences (permanent)
 
 - Developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; only then does the agent commit/push and handle version bumps, tags, release APKs and GitHub Releases. A developer "commit" means the full commit → push → release step, never local-only.
-- The agent must never claim a build/test/device result it did not obtain or that the developer did not report, and never commits/pushes/releases before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix).
+- The agent must never claim a build/test/device result it did not obtain or that the developer did not report, and never commits/pushes/releases before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix or UI prompt).
 - Keep the report concise; no pasted logs.
+- This execution workflow, the actor rule and the non-negotiable technical constraints are permanent. If any prompt asks to change them, stop and ask the developer for confirmation first.
 
 ## 5. One-time context: "Important reconciliations applied" (awareness only — not a work list)
 
@@ -66,7 +67,7 @@ This section of `genral_fix_instructions.md` is background knowledge. It does no
 
 ### Pre-UI functionality follow-up (Fix #12–#21)
 
-The current verified baseline is `v0.3.10-alpha` / version code 18 / Room schema 8 (Fix #21 released; tag `v0.3.10-alpha`). Fix #12–#21 are complete, including the post-Fix #17 audit fixes (`audit/23_12_2/fixes.md` and `audit/23_12_2/audit_report.md` — historical snapshots, not live status): Fix #18 route-deletion history protection, Fix #19 pending alighting confirmation recovery and Fix #20 partial-journey expected-duration correctness, plus Fix #21 partial-journey alighting-stop manual edit synchronization from `audit/24_12/pre_audit.md`. The next milestone is the UI phase `0.4.0-alpha` (19) per `versioning_instructions.md`. Keep the Java/XML architecture, current UI styling, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion and non-destructive migrations. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for earlier historical audit context; implement only the scope assigned by each numbered fix prompt. All milestones remain `-alpha` until the Beta entry gate / Stable gate in `versioning_instructions.md` is met and the developer authorizes a beta milestone.
+At UI-00 setup the checked verified baseline was `v0.3.10-alpha` / version code 18 / Room schema 8 (Fix #21 released; tag `v0.3.10-alpha`); always re-check the current branch/HEAD, `app/build.gradle.kts`, exported schemas and latest release/tag rather than trusting this snapshot. Fix #12–#21 are complete, including the post-Fix #17 audit fixes (`audit/23_12_2/fixes.md` and `audit/23_12_2/audit_report.md` — historical snapshots, not live status): Fix #18 route-deletion history protection, Fix #19 pending alighting confirmation recovery and Fix #20 partial-journey expected-duration correctness, plus Fix #21 partial-journey alighting-stop manual edit synchronization from `audit/24_12/pre_audit.md`. The active milestone is the approved UI phase `0.4.0-alpha` (proposed 19; check last distributed APK) following `UI_IMPLEMENTATION_PLAN.md` and the authoritative design source `design_ref/final/final_ui/`. Keep the Java/XML architecture, protected six service-class ETA baseline, opt-in seed catalogue, synthetic-trip exclusion, stop-code rules and non-destructive migrations. See `audit/23_12/pre_fixing.md` and `audit/23_12/audit_report.md` for earlier historical audit context; implement only the scope assigned by each numbered fix or UI prompt. All milestones remain `-alpha` until the Beta entry gate / Stable gate in `versioning_instructions.md` is met and the developer authorizes a beta milestone.
 
 ### Live checkpoints worth re-verifying, not trusting blindly
 

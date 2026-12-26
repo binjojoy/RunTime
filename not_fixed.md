@@ -1,12 +1,30 @@
 # RunTime — Not Fixed / Checkpoint Register
 
 Purpose: track known non-UI gaps and the original `runtime_version_0.2.pdf` missing-functions checklist.
-Current verified baseline: `0.3.10-alpha` / versionCode `18` / Room schema `8` (Fix #21 released; tag `v0.3.10-alpha`).
+Baseline at UI-00 setup: `0.3.10-alpha` / versionCode `18` / Room schema `8` (Fix #21 released; tag and latest release `v0.3.10-alpha`). Always re-check the current branch/HEAD, `app/build.gradle.kts`, exported schemas and latest release/tag before relying on this snapshot.
 `not_fixed.md` is the live status register. Audit files (`audit/23_12/`, `audit/23_12_2/`) are dated historical snapshots, not current status.
-This file is for reference and checkpoint marking only. Do not implement items from this file unless the user explicitly assigns a fix.
-After every completed fix, review this file against the current build, add any issues the build still does not fix under `Not fixed`, and move resolved items under `Fixed`.
+This file is for reference and checkpoint marking only. Do not implement items from this file unless the user explicitly assigns a fix or UI prompt.
+After every completed fix or UI prompt, review this file against the current build, add any issues/UI implementation gaps the build still does not fix under `Not fixed`, and move resolved items under `Fixed`. Never erase pending pre-UI device-verification items.
 
 ## Not fixed
+
+### UI phase implementation gaps (0.4.0-alpha, registered at UI-00 setup; not yet implemented)
+
+- [ ] **Final UI not yet implemented:** the current build still uses pre-UI layouts/styling. The approved design is registered at `design_ref/final/final_ui/` (30 screens + design system + supporting files); implementation is tracked prompt-by-prompt in `UI_IMPLEMENTATION_PLAN.md`.
+- [ ] **UI-01 shared bars:** final top app bars, three-destination bottom navigation (Home, History, Routes; Add route as an action from Routes, not a bottom-nav tab), docked telemetry bar, edge-to-edge WindowInsetsCompat treatment and shared tokens/typography/icons not yet aligned to the final design.
+- [ ] **UI-02 live timeline:** Live Route Timeline light/dark redesign, passing-stop accordion, live edge-case states and timeline motion not yet aligned to `live_route_timeline_light`, `live_route_timeline_dark_mode` and `live_tracking_edge_cases`.
+- [ ] **UI-03 compass / alerts:** compass/bearing view (approved in-scope feature, currently not implemented as a screen/view) and final contextual alert/prompt/sheet surfaces not yet implemented.
+- [ ] **UI-04 Home:** Home light, dark and first-use layouts/cards/recent-journey/suggestion presentation not yet aligned to the final design.
+- [ ] **UI-05 Search:** Search screen layout/states not yet aligned to the final design.
+- [ ] **UI-06 Search results:** "Available buses" results/filtering presentation and schedule-evidence wording ("Usually departs at {time}", "Next bus") not yet aligned to the final design.
+- [ ] **UI-07 Routes:** Routes destination layout, saved-route cards, add-route action and bus preview not yet aligned to the final design.
+- [ ] **UI-08 Add/Edit route:** Add/edit route flow, ordered-stop editor, manual stop sheet and validation/empty/offline states not yet aligned to the final design.
+- [ ] **UI-09 Add/Manage bus:** Add bus/transport info, bus editing and route-bus association sheets not yet aligned to the final design.
+- [ ] **UI-10/UI-11 secondary screens:** Journey history, journey summary/detail, Profile, Settings, Appearance/Theme and Developer diagnostics not yet aligned to the final design.
+- [ ] **UI-12/UI-13 secondary screens & states:** Splash, Welcome to RunTime, Consent, Privacy policy, Terms and conditions, Location permissions/GPS guidance, offline/loading/validation states, not-found/empty states, live tracking notification and contextual prompt bottom sheets not yet aligned to the final design.
+- [ ] **UI-14 final QA:** Full visual review across all 30 design references (light/dark, edge-to-edge, accessibility/touch targets, no dummy data), regression verification and documentation reconciliation not yet performed.
+- [ ] **Prototype-only design controls:** Stitch `State preview`, `Preview state`, offline-toggle and diagnostic selector controls are reference-only and must never be exposed as product controls; real states must come from actual app state/settings/diagnostics/tests.
+- [ ] **Design reference files are local references only:** `design_ref/final/final_ui/` HTML/JS must never be embedded in a WebView or shipped in the APK; sample route names, buses, times, dates, counts and metrics must never be hardcoded or seeded.
 
 ### Verification pending (implemented in code, device/network/instrumentation checks outstanding)
 
@@ -44,7 +62,7 @@ After every completed fix, review this file against the current build, add any i
 - No route-name rename, no stop-code uniqueness/fixed-code catalogue, and no route-delete UI exist; guarded route deletion is a repository path that now refuses deletion when any trip history references the route (Fix #18).
 - No local database import/restore workflow exists; only user-triggered trip-level local SAF exports (JSON/CSV/TXT/ZIP) are implemented. `README.md` corrected accordingly.
 - Offline access applies to saved route data and the opt-in saved-route catalogue; OSM place search, route geometry retrieval and stop discovery need network access and are not guaranteed offline.
-- UI/UX redesign and visual/interaction review are deferred to `0.4.0-alpha`; this register is non-UI only.
+- The approved `0.4.0-alpha` UI phase is now active using `design_ref/final/final_ui/`; see the UI phase implementation gaps above and `UI_IMPLEMENTATION_PLAN.md`. Pre-UI verification items above remain pending until the developer reports device/network/instrumentation results.
 
 ### runtime_version_0.2.pdf – Missing Functions & Features Checklist (status pass)
 
@@ -75,7 +93,7 @@ Status assessed against current source, tests and release records. Categories: *
 - [x] Commute history list with route/bus context and empty state — Implemented — device verification pending (Fix #9)
 - [x] Trip summary/detail view with moving, dwell, and traffic breakdowns, speed stats, and per-stop logs — Implemented — device verification pending (Fix #9, Fix #14; Fix #20 corrected partial-journey expected duration)
 - [x] History-aware ETA adjustments alongside cold-start baseline estimates — Implemented — device verification pending (Fix #4, Fix #13)
-- [x] Theme switching, stop/halt sensitivity settings, profile/local-only info, and developer diagnostics — Implemented — device verification pending (Fix #10; theme visual redesign deferred to `0.4.0-alpha`)
+- [x] Theme switching, stop/halt sensitivity settings, profile/local-only info, and developer diagnostics — Implemented — device verification pending (Fix #10; final visual redesign in scope for the active `0.4.0-alpha` UI phase)
 
 #### OpenStreetMap / Overpass Reference Note
 - [x] Mastering OpenStreetMap with Overpass turbo: diagnose why intermediate bus stops are missing from route fetches — Implemented in code (route-geometry stop matching and separate primary stop discovery / relation enrichment) — live Overpass enrichment verification pending
