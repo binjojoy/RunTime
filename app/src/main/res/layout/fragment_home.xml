@@ -20,38 +20,11 @@
             android:paddingEnd="@dimen/rt_screen_gutter"
             android:paddingBottom="96dp">
 
-        <LinearLayout
+        <include
+            android:id="@+id/topBar"
+            layout="@layout/view_top_bar_brand"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_directions_bus"
-                android:tint="@color/rt_primary" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_sm"
-                android:layout_weight="1"
-                android:text="@string/app_name"
-                android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
-                android:textColor="@color/rt_on_surface" />
-
-            <ImageButton
-                android:id="@+id/btnOpenSettings"
-                android:layout_width="@dimen/rt_touch_target_min"
-                android:layout_height="@dimen/rt_touch_target_min"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/nav_settings"
-                android:padding="@dimen/rt_space_md"
-                android:src="@drawable/ic_settings"
-                android:tint="@color/rt_on_surface" />
-        </LinearLayout>
+            android:layout_height="wrap_content" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -440,7 +413,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:contentDescription="@null"
-                    android:src="@drawable/ic_route"
+                    android:src="@drawable/ic_alt_route"
                     android:tint="@color/rt_primary" />
 
                 <TextView
@@ -488,7 +461,7 @@
         android:fontFamily="@font/dm_sans_medium"
         android:text="@string/nav_add_route"
         android:textAllCaps="false"
-        app:icon="@drawable/ic_add_circle"
+        app:icon="@drawable/ic_add"
         app:iconTint="@color/rt_on_primary" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bottomNav"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/rt_nav_bar_background"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/rt_outline_variant" />
+
+    <LinearLayout
+        android:id="@+id/bottomNavItems"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/rt_space_lg"
+        android:paddingVertical="@dimen/rt_space_sm"
+        android:weightSum="3">
+
+        <LinearLayout
+            android:id="@+id/nav_home"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/nav_home"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/rt_touch_target_min"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/nav_home_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_bottom_nav_pill"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="@dimen/rt_space_lg"
+                android:paddingVertical="@dimen/rt_space_xs">
+
+                <ImageView
+                    android:id="@+id/nav_home_icon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_home"
+                    android:tint="@color/rt_bottom_nav_item_selected" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/nav_home_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:duplicateParentState="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_home"
+                android:textColor="@color/rt_bottom_nav_item_selected"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_history"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/nav_history"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/rt_touch_target_min"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/nav_history_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_bottom_nav_pill"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="@dimen/rt_space_lg"
+                android:paddingVertical="@dimen/rt_space_xs">
+
+                <ImageView
+                    android:id="@+id/nav_history_icon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_history"
+                    android:tint="@color/rt_bottom_nav_item_selected" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/nav_history_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:duplicateParentState="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_history"
+                android:textColor="@color/rt_bottom_nav_item_selected"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/nav_routes"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="@string/nav_routes"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="@dimen/rt_touch_target_min"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/nav_routes_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_bottom_nav_pill"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:paddingHorizontal="@dimen/rt_space_lg"
+                android:paddingVertical="@dimen/rt_space_xs">
+
+                <ImageView
+                    android:id="@+id/nav_routes_icon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:duplicateParentState="true"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_alt_route"
+                    android:tint="@color/rt_bottom_nav_item_selected" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/nav_routes_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:duplicateParentState="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:importantForAccessibility="no"
+                android:text="@string/nav_routes"
+                android:textColor="@color/rt_bottom_nav_item_selected"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

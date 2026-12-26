@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -128,6 +129,11 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding = ActivityAddCorridorBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        ViewGroup.MarginLayoutParams titleParams =
+                (ViewGroup.MarginLayoutParams) binding.topBar.tvHeaderTitle.getLayoutParams();
+        titleParams.setMarginStart(getResources().getDimensionPixelSize(R.dimen.rt_space_sm));
+        binding.topBar.tvHeaderTitle.setLayoutParams(titleParams);
+
         ViewCompat.setOnApplyWindowInsetsListener(binding.addCorridorRoot, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -140,7 +146,8 @@ public class AddCorridorActivity extends AppCompatActivity {
         mapProvider = app.getMapProvider();
         setupConnectivityRecovery();
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        binding.topBar.tvHeaderTitle.setText(R.string.add_corridor_title);
+        binding.topBar.btnBack.setOnClickListener(v -> finish());
 
         getSupportFragmentManager().setFragmentResultListener(
                 AddBusBottomSheet.RESULT_KEY, this, (requestKey, result) -> handleBusResult(result));
@@ -153,7 +160,7 @@ public class AddCorridorActivity extends AppCompatActivity {
         setupPickersAndPreview();
         setupListeners();
         if (editRouteId != null) {
-            binding.toolbar.setTitle(R.string.edit_corridor_title);
+            binding.topBar.tvHeaderTitle.setText(R.string.edit_corridor_title);
             binding.routeSetupCard.setVisibility(View.GONE);
             binding.btnSaveCorridor.setText(R.string.edit_corridor_save_button);
             setPreviewControlsEnabled(false);

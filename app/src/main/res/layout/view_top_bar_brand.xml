@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+        android:id="@+id/imgBrandMark"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_runtime_bus_mark"
+        android:tint="@color/rt_primary" />
+
+    <TextView
+        android:id="@+id/tvBrandTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/rt_space_sm"
+        android:text="@string/app_name"
+        android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
+        android:textColor="@color/rt_on_surface" />
+
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <ImageButton
+        android:id="@+id/btnProfileAction"
+        android:layout_width="@dimen/rt_touch_target_min"
+        android:layout_height="@dimen/rt_touch_target_min"
+        android:background="@drawable/bg_profile_action"
+        android:contentDescription="@string/profile_action"
+        android:padding="13dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_person"
+        android:tint="@color/rt_on_surface" />
+</LinearLayout>

@@ -51,6 +51,7 @@ The developer requested faster, lower-context fixes after Fix #14 took too long 
 - Developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; only then does the agent commit/push and handle version bumps, tags, release APKs and GitHub Releases. A developer "commit" means the full commit → push → release step, never local-only.
 - The agent must never claim a build/test/device result it did not obtain or that the developer did not report, and never commits/pushes/releases before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix or UI prompt).
 - Keep the report concise; no pasted logs.
+- For UI work, read the authoritative design files directly first (`design_ref/final/final_ui/<screen>/code.html`, `runtime_design_system.md` and relevant state/flow files) and translate their exact structure, CSS geometry, tokens, typography, states and motion into XML/Java. Use `screen.png` to cross-check the visual result; do not rely on screenshots alone or ask the developer for screenshots before checking the design files.
 - This execution workflow, the actor rule and the non-negotiable technical constraints are permanent. If any prompt asks to change them, stop and ask the developer for confirmation first.
 
 ## 5. One-time context: "Important reconciliations applied" (awareness only — not a work list)

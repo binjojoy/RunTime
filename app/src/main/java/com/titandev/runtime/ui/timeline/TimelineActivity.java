@@ -1,8 +1,11 @@
 package com.titandev.runtime.ui.timeline;
 
 import android.content.Intent;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.view.MenuItem;
 import android.view.View;
+import android.widget.PopupMenu;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -11,6 +14,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -25,6 +29,7 @@ import com.titandev.runtime.databinding.ActivityTimelineBinding;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
+import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.permission.OemGuidanceProfile;
 import com.titandev.runtime.permission.PermissionHelper;
@@ -75,7 +80,9 @@ public class TimelineActivity extends AppCompatActivity {
 
         applyWindowInsets();
 
-        binding.toolbar.setNavigationOnClickListener(v -> finish());
+        binding.topBar.tvTimelineTitle.setText(R.string.timeline_title);
+        binding.topBar.btnBack.setOnClickListener(v -> finish());
+        binding.topBar.btnOverflow.setOnClickListener(this::showOverflowMenu);
 
         adapter = new TimelineStopAdapter();
         adapter.setOnMainStopClickListener(sequenceOrder -> {
@@ -123,6 +130,7 @@ public class TimelineActivity extends AppCompatActivity {
         binding.chipServiceClass.setOnClickListener(v -> viewModel.cycleServiceClass());
         binding.chipOperator.setOnClickListener(v -> viewModel.cycleOperator());
         binding.chipBusSelector.setOnClickListener(v -> viewModel.cycleBus());
+        binding.topBar.btnBusPicker.setOnClickListener(v -> viewModel.cycleBus());
         binding.btnDismissTrafficAlert.setOnClickListener(v -> {
             binding.trafficAlertBanner.setVisibility(View.GONE);
             dismissedAlertKey = currentAlertKey;
@@ -171,6 +179,7 @@ public class TimelineActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.timelineRoot, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, 0, systemBars.right, 0);
             binding.topAppBar.setPadding(
                     binding.topAppBar.getPaddingLeft(),
                     topBasePadding + systemBars.top,
@@ -185,6 +194,29 @@ public class TimelineActivity extends AppCompatActivity {
             );
             return insets;
         });
+    }
+
+    private void showOverflowMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenuInflater().inflate(R.menu.timeline_overflow_menu, popup.getMenu());
+        MenuItem compassItem = popup.getMenu().findItem(R.id.action_direction_compass);
+        if (compassItem != null) {
+            Drawable compassIcon = ContextCompat.getDrawable(this, R.drawable.ic_explore);
+            if (compassIcon != null) {
+                Drawable tinted = DrawableCompat.wrap(compassIcon.mutate());
+                DrawableCompat.setTint(tinted, ContextCompat.getColor(this, R.color.rt_primary));
+                compassItem.setIcon(tinted);
+            }
+        }
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_direction_compass) {
+                Snackbar.make(binding.getRoot(), R.string.timeline_compass_unavailable,
+                        Snackbar.LENGTH_SHORT).show();
+                return true;
+            }
+            return false;
+        });
+        popup.show();
     }
 
     private void beginLiveTrip() {
@@ -316,8 +348,14 @@ public class TimelineActivity extends AppCompatActivity {
         }
         String header = state.headerTitle.isEmpty()
                 ? getString(R.string.timeline_title) : state.headerTitle;
-        binding.toolbar.setTitle(state.simulated
+        binding.topBar.tvTimelineTitle.setText(state.simulated
                 ? getString(R.string.timeline_title_simulated_fmt, header) : header);
+        String busText = state.busLabel.isEmpty()
+                ? getString(R.string.timeline_default_bus) : state.busLabel;
+        binding.topBar.tvTimelineSubtitle.setText(getString(R.string.timeline_bus_summary_fmt,
+                getString(operatorLabelRes(state.operator)),
+                getString(serviceClassLabelRes(state.serviceClass)),
+                busText));
         binding.chipServiceClass.setText(state.serviceClass.name());
         binding.chipOperator.setText(getString(operatorLabelRes(state.operator)));
         binding.chipBusSelector.setText(
@@ -608,5 +646,23 @@ public class TimelineActivity extends AppCompatActivity {
             return R.string.add_bus_operator_private;
         }
         return R.string.add_bus_operator_other;
+    }
+
+    private int serviceClassLabelRes(@NonNull ServiceClass serviceClass) {
+        switch (serviceClass) {
+            case ORD:
+                return R.string.add_bus_service_ord;
+            case FSLS:
+                return R.string.add_bus_service_fsls;
+            case LS:
+                return R.string.add_bus_service_ls;
+            case FP:
+                return R.string.add_bus_service_fp;
+            case TT:
+                return R.string.add_bus_service_tt;
+            case SF:
+            default:
+                return R.string.add_bus_service_sf;
+        }
     }
 }

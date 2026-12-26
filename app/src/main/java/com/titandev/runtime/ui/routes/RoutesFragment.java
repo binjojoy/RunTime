@@ -72,6 +72,10 @@ public class RoutesFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        binding.topBar.tvHeaderTitle.setText(R.string.routes_title);
+        binding.topBar.tvHeaderSubtitle.setText(R.string.routes_subtitle);
+        binding.topBar.tvHeaderSubtitle.setVisibility(View.VISIBLE);
+
         routeAdapter = new RouteAdapter(route -> {
             Intent intent = new Intent(requireContext(), TimelineActivity.class);
             intent.putExtra(TimelineActivity.EXTRA_ROUTE_ID, route.routeId);

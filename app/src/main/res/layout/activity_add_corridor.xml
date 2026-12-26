@@ -7,16 +7,14 @@
     android:background="@color/rt_surface"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <include
+        android:id="@+id/topBar"
+        layout="@layout/view_top_bar_back"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/rt_surface"
-        app:navigationIcon="@drawable/ic_arrow_back"
-        app:navigationIconTint="@color/rt_on_surface"
-        app:title="@string/add_corridor_title"
-        app:titleTextAppearance="@style/TextAppearance.RunTime.HeadlineLg"
-        app:titleTextColor="@color/rt_on_surface" />
+        android:layout_marginStart="@dimen/rt_screen_gutter"
+        android:layout_marginTop="@dimen/rt_space_lg"
+        android:layout_marginEnd="@dimen/rt_screen_gutter" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"

@@ -130,11 +130,12 @@ public class SettingsFragment extends Fragment {
         db = app.getDatabase();
         executors = app.getExecutors();
 
+        binding.topBar.tvHeaderTitle.setText(R.string.nav_settings);
+        binding.topBar.btnBack.setVisibility(View.VISIBLE);
         if (requireActivity() instanceof SettingsActivity) {
-            binding.btnSettingsBack.setVisibility(View.VISIBLE);
-            binding.btnSettingsBack.setOnClickListener(v -> requireActivity().finish());
+            binding.topBar.btnBack.setOnClickListener(v -> requireActivity().finish());
         } else {
-            binding.btnSettingsBack.setVisibility(View.GONE);
+            binding.topBar.btnBack.setVisibility(View.GONE);
         }
 
         binding.txtVersion.setText(getString(R.string.settings_version_format, BuildConfig.VERSION_NAME));

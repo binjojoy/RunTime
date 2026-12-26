@@ -49,6 +49,11 @@ public class HistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        binding.topBar.tvHeaderTitle.setText(R.string.history_title);
+        binding.topBar.tvHeaderSubtitle.setTextAppearance(R.style.TextAppearance_RunTime_NumSm);
+        binding.topBar.tvHeaderSubtitle.setText(R.string.history_header_summary_empty);
+        binding.topBar.tvHeaderSubtitle.setVisibility(View.VISIBLE);
+
         adapter = new TripHistoryAdapter(row -> {
             if (row.trip == null) {
                 return;
@@ -88,7 +93,27 @@ public class HistoryFragment extends Fragment {
         }
         allRows = rows != null ? rows : Collections.emptyList();
 
-        boolean empty = allRows.isEmpty();
+        int tripCount = 0;
+        int onTimeCount = 0;
+        int delayedCount = 0;
+        for (TripHistoryRow row : allRows) {
+            if (row == null || row.trip == null) {
+                continue;
+            }
+            tripCount++;
+            TripArrivalStatus arrival = TripArrivalStatus.evaluate(row.trip);
+            if (arrival.isOnTime()) {
+                onTimeCount++;
+            } else if (arrival.isLate()) {
+                delayedCount++;
+            }
+        }
+        binding.topBar.tvHeaderSubtitle.setText(tripCount == 0
+                ? getString(R.string.history_header_summary_empty)
+                : getString(R.string.history_header_summary_format,
+                        tripCount, onTimeCount, delayedCount));
+
+        boolean empty = tripCount == 0;
         binding.historyFilterScroll.setVisibility(empty ? View.GONE : View.VISIBLE);
         binding.historySummaryCard.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
@@ -98,19 +123,6 @@ public class HistoryFragment extends Fragment {
             return;
         }
 
-        int onTimeCount = 0;
-        int delayedCount = 0;
-        for (TripHistoryRow row : allRows) {
-            if (row == null || row.trip == null) {
-                continue;
-            }
-            TripArrivalStatus arrival = TripArrivalStatus.evaluate(row.trip);
-            if (arrival.isOnTime()) {
-                onTimeCount++;
-            } else if (arrival.isLate()) {
-                delayedCount++;
-            }
-        }
         binding.chipFilterAll.setText(
                 getString(R.string.history_filter_all_count, allRows.size()));
         binding.chipFilterOnTime.setText(

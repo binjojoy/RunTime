@@ -49,7 +49,8 @@
             android:text="@string/history_stop_action_edit"
             android:textAllCaps="false"
             app:icon="@drawable/ic_edit"
-            app:iconSize="16dp" />
+            app:iconSize="16dp"
+            app:iconTint="@color/rt_primary" />
     </LinearLayout>
 
     <LinearLayout

@@ -2,7 +2,11 @@ package com.titandev.runtime;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -19,6 +23,7 @@ import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.databinding.ActivityMainBinding;
+import com.titandev.runtime.databinding.ViewBottomNavBinding;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.permission.OemGuidanceProfile;
 import com.titandev.runtime.permission.PermissionHelper;
@@ -42,7 +47,10 @@ import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final String STATE_SELECTED_TAB = "selected_tab";
+
     private ActivityMainBinding binding;
+    private int selectedTabId = R.id.nav_home;
     private AppPreferences prefs;
     @Nullable
     private PermissionHelper permissionHelper;
@@ -166,29 +174,34 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav, (v, insets) -> {
+        final ViewBottomNavBinding nav = binding.bottomNav;
+        final int navBaseLeft = nav.bottomNavItems.getPaddingLeft();
+        final int navBaseTop = nav.bottomNavItems.getPaddingTop();
+        final int navBaseRight = nav.bottomNavItems.getPaddingRight();
+        final int navBaseBottom = nav.bottomNavItems.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(nav.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom);
+            nav.bottomNavItems.setPadding(
+                    navBaseLeft + systemBars.left,
+                    navBaseTop,
+                    navBaseRight + systemBars.right,
+                    navBaseBottom + systemBars.bottom);
             return insets;
         });
 
-        binding.bottomNav.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_home) {
-                switchFragment(new HomeFragment());
-                return true;
-            } else if (id == R.id.nav_history) {
-                switchFragment(new HistoryFragment());
-                return true;
-            } else if (id == R.id.nav_add_route) {
-                switchFragment(new RoutesFragment());
-                return true;
-            }
-            return false;
-        });
+        nav.navHome.setOnClickListener(v -> selectTab(R.id.nav_home, true));
+        nav.navHistory.setOnClickListener(v -> selectTab(R.id.nav_history, true));
+        nav.navRoutes.setOnClickListener(v -> selectTab(R.id.nav_routes, true));
 
-        if (savedInstanceState == null) {
-            binding.bottomNav.setSelectedItemId(R.id.nav_home);
+        if (savedInstanceState != null) {
+            selectedTabId = savedInstanceState.getInt(STATE_SELECTED_TAB, R.id.nav_home);
+            updateBottomNavSelection();
+        } else {
+            // Fresh launch has no fragment yet; load Home directly instead of relying on
+            // selectTab's changed-tab guard (which is false when selectedTabId is already home).
+            selectedTabId = R.id.nav_home;
+            updateBottomNavSelection();
+            switchFragment(new HomeFragment());
         }
 
         if (!prefs.isOnboardingComplete()) {
@@ -196,6 +209,12 @@ public class MainActivity extends AppCompatActivity {
         } else {
             checkPendingRecovery();
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_SELECTED_TAB, selectedTabId);
     }
 
     @Override
@@ -224,8 +243,55 @@ public class MainActivity extends AppCompatActivity {
 
     public void showHistoryTab() {
         if (binding != null) {
-            binding.bottomNav.setSelectedItemId(R.id.nav_history);
+            selectTab(R.id.nav_history, true);
         }
+    }
+
+    private void selectTab(int tabId, boolean replaceFragment) {
+        if (tabId != R.id.nav_home && tabId != R.id.nav_history && tabId != R.id.nav_routes) {
+            return;
+        }
+        boolean changed = selectedTabId != tabId;
+        selectedTabId = tabId;
+        updateBottomNavSelection();
+        if (!replaceFragment || !changed) {
+            return;
+        }
+        if (tabId == R.id.nav_history) {
+            switchFragment(new HistoryFragment());
+        } else if (tabId == R.id.nav_routes) {
+            switchFragment(new RoutesFragment());
+        } else {
+            switchFragment(new HomeFragment());
+        }
+    }
+
+    private void updateBottomNavSelection() {
+        if (binding == null) {
+            return;
+        }
+        ViewBottomNavBinding nav = binding.bottomNav;
+        bindBottomNavItem(nav.navHome, nav.navHomePill, nav.navHomeIcon, nav.navHomeLabel,
+                selectedTabId == R.id.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled);
+        bindBottomNavItem(nav.navHistory, nav.navHistoryPill, nav.navHistoryIcon, nav.navHistoryLabel,
+                selectedTabId == R.id.nav_history, R.drawable.ic_history, R.drawable.ic_history_filled);
+        bindBottomNavItem(nav.navRoutes, nav.navRoutesPill, nav.navRoutesIcon, nav.navRoutesLabel,
+                selectedTabId == R.id.nav_routes, R.drawable.ic_alt_route, R.drawable.ic_alt_route_filled);
+    }
+
+    private static void bindBottomNavItem(
+            @NonNull View item,
+            @NonNull View pill,
+            @NonNull ImageView icon,
+            @NonNull TextView label,
+            boolean selected,
+            @DrawableRes int outlinedIcon,
+            @DrawableRes int filledIcon) {
+        item.setSelected(selected);
+        pill.setSelected(selected);
+        label.setSelected(selected);
+        icon.setSelected(selected);
+        icon.setImageResource(selected ? filledIcon : outlinedIcon);
     }
 
     private void switchFragment(Fragment fragment) {

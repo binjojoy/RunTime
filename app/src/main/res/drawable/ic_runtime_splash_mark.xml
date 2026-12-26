@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/rt_primary"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M12,10 V38" />
+    <path
+        android:fillColor="@color/rt_primary"
+        android:pathData="M12,8 A4,4 0 1 1 12,16 A4,4 0 1 1 12,8 Z" />
+    <path
+        android:fillColor="@color/rt_surface"
+        android:strokeColor="@color/rt_primary"
+        android:strokeWidth="2.5"
+        android:pathData="M12,32 A4,4 0 1 1 12,40 A4,4 0 1 1 12,32 Z" />
+    <path
+        android:fillColor="@color/rt_primary"
+        android:pathData="M26,13 H33 A5,5 0 0 1 38,18 V30 A5,5 0 0 1 33,35 H26 A5,5 0 0 1 21,30 V18 A5,5 0 0 1 26,13 Z" />
+    <path
+        android:fillColor="@color/rt_surface"
+        android:pathData="M26,17 H31 A2,2 0 0 1 33,19 V22 A2,2 0 0 1 31,24 H26 A2,2 0 0 1 24,22 V19 A2,2 0 0 1 26,17 Z" />
+    <path
+        android:fillColor="@color/rt_on_secondary_container"
+        android:pathData="M25.5,28.75 A1.75,1.75 0 1 1 25.5,32.25 A1.75,1.75 0 1 1 25.5,28.75 Z M33.5,28.75 A1.75,1.75 0 1 1 33.5,32.25 A1.75,1.75 0 1 1 33.5,28.75 Z" />
+</vector>

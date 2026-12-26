@@ -74,7 +74,8 @@ public class DiagnosticsActivity extends AppCompatActivity {
         db = app.getDatabase();
         executors = app.getExecutors();
 
-        binding.btnDiagnosticsBack.setOnClickListener(v -> finish());
+        binding.topBar.tvHeaderTitle.setText(R.string.diagnostics_title);
+        binding.topBar.btnBack.setOnClickListener(v -> finish());
         binding.btnDiagnosticsRefresh.setOnClickListener(v -> refreshState());
         binding.btnStartSimulation.setOnClickListener(v -> startSimulatedTrip());
         binding.btnStopSimulationTrip.setOnClickListener(v -> stopActiveTrip());
@@ -90,7 +91,7 @@ public class DiagnosticsActivity extends AppCompatActivity {
     private void applyWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.diagnosticsRoot, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(0, systemBars.top, 0, systemBars.bottom);
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
     }

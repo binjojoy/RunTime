@@ -12,21 +12,19 @@
         android:layout_height="wrap_content"
         android:background="@color/rt_surface"
         android:orientation="vertical"
+        android:paddingTop="@dimen/rt_space_lg"
         android:paddingBottom="@dimen/rt_space_xs"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
+        <include
+            android:id="@+id/topBar"
+            layout="@layout/view_top_bar_live_timeline"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/rt_surface"
-            app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="@color/rt_on_surface"
-            app:title="@string/timeline_title"
-            app:titleTextAppearance="@style/TextAppearance.RunTime.TitleLg"
-            app:titleTextColor="@color/rt_on_surface" />
+            android:layout_marginStart="@dimen/rt_screen_gutter"
+            android:layout_marginEnd="@dimen/rt_screen_gutter" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"

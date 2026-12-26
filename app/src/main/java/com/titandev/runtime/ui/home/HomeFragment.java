@@ -100,7 +100,7 @@ public class HomeFragment extends Fragment {
         binding.rvRoutes.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.rvRoutes.setAdapter(routeAdapter);
 
-        binding.btnOpenSettings.setOnClickListener(v ->
+        binding.topBar.btnProfileAction.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
 
         binding.btnSearch.setOnClickListener(v -> applySearchFilter());

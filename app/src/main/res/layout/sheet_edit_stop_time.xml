@@ -166,7 +166,8 @@
             android:fontFamily="@font/dm_sans_medium"
             android:text="@string/history_stop_location_adjust"
             android:textAllCaps="false"
-            app:icon="@drawable/ic_my_location" />
+            app:icon="@drawable/ic_my_location"
+            app:iconTint="@color/rt_primary" />
 
         <LinearLayout
             android:id="@+id/editStopLocationSearchContainer"

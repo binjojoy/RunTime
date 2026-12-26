@@ -22,6 +22,8 @@
 
     <string name="history_title">Journey history</string>
     <string name="history_subtitle">Recorded journeys</string>
+    <string name="history_header_summary_format">%1$d trips · %2$d on time · %3$d delayed</string>
+    <string name="history_header_summary_empty">0 trips logged</string>
     <string name="history_empty_title">No trips recorded yet</string>
     <string name="history_empty_body">Completed journeys, stop dwells, and local timing stats will appear here.</string>
     <string name="history_filter_all_count">All (%1$d)</string>
@@ -708,4 +710,12 @@
     <string name="diagnostics_confidence_fmt">%1$.2f</string>
     <string name="diagnostics_route_progress_label">Route</string>
     <string name="diagnostics_synthetic_trip_fmt">%1$s · synthetic %2$s</string>
+    <string name="profile_action">Profile and settings</string>
+    <string name="nav_back">Back</string>
+    <string name="nav_action">Action</string>
+    <string name="timeline_more_options">More route options</string>
+    <string name="timeline_bus_picker_desc">Change bus</string>
+    <string name="timeline_bus_summary_fmt">%1$s · %2$s · %3$s</string>
+    <string name="timeline_compass_unavailable">Direction and compass is not available yet.</string>
+    <string name="compass_title">Direction &amp; compass</string>
 </resources>

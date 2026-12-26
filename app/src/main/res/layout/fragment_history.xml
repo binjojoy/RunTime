@@ -6,23 +6,14 @@
     android:background="@color/rt_surface"
     android:orientation="vertical"
     android:paddingHorizontal="@dimen/rt_screen_gutter"
-    android:paddingTop="@dimen/rt_space_lg"
+    android:paddingTop="@dimen/rt_space_xl"
     android:paddingBottom="@dimen/rt_space_lg">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/history_title"
-        android:textAppearance="@style/TextAppearance.RunTime.HeadlineLg"
-        android:textColor="@color/rt_on_surface" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/history_subtitle"
-        android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
-        android:textColor="@color/rt_on_surface_variant" />
+    <include
+        android:id="@+id/topBar"
+        layout="@layout/view_top_bar_root"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <HorizontalScrollView
         android:id="@+id/historyFilterScroll"

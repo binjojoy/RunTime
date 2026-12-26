@@ -21,9 +21,12 @@
     <color name="rt_on_warning">#1D1A05</color>
     <color name="rt_error">#CA3C25</color>
     <color name="rt_on_error">#FFFFFF</color>
+    <color name="rt_error_text">#F28B7D</color>
     <color name="rt_alert_surface">#3B1A12</color>
     <color name="rt_on_alert_surface">#F2F0E2</color>
 
     <color name="rt_outline_variant">#363218</color>
     <color name="rt_track_muted">#363218</color>
+    <color name="rt_bottom_nav_pill">#66386626</color>
+    <color name="rt_nav_bar_background">#2C2810</color>
 </resources>
