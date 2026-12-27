@@ -4,5 +4,5 @@
     <solid android:color="@color/rt_surface" />
     <stroke
         android:width="2dp"
-        android:color="@color/rt_track_muted" />
+        android:color="@color/rt_primary" />
 </shape>

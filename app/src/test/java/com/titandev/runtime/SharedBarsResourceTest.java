@@ -160,7 +160,8 @@ public class SharedBarsResourceTest {
         String live = read(layout.resolve("view_top_bar_live_timeline.xml"));
         assertTrue(live.contains("@style/TextAppearance.RunTime.TitleLg"));
         assertTrue(live.contains("@style/TextAppearance.RunTime.NumSm"));
-        assertTrue(live.contains("@drawable/ic_expand_more"));
+        assertFalse("Live header bus line must not show a chevron icon",
+                live.contains("@drawable/ic_expand_more"));
         assertTrue(live.contains("@drawable/ic_more_vert"));
         assertTrue(live.contains("android:minHeight=\"36dp\""));
         assertTrue(live.contains("android:layout_marginTop=\"-4dp\""));
@@ -209,6 +210,92 @@ public class SharedBarsResourceTest {
     }
 
     @Test
+    public void liveTimelineUsesBundledTypographyPillButtonAndFullGroupCollapseWiring()
+            throws IOException {
+        Path res = resDir();
+        String header = read(res.resolve("layout").resolve("view_top_bar_live_timeline.xml"));
+        String titleTag = tagContaining(header, "tvTimelineTitle");
+        assertTrue(titleTag.contains("android:fontFamily=\"@font/dm_sans_medium\""));
+        assertTrue(titleTag.contains("android:textSize=\"18sp\""));
+        assertTrue(titleTag.contains("android:lineHeight=\"24sp\""));
+        assertTrue(titleTag.contains("android:letterSpacing=\"-0.011\""));
+        assertTrue(titleTag.contains("android:textStyle=\"normal\""));
+        String subtitleTag = tagContaining(header, "tvTimelineSubtitle");
+        assertTrue(subtitleTag.contains("android:fontFamily=\"@font/ibm_plex_sans_regular\""));
+        assertTrue(subtitleTag.contains("android:letterSpacing=\"0\""));
+
+        String activityLayout = read(res.resolve("layout").resolve("activity_timeline.xml"));
+        String panelStateTag = tagContaining(activityLayout, "tvPanelStateLabel");
+        assertTrue(panelStateTag.contains("android:fontFamily=\"@font/dm_sans_medium\""));
+        assertTrue(panelStateTag.contains("android:textSize=\"16sp\""));
+        assertTrue(panelStateTag.contains("android:lineHeight=\"22sp\""));
+        assertTrue(panelStateTag.contains("android:letterSpacing=\"0\""));
+        assertTrue(panelStateTag.contains("android:textStyle=\"normal\""));
+        assertFalse(panelStateTag.contains("textStyle=\"bold\""));
+
+        // Raw XML font resources can fall back on older/OEM devices; the activity must load
+        // the exact bundled typefaces programmatically for the live header and state label.
+        Path activity = res.getParent().resolve("java").resolve("com")
+                .resolve("titandev").resolve("runtime").resolve("ui").resolve("timeline")
+                .resolve("TimelineActivity.java");
+        String source = read(activity);
+        assertTrue(source.contains("ResourcesCompat.getFont"));
+        assertTrue(source.contains(
+                "applyExactTypography(binding.topBar.tvTimelineTitle, R.font.dm_sans_medium"));
+        assertTrue(source.contains(
+                "applyExactTypography(binding.topBar.tvTimelineSubtitle, "
+                        + "R.font.ibm_plex_sans_regular"));
+        assertTrue(source.contains(
+                "applyExactTypography(binding.tvPanelStateLabel, R.font.dm_sans_medium"));
+        assertTrue(source.contains("setLetterSpacing(letterSpacingEm)"));
+        assertTrue(Files.isRegularFile(res.resolve("font").resolve("dm_sans_medium.ttf")));
+        assertTrue(Files.isRegularFile(
+                res.resolve("font").resolve("ibm_plex_sans_regular.ttf")));
+
+        String pillBackground = read(
+                res.resolve("drawable").resolve("bg_group_toggle_button.xml"));
+        assertTrue(pillBackground.contains("<ripple"));
+        assertTrue(pillBackground.contains(
+                "<solid android:color=\"@color/rt_surface_container\" />"));
+        assertTrue(pillBackground.contains("android:radius=\"@dimen/rt_radius_full\""));
+        assertFalse("Passing-stop pill must not use an outline/stroke",
+                pillBackground.contains("<stroke"));
+        assertFalse("Passing-stop pill must be a filled pill, not only a ripple mask",
+                pillBackground.contains("@android:id/mask"));
+
+        String groupToggle = read(
+                res.resolve("layout").resolve("item_timeline_group_toggle.xml"));
+        assertTrue(groupToggle.contains("android:elevation=\"@dimen/rt_group_pill_elevation\""));
+        assertTrue(groupToggle.contains("android:outlineProvider=\"background\""));
+        assertTrue(groupToggle.contains(
+                "android:background=\"@drawable/bg_group_toggle_button\""));
+        // Negative start margin aligns the pill with the content column; parents must not
+        // clip the rounded edge or the subtle elevation shadow.
+        assertTrue(groupToggle.contains("android:clipChildren=\"false\""));
+        assertTrue(groupToggle.contains("android:clipToPadding=\"false\""));
+
+        // Expanded passing rows in the tinted group area use the same collapse target as the
+        // owning main row so tapping anywhere in that background collapses the group.
+        Path adapter = res.getParent().resolve("java").resolve("com")
+                .resolve("titandev").resolve("runtime").resolve("ui").resolve("timeline")
+                .resolve("TimelineStopAdapter.java");
+        String adapterSource = read(adapter);
+        assertTrue(adapterSource.contains("TimelineRows.Row.groupCollapseSequence(row)"));
+        assertTrue(adapterSource.contains("binding.timelineRowRoot.setOnClickListener(click)"));
+        assertTrue(adapterSource.contains(
+                "binding.timelineRowRoot.setContentDescription(rowDesc)"));
+        // The pill is only shown for a closed labelled group; the expanded tinted surface
+        // itself is the collapse target.
+        assertTrue(adapterSource.contains("showLabel && !row.groupOpen"));
+        String lightDimens = read(res.resolve("values").resolve("dimens.xml"));
+        String darkDimens = read(res.resolve("values-night").resolve("dimens.xml"));
+        assertTrue(lightDimens.contains(
+                "<dimen name=\"rt_group_pill_elevation\">0.5dp</dimen>"));
+        assertTrue(darkDimens.contains(
+                "<dimen name=\"rt_group_pill_elevation\">0dp</dimen>"));
+    }
+
+    @Test
     public void freshLaunchLoadsHomeInsteadOfRelyingOnTabChangedGuard() throws IOException {
         Path activity = resDir().getParent().resolve("java").resolve("com")
                 .resolve("titandev").resolve("runtime").resolve("MainActivity.java");
@@ -222,6 +309,16 @@ public class SharedBarsResourceTest {
                 Pattern.DOTALL);
         assertTrue("Fresh launch must load HomeFragment even when selectedTabId already "
                 + "defaults to nav_home", freshLaunch.matcher(source).find());
+    }
+
+    private static String tagContaining(String xml, String viewId) {
+        String marker = "android:id=\"@+id/" + viewId + "\"";
+        int idPos = xml.indexOf(marker);
+        assertTrue("Missing view id " + viewId, idPos >= 0);
+        int start = xml.lastIndexOf('<', idPos);
+        int end = xml.indexOf("/>", idPos);
+        assertTrue("Could not isolate tag for " + viewId, start >= 0 && end > idPos);
+        return xml.substring(start, end + 2);
     }
 
     private static void assertTextStyle(

@@ -156,6 +156,24 @@ public class TimelineViewModel extends AndroidViewModel {
         @Nullable
         public final String pendingAlightStopName;
 
+        // UI-02 live-state fields mapped honestly from the tracking snapshot.
+        public final boolean gpsAvailable;
+        public final double gpsAccuracyMeters;
+        public final boolean simulationFeedActive;
+        public final long currentHaltDurationSec;
+        public final boolean stationaryWarningActive;
+        public final boolean offRoute;
+        public final double bearingDegrees;
+        @Nullable
+        public final String currentStopId;
+        @Nullable
+        public final String nextStopId;
+        public final long tripId;
+        public final double distanceAlongRouteKm;
+        public final double distanceTravelledMeters;
+        public final double distanceKm;
+        public final double topSpeedKmh;
+
         public TimelineUiState(
                 String headerTitle,
                 ServiceClass serviceClass,
@@ -191,6 +209,68 @@ public class TimelineViewModel extends AndroidViewModel {
                 boolean stopConfirmationAlightingCandidate,
                 @Nullable String pendingAlightStopId,
                 @Nullable String pendingAlightStopName) {
+            this(headerTitle, serviceClass, operator, busLabel, stops, isTracking, isPaused,
+                    liveState, speedKmh, movingSec, dwellSec, trafficSec, currentStopIndex,
+                    accumulatedDelaySec, journeyStatus, isVerifying, noticeMessage,
+                    noticeTimestampMillis, canConfirmDeparture, journeyAnchorMillis,
+                    trackingQuality, arrivalConfirmationPending, unexpectedHaltSec,
+                    slowCongestionSec, distanceToNextStopMeters, remainingDistanceMeters,
+                    progressFraction, activeHaltReason, simulated, routeIssueMessage,
+                    stopConfirmationPending, stopConfirmationAlightingCandidate,
+                    pendingAlightStopId, pendingAlightStopName,
+                    true, Double.NaN, false, 0L, false, false, Double.NaN,
+                    null, null, 0L, 0.0, 0.0, 0.0, 0.0);
+        }
+
+        public TimelineUiState(
+                String headerTitle,
+                ServiceClass serviceClass,
+                Operator operator,
+                String busLabel,
+                List<TimelineStopItem> stops,
+                boolean isTracking,
+                boolean isPaused,
+                TripState liveState,
+                double speedKmh,
+                long movingSec,
+                long dwellSec,
+                long trafficSec,
+                int currentStopIndex,
+                long accumulatedDelaySec,
+                @NonNull JourneyStatus journeyStatus,
+                boolean isVerifying,
+                @NonNull String noticeMessage,
+                long noticeTimestampMillis,
+                boolean canConfirmDeparture,
+                long journeyAnchorMillis,
+                @NonNull TrackingQuality trackingQuality,
+                boolean arrivalConfirmationPending,
+                long unexpectedHaltSec,
+                long slowCongestionSec,
+                double distanceToNextStopMeters,
+                double remainingDistanceMeters,
+                double progressFraction,
+                @NonNull HaltReason activeHaltReason,
+                boolean simulated,
+                @NonNull String routeIssueMessage,
+                boolean stopConfirmationPending,
+                boolean stopConfirmationAlightingCandidate,
+                @Nullable String pendingAlightStopId,
+                @Nullable String pendingAlightStopName,
+                boolean gpsAvailable,
+                double gpsAccuracyMeters,
+                boolean simulationFeedActive,
+                long currentHaltDurationSec,
+                boolean stationaryWarningActive,
+                boolean offRoute,
+                double bearingDegrees,
+                @Nullable String currentStopId,
+                @Nullable String nextStopId,
+                long tripId,
+                double distanceAlongRouteKm,
+                double distanceTravelledMeters,
+                double distanceKm,
+                double topSpeedKmh) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -225,6 +305,20 @@ public class TimelineViewModel extends AndroidViewModel {
             this.stopConfirmationAlightingCandidate = stopConfirmationAlightingCandidate;
             this.pendingAlightStopId = pendingAlightStopId;
             this.pendingAlightStopName = pendingAlightStopName;
+            this.gpsAvailable = gpsAvailable;
+            this.gpsAccuracyMeters = gpsAccuracyMeters;
+            this.simulationFeedActive = simulationFeedActive;
+            this.currentHaltDurationSec = currentHaltDurationSec;
+            this.stationaryWarningActive = stationaryWarningActive;
+            this.offRoute = offRoute;
+            this.bearingDegrees = bearingDegrees;
+            this.currentStopId = currentStopId;
+            this.nextStopId = nextStopId;
+            this.tripId = tripId;
+            this.distanceAlongRouteKm = distanceAlongRouteKm;
+            this.distanceTravelledMeters = distanceTravelledMeters;
+            this.distanceKm = distanceKm;
+            this.topSpeedKmh = topSpeedKmh;
         }
     }
 
@@ -249,6 +343,11 @@ public class TimelineViewModel extends AndroidViewModel {
     private Long selectedBusId;
     private String busLabel = "";
     private long tripStartMillis = 0L;
+    /**
+     * Immutable baseline anchor captured from the trip's initial request time. Baseline column
+     * times are always computed from this anchor, never from live departure or current time.
+     */
+    private long baselineAnchorMillis = 0L;
 
     private boolean isTracking = false;
     private boolean isVerifying = false;
@@ -281,6 +380,22 @@ public class TimelineViewModel extends AndroidViewModel {
     private String pendingAlightStopId;
     @Nullable
     private String pendingAlightStopName;
+    private boolean gpsAvailable = true;
+    private double gpsAccuracyMeters = Double.NaN;
+    private boolean simulationFeedActive = false;
+    private long currentHaltDurationSec = 0L;
+    private boolean stationaryWarningActive = false;
+    private boolean offRoute = false;
+    private double bearingDegrees = Double.NaN;
+    @Nullable
+    private String currentStopId;
+    @Nullable
+    private String nextStopId;
+    private long tripId = 0L;
+    private double distanceAlongRouteKm = 0.0;
+    private double distanceTravelledMeters = 0.0;
+    private double distanceKm = 0.0;
+    private double topSpeedKmh = 0.0;
 
     public TimelineViewModel(@NonNull Application application) {
         super(application);
@@ -368,10 +483,7 @@ public class TimelineViewModel extends AndroidViewModel {
                     if (!isTracking && !isVerifying) {
                         TrackingSessionStore.LiveSnapshot current =
                                 TrackingSessionStore.getCurrentSnapshot();
-                        if (current != null
-                                && !current.finalized
-                                && current.journeyStatus != null
-                                && current.journeyStatus.isRecoverable()
+                        if (isReattachableSnapshot(current, routeId)
                                 && route != null
                                 && route.routeId.equals(current.routeId)) {
                             applySnapshotLocked(current);
@@ -392,6 +504,7 @@ public class TimelineViewModel extends AndroidViewModel {
         journeyStatus = JourneyStatus.CANCELLED;
         liveState = TripState.WAITING;
         tripStartMillis = 0L;
+        baselineAnchorMillis = 0L;
         currentStopIndex = -1;
         speedKmh = 0.0;
         accumulatedDelaySec = 0L;
@@ -413,6 +526,20 @@ public class TimelineViewModel extends AndroidViewModel {
         stopConfirmationAlightingCandidate = false;
         pendingAlightStopId = null;
         pendingAlightStopName = null;
+        gpsAvailable = true;
+        gpsAccuracyMeters = Double.NaN;
+        simulationFeedActive = false;
+        currentHaltDurationSec = 0L;
+        stationaryWarningActive = false;
+        offRoute = false;
+        bearingDegrees = Double.NaN;
+        currentStopId = null;
+        nextStopId = null;
+        tripId = 0L;
+        distanceAlongRouteKm = 0.0;
+        distanceTravelledMeters = 0.0;
+        distanceKm = 0.0;
+        topSpeedKmh = 0.0;
         liveStopSnapshots.clear();
     }
 
@@ -621,6 +748,20 @@ public class TimelineViewModel extends AndroidViewModel {
             stopConfirmationAlightingCandidate = false;
             pendingAlightStopId = null;
             pendingAlightStopName = null;
+            gpsAvailable = true;
+            gpsAccuracyMeters = Double.NaN;
+            simulationFeedActive = false;
+            currentHaltDurationSec = 0L;
+            stationaryWarningActive = false;
+            offRoute = false;
+            bearingDegrees = Double.NaN;
+            currentStopId = null;
+            nextStopId = null;
+            tripId = 0L;
+            distanceAlongRouteKm = 0.0;
+            distanceTravelledMeters = 0.0;
+            distanceKm = 0.0;
+            topSpeedKmh = 0.0;
             liveStopSnapshots.clear();
         }
         publishState();
@@ -816,6 +957,20 @@ public class TimelineViewModel extends AndroidViewModel {
                 ? snapshot.pendingAlightStopId : null;
         pendingAlightStopName = stopConfirmationAlightingCandidate
                 ? snapshot.pendingAlightStopName : null;
+        gpsAvailable = snapshot.gpsAvailable;
+        gpsAccuracyMeters = snapshot.gpsAccuracyMeters;
+        simulationFeedActive = snapshot.simulationFeedActive && !snapshot.finalized;
+        currentHaltDurationSec = Math.max(0L, snapshot.currentHaltDurationSec);
+        stationaryWarningActive = snapshot.stationaryWarningActive;
+        offRoute = snapshot.offRoute;
+        bearingDegrees = snapshot.bearingDegrees;
+        currentStopId = snapshot.currentStopId;
+        nextStopId = snapshot.nextStopId;
+        tripId = snapshot.tripId;
+        distanceAlongRouteKm = Math.max(0.0, snapshot.distanceAlongRouteKm);
+        distanceTravelledMeters = Math.max(0.0, snapshot.distanceTravelledMeters);
+        distanceKm = Math.max(0.0, snapshot.distanceKm);
+        topSpeedKmh = Math.max(0.0, snapshot.topSpeedKmh);
         noticeMessage = snapshot.noticeMessage != null ? snapshot.noticeMessage : "";
         noticeTimestampMillis = noticeMessage.isEmpty() ? 0L : snapshot.timestampMillis;
         if (snapshot.originDepartureAnchorMillis > 0L
@@ -824,6 +979,11 @@ public class TimelineViewModel extends AndroidViewModel {
         } else if (snapshotStatus == JourneyStatus.CANCELLED
                 || snapshotStatus == JourneyStatus.PENDING_LOCATION_VERIFICATION) {
             tripStartMillis = 0L;
+        }
+        if (snapshotStatus == JourneyStatus.CANCELLED) {
+            baselineAnchorMillis = 0L;
+        } else if (snapshot.requestedAtMillis > 0L) {
+            baselineAnchorMillis = snapshot.requestedAtMillis;
         }
         liveStopSnapshots.clear();
         if (snapshot.stops != null) {
@@ -902,7 +1062,21 @@ public class TimelineViewModel extends AndroidViewModel {
                 stopConfirmationPending,
                 stopConfirmationAlightingCandidate,
                 pendingAlightStopId,
-                pendingAlightStopName
+                pendingAlightStopName,
+                gpsAvailable,
+                gpsAccuracyMeters,
+                simulationFeedActive,
+                currentHaltDurationSec,
+                stationaryWarningActive,
+                offRoute,
+                bearingDegrees,
+                currentStopId,
+                nextStopId,
+                tripId,
+                distanceAlongRouteKm,
+                distanceTravelledMeters,
+                distanceKm,
+                topSpeedKmh
         ));
     }
 
@@ -951,8 +1125,8 @@ public class TimelineViewModel extends AndroidViewModel {
         LocalDateTime now = LocalDateTime.now();
         int dayOfWeek = now.getDayOfWeek().getValue();
         int minuteOfDay = now.getHour() * 60 + now.getMinute();
-        long journeyAnchorMillis = tripStartMillis > 0L
-                ? tripStartMillis : System.currentTimeMillis();
+        long journeyAnchorMillis = resolveBaselineAnchorMillis(
+                baselineAnchorMillis, tripStartMillis, System.currentTimeMillis());
 
         List<EtaPredictionEngine.StopEtaPrediction> predictions = EtaPredictionEngine.predict(
                 journeyAnchorMillis,
@@ -1016,6 +1190,37 @@ public class TimelineViewModel extends AndroidViewModel {
             ));
         }
         return items;
+    }
+
+    /**
+     * Resolves the baseline anchor for timeline predictions. A live trip keeps the immutable
+     * initial request timestamp; only idle previews (no live trip) fall back to the current time.
+     */
+    static long resolveBaselineAnchorMillis(
+            long baselineAnchorMillis, long tripStartMillis, long nowMillis) {
+        if (baselineAnchorMillis > 0L) {
+            return baselineAnchorMillis;
+        }
+        if (tripStartMillis > 0L) {
+            return tripStartMillis;
+        }
+        return nowMillis;
+    }
+
+    /**
+     * True when an existing recoverable, non-finalized snapshot belongs to the given corridor
+     * and can be re-attached after Activity recreation without starting a second trip.
+     */
+    static boolean isReattachableSnapshot(
+            @Nullable TrackingSessionStore.LiveSnapshot snapshot,
+            @Nullable String routeId) {
+        return snapshot != null
+                && !snapshot.finalized
+                && snapshot.journeyStatus != null
+                && snapshot.journeyStatus.isRecoverable()
+                && routeId != null
+                && snapshot.routeId != null
+                && routeId.equals(snapshot.routeId);
     }
 
     /**

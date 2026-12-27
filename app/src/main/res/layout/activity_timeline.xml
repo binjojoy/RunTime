@@ -6,6 +6,7 @@
     android:layout_height="match_parent"
     android:background="@color/rt_surface">
 
+    <!-- Shared Top App Bar (route title + bus/service selector + overflow) -->
     <LinearLayout
         android:id="@+id/topAppBar"
         android:layout_width="0dp"
@@ -13,7 +14,6 @@
         android:background="@color/rt_surface"
         android:orientation="vertical"
         android:paddingTop="@dimen/rt_space_lg"
-        android:paddingBottom="@dimen/rt_space_xs"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -26,123 +26,98 @@
             android:layout_marginStart="@dimen/rt_screen_gutter"
             android:layout_marginEnd="@dimen/rt_screen_gutter" />
 
-        <HorizontalScrollView
+        <!-- Stacked in-app alert deck (single top card shown, count when more exist) -->
+        <LinearLayout
+            android:id="@+id/alertStackSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipToPadding="false"
-            android:paddingHorizontal="@dimen/rt_space_lg"
-            android:scrollbars="none">
+            android:layout_marginStart="@dimen/rt_screen_gutter"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:layout_marginEnd="@dimen/rt_screen_gutter"
+            android:background="@drawable/bg_alert_card_neutral"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingTop="@dimen/rt_space_sm"
+            android:paddingEnd="@dimen/rt_space_xs"
+            android:paddingBottom="@dimen/rt_space_sm"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivAlertIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_warning_filled"
+                    android:tint="@color/rt_error" />
+
+                <TextView
+                    android:id="@+id/tvAlertText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:maxLines="2"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_sm"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/chipServiceClass"
+                    android:id="@+id/tvAlertCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_tag_primary"
-                    android:fontFamily="@font/ibm_plex_sans_medium"
-                    android:fontFeatureSettings="tnum"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="3dp"
-                    android:textColor="@color/rt_on_primary_container"
-                    android:textSize="12sp" />
+                    android:layout_marginEnd="@dimen/rt_space_xs"
+                    android:fontFamily="@font/ibm_plex_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/chipOperator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/rt_space_sm"
-                    android:background="@drawable/bg_tag_secondary"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="3dp"
-                    android:textColor="@color/rt_on_secondary_container"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/chipBusSelector"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/rt_space_sm"
-                    android:background="@drawable/bg_tag_neutral"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/dm_sans_regular"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="3dp"
-                    android:text="@string/timeline_default_bus"
-                    android:textColor="@color/rt_on_surface_variant"
-                    android:textSize="12sp" />
+                <ImageButton
+                    android:id="@+id/btnDismissAlert"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_alert_dismiss_button"
+                    android:contentDescription="@string/timeline_dismiss_alert_generic"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_close"
+                    android:tint="@color/rt_on_surface_variant" />
             </LinearLayout>
-        </HorizontalScrollView>
+        </LinearLayout>
     </LinearLayout>
 
-    <View
-        android:id="@+id/topDivider"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:background="@color/rt_outline_variant"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topAppBar" />
-
-    <!-- Conditional inline traffic alert and timeline column headers -->
+    <!-- Timeline column headers: Reach | Stop | Leave -->
     <LinearLayout
         android:id="@+id/timelineTopStack"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_md"
         android:orientation="vertical"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topDivider">
-
-        <LinearLayout
-            android:id="@+id/trafficAlertBanner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/rt_screen_gutter"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            android:layout_marginEnd="@dimen/rt_screen_gutter"
-            android:background="@drawable/bg_traffic_alert_banner"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="4dp"
-            android:paddingBottom="6dp"
-            android:visibility="gone">
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_warning"
-                android:tint="@color/rt_error" />
-
-            <TextView
-                android:id="@+id/tvTrafficAlert"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_sm"
-                android:layout_weight="1"
-                android:fontFamily="@font/dm_sans_regular"
-                android:textColor="@color/rt_on_alert_surface"
-                android:textSize="13sp" />
-
-            <ImageButton
-                android:id="@+id/btnDismissTrafficAlert"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/timeline_dismiss_alert"
-                android:padding="10dp"
-                android:src="@drawable/ic_close"
-                android:tint="@color/rt_on_surface_variant" />
-        </LinearLayout>
+        app:layout_constraintTop_toBottomOf="@id/topAppBar">
 
         <LinearLayout
             android:id="@+id/timelineHeaderRow"
@@ -151,34 +126,47 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="@dimen/rt_screen_gutter"
-            android:paddingTop="@dimen/rt_space_sm"
             android:paddingEnd="@dimen/rt_screen_gutter"
-            android:paddingBottom="6dp">
+            android:paddingBottom="@dimen/rt_space_sm">
 
             <TextView
-                android:layout_width="64dp"
+                android:layout_width="68dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_medium"
-                android:maxLines="1"
-                android:text="@string/timeline_column_live_eta"
+                android:fontFamily="@font/dm_sans_regular"
+                android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                android:text="@string/timeline_column_reach"
                 android:textColor="@color/rt_on_surface_variant"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <Space
-                android:layout_width="24dp"
+                android:layout_width="28dp"
                 android:layout_height="1dp" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="@font/dm_sans_medium"
+                android:fontFamily="@font/dm_sans_regular"
+                android:includeFontPadding="false"
+                    android:letterSpacing="0"
                 android:maxLines="1"
-                android:text="@string/timeline_column_stop_baseline"
+                android:text="@string/timeline_column_stop"
                 android:textColor="@color/rt_on_surface_variant"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="68dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_regular"
+                android:gravity="end"
+                android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                android:text="@string/timeline_column_leave"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <View
@@ -187,138 +175,391 @@
             android:background="@color/rt_outline_variant" />
     </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvTimeline"
+    <!-- Vertical stop timeline + continuously tracking bus marker -->
+    <FrameLayout
+        android:id="@+id/timelineContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:paddingTop="@dimen/rt_space_xs"
-        android:paddingBottom="@dimen/rt_space_lg"
-        app:layout_constraintBottom_toTopOf="@id/bottomTelemetryBar"
+        app:layout_constraintBottom_toTopOf="@id/bottomSheet"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/timelineTopStack" />
+        app:layout_constraintTop_toBottomOf="@id/timelineTopStack">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvTimeline"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="0dp"
+            android:paddingBottom="@dimen/rt_timeline_speedometer_clearance" />
+
+        <ImageView
+            android:id="@+id/ivLiveBusMarker"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="top|start"
+            android:background="@drawable/bg_timeline_node_current"
+            android:contentDescription="@null"
+            android:elevation="2dp"
+            android:importantForAccessibility="no"
+            android:padding="6dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_directions_bus_filled"
+            android:tint="@color/rt_on_primary"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tvEmptyTimeline"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/rt_screen_gutter"
+        android:layout_marginEnd="@dimen/rt_screen_gutter"
         android:fontFamily="@font/dm_sans_regular"
+        android:gravity="center"
         android:text="@string/timeline_empty_route"
         android:textColor="@color/rt_on_surface_variant"
         android:textSize="14sp"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/bottomTelemetryBar"
+        app:layout_constraintBottom_toTopOf="@id/bottomSheet"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/timelineTopStack" />
 
+    <!-- Floating graphic speedometer (hidden when panel expanded) -->
+    <com.titandev.runtime.ui.timeline.SpeedGaugeView
+        android:id="@+id/speedometerDock"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:layout_marginEnd="@dimen/rt_screen_gutter"
+        android:layout_marginBottom="@dimen/rt_space_md"
+        android:background="@drawable/bg_speedometer_dock"
+        android:clickable="true"
+        android:contentDescription="@string/timeline_speed_meter_desc"
+        android:elevation="@dimen/rt_gauge_elevation"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackgroundBorderless"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottomSheet"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Docked bottom panel: handle, summary, pull-up details and actions -->
     <LinearLayout
-        android:id="@+id/bottomTelemetryBar"
+        android:id="@+id/bottomSheet"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_telemetry_bar"
+        android:background="@drawable/bg_timeline_sheet"
+        android:elevation="@dimen/rt_sheet_elevation"
         android:orientation="vertical"
         android:paddingStart="@dimen/rt_screen_gutter"
-        android:paddingTop="@dimen/rt_space_md"
+        android:paddingTop="@dimen/rt_space_sm"
         android:paddingEnd="@dimen/rt_screen_gutter"
-        android:paddingBottom="@dimen/rt_space_md"
+        android:paddingBottom="@dimen/rt_space_lg"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
         <LinearLayout
+            android:id="@+id/btnPanelHandle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:background="@drawable/bg_sheet_handle_button"
+            android:clickable="true"
+            android:contentDescription="@string/timeline_panel_toggle_desc"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/rt_space_xs"
+            android:paddingBottom="@dimen/rt_space_xs">
 
-            <TextView
-                android:id="@+id/tvLiveState"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_tag_secondary"
-                android:fontFamily="@font/dm_sans_medium"
-                android:paddingHorizontal="@dimen/rt_space_sm"
-                android:paddingVertical="3dp"
-                android:textColor="@color/rt_on_secondary_container"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/tvSpeedKmh"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_md"
-                android:layout_weight="1"
-                android:fontFamily="@font/ibm_plex_sans_medium"
-                android:fontFeatureSettings="tnum"
-                android:gravity="end"
-                android:textColor="@color/rt_on_surface"
-                android:textSize="14sp" />
+            <View
+                android:layout_width="32dp"
+                android:layout_height="4dp"
+                android:background="@drawable/bg_sheet_grab_handle" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvTimers"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xs"
-            android:fontFamily="@font/ibm_plex_sans_regular"
-            android:fontFeatureSettings="tnum"
-            android:textColor="@color/rt_on_surface_variant"
-            android:textSize="12sp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnConfirmDeparture"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/rt_button_height"
-            android:layout_marginTop="@dimen/rt_space_md"
-            android:fontFamily="@font/dm_sans_medium"
-            android:text="@string/timeline_confirm_departure"
-            android:textAllCaps="false"
-            android:visibility="gone"
-            app:cornerRadius="@dimen/rt_radius_control" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnConfirmArrival"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/rt_button_height"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            android:fontFamily="@font/dm_sans_medium"
-            android:text="@string/timeline_confirm_arrival"
-            android:textAllCaps="false"
-            android:visibility="gone"
-            app:cornerRadius="@dimen/rt_radius_control" />
-
+        <!-- Collapsed summary row -->
         <LinearLayout
+            android:id="@+id/panelSummaryRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_md"
-            android:gravity="center_vertical"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            android:baselineAligned="false"
+            android:gravity="top"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPauseResume"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/rt_button_height"
-                android:layout_marginEnd="@dimen/rt_space_sm"
-                android:fontFamily="@font/dm_sans_medium"
-                android:text="@string/timeline_pause"
-                android:textAllCaps="false"
-                android:visibility="gone"
-                app:cornerRadius="@dimen/rt_radius_control" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPrimaryTripAction"
+            <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="@dimen/rt_button_height"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/dm_sans_medium"
-                android:text="@string/timeline_start_trip"
-                android:textAllCaps="false"
-                app:cornerRadius="@dimen/rt_radius_control" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvPanelStateLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="22sp"
+                    android:maxLines="1"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="16sp"
+                    android:textStyle="normal" />
+
+                <TextView
+                    android:id="@+id/tvPanelNextStop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:maxLines="1"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_md"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvPanelArrivalBy"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:maxLines="1"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/btnPanelExpandText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvPanelExpandLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:gravity="end"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="14sp"
+                        android:text=""
+                        android:textAlignment="viewEnd"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Expanded detail section -->
+        <LinearLayout
+            android:id="@+id/panelExpandedDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:background="@color/rt_outline_variant" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvDetailDelayText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:maxLines="1"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvDetailProgressText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:fontFamily="@font/ibm_plex_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:maxLines="1"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/detailCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:background="@drawable/bg_panel_inner_card"
+                android:orientation="vertical"
+                android:padding="@dimen/rt_space_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvDetailNextName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:maxLines="1"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvDetailNextDist"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:fontFamily="@font/ibm_plex_sans_regular"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:maxLines="1"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDetailNextTimes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/ibm_plex_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvDetailHaltContext"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- State-specific actions, shown only when the panel is expanded -->
+            <LinearLayout
+                android:id="@+id/panelActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.titandev.runtime.ui.timeline.TimelineActionButton
+                    android:id="@+id/btnActionStart"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_action_primary"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md" />
+
+                <com.titandev.runtime.ui.timeline.TimelineActionButton
+                    android:id="@+id/btnConfirmDeparture"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_action_primary"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:visibility="gone" />
+
+                <com.titandev.runtime.ui.timeline.TimelineActionButton
+                    android:id="@+id/btnConfirmArrival"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_action_primary"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:visibility="gone" />
+
+                <com.titandev.runtime.ui.timeline.TimelineActionButton
+                    android:id="@+id/btnPauseResume"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_action_neutral"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:visibility="gone" />
+
+                <com.titandev.runtime.ui.timeline.TimelineActionButton
+                    android:id="@+id/btnViewSummary"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_action_primary"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:visibility="gone" />
+
+                <com.titandev.runtime.ui.timeline.TimelineActionButton
+                    android:id="@+id/btnStopTrip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:background="@drawable/bg_action_danger"
+                    android:paddingStart="@dimen/rt_space_lg"
+                    android:paddingEnd="@dimen/rt_space_lg"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

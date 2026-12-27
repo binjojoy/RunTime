@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/timelineRowRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="@dimen/rt_screen_gutter">
+    android:minHeight="84dp">
 
-    <!-- Left column: predicted live reach / leave times -->
+    <!-- Reach column (68dp): baseline time + live/projected time when available -->
     <LinearLayout
-        android:id="@+id/etaColumn"
-        android:layout_width="64dp"
-        android:layout_height="wrap_content"
+        android:id="@+id/etaReachColumn"
+        android:layout_width="68dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="@dimen/rt_screen_gutter"
+        android:gravity="center_vertical"
         android:orientation="vertical"
         android:paddingTop="@dimen/rt_space_md"
         android:paddingBottom="@dimen/rt_space_md"
@@ -18,137 +21,152 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <TextView
-            android:id="@+id/tvPredictedTimes"
+            android:id="@+id/tvBaselineReach"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:maxLines="1"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvLiveReach"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="@font/ibm_plex_sans_medium"
-            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
             android:maxLines="1"
-            android:textColor="@color/rt_on_surface"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/tvEtaLeave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:fontFamily="@font/ibm_plex_sans_regular"
-            android:fontFeatureSettings="tnum"
-            android:maxLines="1"
-            android:textColor="@color/rt_on_surface_variant"
-            android:textSize="12sp" />
+            android:textColor="@color/rt_primary"
+            android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Center column: continuous track rail and node marker -->
+    <!-- Center spine (28dp): continuous 4dp rails touching the node directly -->
     <LinearLayout
         android:id="@+id/trackColumn"
-        android:layout_width="24dp"
+        android:layout_width="28dp"
         android:layout_height="0dp"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@id/etaColumn"
+        app:layout_constraintStart_toEndOf="@id/etaReachColumn"
         app:layout_constraintTop_toTopOf="parent">
 
-        <View
+        <com.titandev.runtime.ui.timeline.TimelineRailView
             android:id="@+id/viewTrackTop"
-            android:layout_width="2dp"
+            android:layout_width="4dp"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@color/rt_track_muted" />
+            android:layout_weight="1" />
 
-        <View
-            android:id="@+id/viewNodeDot"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
-            android:background="@drawable/bg_timeline_node_upcoming" />
+        <FrameLayout
+            android:id="@+id/nodeContainer"
+            android:layout_width="12dp"
+            android:layout_height="12dp">
 
-        <View
+            <View
+                android:id="@+id/viewNode"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_timeline_node_upcoming" />
+
+            <View
+                android:id="@+id/viewFinalInnerDot"
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_timeline_final_dot"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <com.titandev.runtime.ui.timeline.TimelineRailView
             android:id="@+id/viewTrackBottom"
-            android:layout_width="2dp"
+            android:layout_width="4dp"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@color/rt_track_muted" />
+            android:layout_weight="1" />
     </LinearLayout>
 
-    <!-- Right column: stop name, optional stand code, baseline, halt tag -->
+    <!-- Stop name, meta (stand code + real km + active halt context) -->
     <LinearLayout
         android:id="@+id/contentColumn"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_height="0dp"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/rt_space_md"
+        android:paddingBottom="@dimen/rt_space_md"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/etaLeaveColumn"
+        app:layout_constraintStart_toEndOf="@id/trackColumn"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvStopName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/dm_sans_medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:maxLines="2"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/tvStopMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:maxLines="2"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Leave column (68dp): baseline leave + live/projected leave -->
+    <LinearLayout
+        android:id="@+id/etaLeaveColumn"
+        android:layout_width="68dp"
+        android:layout_height="0dp"
+        android:layout_marginEnd="@dimen/rt_screen_gutter"
+        android:gravity="center_vertical|end"
         android:orientation="vertical"
         android:paddingTop="@dimen/rt_space_md"
         android:paddingBottom="@dimen/rt_space_md"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/trackColumn"
         app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvStopName"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="@font/dm_sans_medium"
-                android:maxLines="1"
-                android:textColor="@color/rt_on_surface"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/tvStopCode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_sm"
-                android:background="@drawable/bg_tag_neutral"
-                android:fontFamily="@font/ibm_plex_sans_medium"
-                android:fontFeatureSettings="tnum"
-                android:paddingHorizontal="@dimen/rt_space_sm"
-                android:paddingVertical="2dp"
-                android:textColor="@color/rt_on_surface_variant"
-                android:textSize="11sp"
-                android:visibility="gone" />
-        </LinearLayout>
-
         <TextView
-            android:id="@+id/tvLocationStatus"
+            android:id="@+id/tvBaselineLeave"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xs"
-            android:fontFamily="@font/dm_sans_regular"
-            android:textColor="@color/rt_on_surface_variant"
-            android:textSize="12sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/tvBaselineTimes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xs"
+            android:ellipsize="end"
             android:fontFamily="@font/ibm_plex_sans_regular"
-            android:fontFeatureSettings="tnum"
+            android:gravity="end"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:maxLines="1"
             android:textColor="@color/rt_on_surface_variant"
             android:textSize="12sp" />
 
         <TextView
-            android:id="@+id/tvHaltTag"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvLiveLeave"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:fontFamily="@font/dm_sans_medium"
-            android:paddingHorizontal="@dimen/rt_space_sm"
-            android:paddingVertical="3dp"
-            android:textSize="11sp"
-            android:visibility="gone" />
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_sans_medium"
+            android:gravity="end"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:maxLines="1"
+            android:textColor="@color/rt_primary"
+            android:textSize="14sp" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

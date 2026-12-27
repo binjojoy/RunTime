@@ -618,8 +618,7 @@ public class LiveTrackingService extends Service {
         requestedAtMillis = System.currentTimeMillis();
         baselineReferenceMillis = requestedAtMillis;
         journeyStatus = JourneyStatus.PENDING_LOCATION_VERIFICATION;
-        sessionNoticeMessage = parsedSimulate
-                ? getString(R.string.timeline_notice_simulated_gps) : null;
+        sessionNoticeMessage = null;
         departureConfirmMinMillis = prefs.getDepartureConfirmSec() * 1000L;
         if (departureConfirmMinMillis <= 0L) {
             departureConfirmMinMillis = BoardingVerifier.DEFAULT_SUSTAINED_DEPARTURE_SEC * 1000L;
@@ -1082,18 +1081,9 @@ public class LiveTrackingService extends Service {
         predictionConfidence = Double.isFinite(trip.predictionConfidence)
                 ? Math.max(0.0, Math.min(1.0, trip.predictionConfidence)) : 0.0;
 
-        long departureReference = observedOriginDepartureMillis != null
-                && observedOriginDepartureMillis > 0L
-                ? observedOriginDepartureMillis
-                : (inferredOriginDepartureMillis != null
-                && inferredOriginDepartureMillis > 0L
-                ? inferredOriginDepartureMillis : 0L);
-        if (departureReference > 0L) {
-            shiftBaselineArrays(departureReference - baselineReferenceMillis);
-            baselineReferenceMillis = departureReference;
-        } else {
-            baselineReferenceMillis = requestedAtMillis;
-        }
+        // The initial baseline stays anchored to the trip request timestamp across restore;
+        // only live projected times move as the journey progresses.
+        baselineReferenceMillis = requestedAtMillis;
 
         resumeVerifier = new RecoveryResumeVerifier(
                 boardingGeometry, anchorMeters, hasPersistedAnchor);
@@ -1229,24 +1219,6 @@ public class LiveTrackingService extends Service {
             }
         }
         return -1;
-    }
-
-    private void shiftBaselineArrays(long shiftMillis) {
-        if (shiftMillis == 0L) {
-            return;
-        }
-        for (int i = 0; i < baselineReachMillis.length; i++) {
-            baselineReachMillis[i] += shiftMillis;
-        }
-        for (int i = 0; i < baselineLeaveMillis.length; i++) {
-            baselineLeaveMillis[i] += shiftMillis;
-        }
-        for (int i = 0; i < predictedReachMillis.length; i++) {
-            predictedReachMillis[i] += shiftMillis;
-        }
-        for (int i = 0; i < predictedLeaveMillis.length; i++) {
-            predictedLeaveMillis[i] += shiftMillis;
-        }
     }
 
     /**
@@ -1761,40 +1733,6 @@ public class LiveTrackingService extends Service {
         });
     }
 
-    /**
-     * Re-anchors the trip clock to observed departure (origin) or inferred departure
-     * (mid-route boarding) instead of the button-press time.
-     */
-    private void rebindBaselineToReference(long newReferenceMillis) {
-        if (newReferenceMillis <= 0L || baselineReferenceMillis <= 0L) {
-            return;
-        }
-        long shiftMillis = newReferenceMillis - baselineReferenceMillis;
-        if (shiftMillis == 0L) {
-            return;
-        }
-        int count = Math.min(baselineReachMillis.length, predictedReachMillis.length);
-        for (int i = 0; i < count; i++) {
-            baselineReachMillis[i] += shiftMillis;
-            if (i < baselineLeaveMillis.length) {
-                baselineLeaveMillis[i] += shiftMillis;
-            }
-            predictedReachMillis[i] += shiftMillis;
-            if (i < predictedLeaveMillis.length) {
-                predictedLeaveMillis[i] += shiftMillis;
-            }
-        }
-        baselineReferenceMillis = newReferenceMillis;
-        if (count > 0) {
-            initialBaselineArrivalMillis = baselineReachMillis[count - 1];
-            initialExpectedArrivalMillis = predictedReachMillis[count - 1];
-            livePredictedArrivalMillis = initialExpectedArrivalMillis;
-            predictionSource = EtaEstimateSource.SERVICE_CLASS_BASELINE;
-            predictionConfidence = 0.5;
-            persistInitialPredictionAsync();
-        }
-    }
-
     private void requestLocationUpdates() {
         if (locationUpdatesRequested || simulateGps) {
             return;
@@ -1890,6 +1828,18 @@ public class LiveTrackingService extends Service {
         // Establish the initial stationary fix at the origin before scheduling ticks.
         Location initial = buildSimulatedLocation(engine.currentResult());
         handleLocation(initial);
+        if (!simulationFeedActive || runGeneration != simulationGeneration
+                || finalizing || destroyed || !sessionInitialized
+                || simulationEngine == null) {
+            return;
+        }
+        // The explicit simulation start is the departure. Confirm it immediately instead of
+        // waiting for the real-GPS sustained-movement window, otherwise the engine advances
+        // during that window and the first stop appears to be reached instantly.
+        if (journeyStatus == JourneyStatus.WAITING_AT_ORIGIN
+                || journeyStatus == JourneyStatus.WAITING_FOR_DEPARTURE) {
+            confirmDeparture(System.currentTimeMillis());
+        }
         if (!simulationFeedActive || runGeneration != simulationGeneration
                 || finalizing || destroyed || !sessionInitialized
                 || simulationEngine == null) {
@@ -2282,12 +2232,10 @@ public class LiveTrackingService extends Service {
         if (actualBoardingMillis == null) {
             actualBoardingMillis = nowMillis;
         }
-        long referenceMillis;
         if (fromOrigin) {
             if (observedOriginDepartureMillis == null) {
                 observedOriginDepartureMillis = nowMillis;
             }
-            referenceMillis = observedOriginDepartureMillis;
         } else {
             int idx = boardingStopIndex >= 0 ? boardingStopIndex : currentStopIndex;
             long offsetSec = (idx >= 0 && idx < orderedRouteStops.size())
@@ -2296,7 +2244,6 @@ public class LiveTrackingService extends Service {
             if (inferredOriginDepartureMillis == null) {
                 inferredOriginDepartureMillis = nowMillis - offsetSec * 1000L;
             }
-            referenceMillis = inferredOriginDepartureMillis;
         }
         if (boardingStopIndex < 0 && currentStopIndex >= 0) {
             boardingStopIndex = currentStopIndex;
@@ -2310,7 +2257,6 @@ public class LiveTrackingService extends Service {
         }
         lastOffRoute = false;
         departureEvidence.reset();
-        rebindBaselineToReference(referenceMillis);
         stableSpeedEstimator.clear();
         // Ensure the boarding/origin stop gets an observed log even when departure is confirmed
         // after the bus has already moved beyond the stop geofence.
@@ -2419,17 +2365,14 @@ public class LiveTrackingService extends Service {
         boolean partial = end == SessionEnd.PARTIAL_ALIGHTED;
         boolean completed = end == SessionEnd.COMPLETED || partial;
         if (simulatedTrip) {
-            String activeNotice = getString(R.string.timeline_notice_simulated_gps);
             String confirmNotice = getString(R.string.timeline_notice_confirm_arrival);
             if (end == SessionEnd.COMPLETED) {
                 if (sessionNoticeMessage == null
-                        || sessionNoticeMessage.equals(activeNotice)
                         || sessionNoticeMessage.equals(confirmNotice)) {
                     sessionNoticeMessage = getString(
                             R.string.timeline_notice_simulation_completed);
                 }
-            } else if (sessionNoticeMessage == null
-                    || sessionNoticeMessage.equals(activeNotice)) {
+            } else if (sessionNoticeMessage == null) {
                 sessionNoticeMessage = getString(
                         R.string.timeline_notice_simulation_stopped);
             }
@@ -4062,6 +4005,7 @@ public class LiveTrackingService extends Service {
                 pendingAlightStopId,
                 pendingAlightStopName
         );
+        snapshot.requestedAtMillis = requestedAtMillis;
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
     }
@@ -4124,6 +4068,7 @@ public class LiveTrackingService extends Service {
                 null,
                 null
         );
+        snapshot.requestedAtMillis = requestedAtMillis;
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
     }

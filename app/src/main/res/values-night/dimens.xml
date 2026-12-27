@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme relies on tonal elevation rather than hard shadows. -->
+    <dimen name="rt_gauge_elevation">0dp</dimen>
+    <dimen name="rt_group_pill_elevation">0dp</dimen>
+    <dimen name="rt_sheet_elevation">0dp</dimen>
+</resources>

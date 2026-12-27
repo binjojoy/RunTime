@@ -23,4 +23,9 @@
     <dimen name="rt_touch_target_min">48dp</dimen>
     <dimen name="rt_button_height">48dp</dimen>
     <dimen name="rt_screen_gutter">16dp</dimen>
+    <dimen name="rt_gauge_elevation">2dp</dimen>
+    <dimen name="rt_group_pill_elevation">0.5dp</dimen>
+    <dimen name="rt_sheet_elevation">6dp</dimen>
+    <!-- 76dp gauge + 12dp bottom gap + 8dp breathing room above the gauge -->
+    <dimen name="rt_timeline_speedometer_clearance">96dp</dimen>
 </resources>

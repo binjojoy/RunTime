@@ -125,6 +125,11 @@ public final class TrackingSessionStore {
          * Actual/inferred route-origin departure anchor for ETA display, or 0 before confirmation.
          */
         public final long originDepartureAnchorMillis;
+        /**
+         * Initial trip request timestamp. Used as the immutable baseline anchor so the initial
+         * baseline does not move with observed departure or app reopen. 0 for legacy snapshots.
+         */
+        public long requestedAtMillis;
 
         // Extended live snapshot fields (Fix 6).
         public final double distanceAlongRouteKm;
