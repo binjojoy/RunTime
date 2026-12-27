@@ -173,6 +173,10 @@ public class TimelineViewModel extends AndroidViewModel {
         public final double distanceTravelledMeters;
         public final double distanceKm;
         public final double topSpeedKmh;
+        public final double currentLatitude;
+        public final double currentLongitude;
+        public final long currentLocationTimestampMillis;
+        public final long snapshotTimestampMillis;
 
         public TimelineUiState(
                 String headerTitle,
@@ -271,6 +275,75 @@ public class TimelineViewModel extends AndroidViewModel {
                 double distanceTravelledMeters,
                 double distanceKm,
                 double topSpeedKmh) {
+            this(headerTitle, serviceClass, operator, busLabel, stops, isTracking, isPaused,
+                    liveState, speedKmh, movingSec, dwellSec, trafficSec, currentStopIndex,
+                    accumulatedDelaySec, journeyStatus, isVerifying, noticeMessage,
+                    noticeTimestampMillis, canConfirmDeparture, journeyAnchorMillis,
+                    trackingQuality, arrivalConfirmationPending, unexpectedHaltSec,
+                    slowCongestionSec, distanceToNextStopMeters, remainingDistanceMeters,
+                    progressFraction, activeHaltReason, simulated, routeIssueMessage,
+                    stopConfirmationPending, stopConfirmationAlightingCandidate,
+                    pendingAlightStopId, pendingAlightStopName,
+                    gpsAvailable, gpsAccuracyMeters, simulationFeedActive,
+                    currentHaltDurationSec, stationaryWarningActive, offRoute,
+                    bearingDegrees, currentStopId, nextStopId, tripId,
+                    distanceAlongRouteKm, distanceTravelledMeters, distanceKm, topSpeedKmh,
+                    Double.NaN, Double.NaN, 0L, 0L);
+        }
+
+        public TimelineUiState(
+                String headerTitle,
+                ServiceClass serviceClass,
+                Operator operator,
+                String busLabel,
+                List<TimelineStopItem> stops,
+                boolean isTracking,
+                boolean isPaused,
+                TripState liveState,
+                double speedKmh,
+                long movingSec,
+                long dwellSec,
+                long trafficSec,
+                int currentStopIndex,
+                long accumulatedDelaySec,
+                @NonNull JourneyStatus journeyStatus,
+                boolean isVerifying,
+                @NonNull String noticeMessage,
+                long noticeTimestampMillis,
+                boolean canConfirmDeparture,
+                long journeyAnchorMillis,
+                @NonNull TrackingQuality trackingQuality,
+                boolean arrivalConfirmationPending,
+                long unexpectedHaltSec,
+                long slowCongestionSec,
+                double distanceToNextStopMeters,
+                double remainingDistanceMeters,
+                double progressFraction,
+                @NonNull HaltReason activeHaltReason,
+                boolean simulated,
+                @NonNull String routeIssueMessage,
+                boolean stopConfirmationPending,
+                boolean stopConfirmationAlightingCandidate,
+                @Nullable String pendingAlightStopId,
+                @Nullable String pendingAlightStopName,
+                boolean gpsAvailable,
+                double gpsAccuracyMeters,
+                boolean simulationFeedActive,
+                long currentHaltDurationSec,
+                boolean stationaryWarningActive,
+                boolean offRoute,
+                double bearingDegrees,
+                @Nullable String currentStopId,
+                @Nullable String nextStopId,
+                long tripId,
+                double distanceAlongRouteKm,
+                double distanceTravelledMeters,
+                double distanceKm,
+                double topSpeedKmh,
+                double currentLatitude,
+                double currentLongitude,
+                long currentLocationTimestampMillis,
+                long snapshotTimestampMillis) {
             this.headerTitle = headerTitle;
             this.serviceClass = serviceClass;
             this.operator = operator;
@@ -319,6 +392,10 @@ public class TimelineViewModel extends AndroidViewModel {
             this.distanceTravelledMeters = distanceTravelledMeters;
             this.distanceKm = distanceKm;
             this.topSpeedKmh = topSpeedKmh;
+            this.currentLatitude = currentLatitude;
+            this.currentLongitude = currentLongitude;
+            this.currentLocationTimestampMillis = currentLocationTimestampMillis;
+            this.snapshotTimestampMillis = snapshotTimestampMillis;
         }
     }
 
@@ -396,6 +473,10 @@ public class TimelineViewModel extends AndroidViewModel {
     private double distanceTravelledMeters = 0.0;
     private double distanceKm = 0.0;
     private double topSpeedKmh = 0.0;
+    private double currentLatitude = Double.NaN;
+    private double currentLongitude = Double.NaN;
+    private long currentLocationTimestampMillis = 0L;
+    private long snapshotTimestampMillis = 0L;
 
     public TimelineViewModel(@NonNull Application application) {
         super(application);
@@ -540,6 +621,10 @@ public class TimelineViewModel extends AndroidViewModel {
         distanceTravelledMeters = 0.0;
         distanceKm = 0.0;
         topSpeedKmh = 0.0;
+        currentLatitude = Double.NaN;
+        currentLongitude = Double.NaN;
+        currentLocationTimestampMillis = 0L;
+        snapshotTimestampMillis = 0L;
         liveStopSnapshots.clear();
     }
 
@@ -971,6 +1056,10 @@ public class TimelineViewModel extends AndroidViewModel {
         distanceTravelledMeters = Math.max(0.0, snapshot.distanceTravelledMeters);
         distanceKm = Math.max(0.0, snapshot.distanceKm);
         topSpeedKmh = Math.max(0.0, snapshot.topSpeedKmh);
+        currentLatitude = snapshot.currentLatitude;
+        currentLongitude = snapshot.currentLongitude;
+        currentLocationTimestampMillis = snapshot.currentLocationTimestampMillis;
+        snapshotTimestampMillis = snapshot.timestampMillis;
         noticeMessage = snapshot.noticeMessage != null ? snapshot.noticeMessage : "";
         noticeTimestampMillis = noticeMessage.isEmpty() ? 0L : snapshot.timestampMillis;
         if (snapshot.originDepartureAnchorMillis > 0L
@@ -1076,7 +1165,11 @@ public class TimelineViewModel extends AndroidViewModel {
                 distanceAlongRouteKm,
                 distanceTravelledMeters,
                 distanceKm,
-                topSpeedKmh
+                topSpeedKmh,
+                currentLatitude,
+                currentLongitude,
+                currentLocationTimestampMillis,
+                snapshotTimestampMillis
         ));
     }
 

@@ -26,86 +26,28 @@
             android:layout_marginStart="@dimen/rt_screen_gutter"
             android:layout_marginEnd="@dimen/rt_screen_gutter" />
 
-        <!-- Stacked in-app alert deck (single top card shown, count when more exist) -->
-        <LinearLayout
-            android:id="@+id/alertStackSection"
+        <!-- Vertically stacked live alert queue: newest first, bounded and scrollable -->
+        <com.titandev.runtime.ui.timeline.AlertStackScrollView
+            android:id="@+id/alertStackScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/rt_screen_gutter"
             android:layout_marginTop="@dimen/rt_space_md"
             android:layout_marginEnd="@dimen/rt_screen_gutter"
-            android:background="@drawable/bg_alert_card_neutral"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/rt_space_md"
-            android:paddingTop="@dimen/rt_space_sm"
-            android:paddingEnd="@dimen/rt_space_xs"
-            android:paddingBottom="@dimen/rt_space_sm"
+            android:clipToPadding="false"
+            android:fillViewport="false"
+            android:overScrollMode="ifContentScrolls"
+            android:scrollbars="none"
             android:visibility="gone">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/alertStackContainer"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/ivAlertIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:contentDescription="@null"
-                    android:importantForAccessibility="no"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_warning_filled"
-                    android:tint="@color/rt_error" />
-
-                <TextView
-                    android:id="@+id/tvAlertText"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/rt_space_sm"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/dm_sans_regular"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0"
-                    android:maxLines="2"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/rt_space_sm"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvAlertCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/rt_space_xs"
-                    android:fontFamily="@font/ibm_plex_sans_regular"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0"
-                    android:maxLines="1"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="11sp"
-                    android:visibility="gone" />
-
-                <ImageButton
-                    android:id="@+id/btnDismissAlert"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_alert_dismiss_button"
-                    android:contentDescription="@string/timeline_dismiss_alert_generic"
-                    android:padding="7dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_close"
-                    android:tint="@color/rt_on_surface_variant" />
-            </LinearLayout>
-        </LinearLayout>
+                android:divider="@drawable/alert_stack_gap"
+                android:orientation="vertical"
+                android:showDividers="middle" />
+        </com.titandev.runtime.ui.timeline.AlertStackScrollView>
     </LinearLayout>
 
     <!-- Timeline column headers: Reach | Stop | Leave -->

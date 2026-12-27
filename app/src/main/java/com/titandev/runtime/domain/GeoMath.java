@@ -53,6 +53,46 @@ public final class GeoMath {
     }
 
     /**
+     * True when latitude/longitude are finite, in range and not the (0, 0) placeholder used by
+     * unresolved stops.
+     */
+    public static boolean isValidCoordinate(double latitude, double longitude) {
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) {
+            return false;
+        }
+        if (latitude < -90.0 || latitude > 90.0 || longitude < -180.0 || longitude > 180.0) {
+            return false;
+        }
+        return Math.abs(latitude) > 1e-9 || Math.abs(longitude) > 1e-9;
+    }
+
+    /**
+     * Initial great-circle bearing in degrees clockwise from true/map north (0..360), or NaN when
+     * either coordinate is invalid.
+     */
+    public static double initialBearingDegrees(
+            double fromLat, double fromLon, double toLat, double toLon) {
+        if (!isValidCoordinate(fromLat, fromLon) || !isValidCoordinate(toLat, toLon)) {
+            return Double.NaN;
+        }
+        double rLat1 = Math.toRadians(fromLat);
+        double rLat2 = Math.toRadians(toLat);
+        double dLon = Math.toRadians(toLon - fromLon);
+        double y = Math.sin(dLon) * Math.cos(rLat2);
+        double x = Math.cos(rLat1) * Math.sin(rLat2)
+                - Math.sin(rLat1) * Math.cos(rLat2) * Math.cos(dLon);
+        double theta = Math.toDegrees(Math.atan2(y, x));
+        if (!Double.isFinite(theta)) {
+            return Double.NaN;
+        }
+        double normalized = (theta + 360.0) % 360.0;
+        if (normalized >= 360.0) {
+            normalized = 0.0;
+        }
+        return normalized;
+    }
+
+    /**
      * Result of projecting a point onto a line segment AB.
      */
     public static final class SegmentProjection {

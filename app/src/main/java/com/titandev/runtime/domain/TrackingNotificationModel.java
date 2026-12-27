@@ -23,6 +23,8 @@ public final class TrackingNotificationModel {
         public boolean activeTracking;
         public boolean detailedNotification = true;
         public double distanceToNextStopMeters = Double.NaN;
+        public double remainingDistanceMeters = Double.NaN;
+        public double speedKmh = Double.NaN;
         public long predictedArrivalMillis;
         public EtaEstimateSource predictionSource = EtaEstimateSource.UNAVAILABLE;
         public double predictionConfidence;
@@ -40,6 +42,10 @@ public final class TrackingNotificationModel {
     public final boolean detailed;
     public final boolean activeTracking;
     public final boolean showDistance;
+    public final boolean showSpeed;
+    public final double speedKmh;
+    public final boolean showRemainingDistance;
+    public final double remainingDistanceMeters;
     public final boolean showEta;
     public final double distanceToNextStopMeters;
     public final long predictedArrivalMillis;
@@ -64,6 +70,24 @@ public final class TrackingNotificationModel {
         this.showDistance = in.detailedNotification
                 && hasNext
                 && finiteDistance
+                && !in.gpsUnavailable;
+        boolean finiteSpeed = !Double.isNaN(in.speedKmh)
+                && Double.isFinite(in.speedKmh)
+                && in.speedKmh >= 0.0;
+        this.speedKmh = finiteSpeed ? in.speedKmh : Double.NaN;
+        this.showSpeed = finiteSpeed
+                && in.activeTracking
+                && !in.paused
+                && !in.gpsUnavailable;
+        boolean finiteRemaining = !Double.isNaN(in.remainingDistanceMeters)
+                && Double.isFinite(in.remainingDistanceMeters)
+                && in.remainingDistanceMeters >= 0.0;
+        this.remainingDistanceMeters = finiteRemaining
+                ? in.remainingDistanceMeters : Double.NaN;
+        this.showRemainingDistance = finiteRemaining
+                && in.detailedNotification
+                && in.activeTracking
+                && !in.paused
                 && !in.gpsUnavailable;
         this.predictedArrivalMillis = in.predictedArrivalMillis;
         boolean reliableSource = in.predictionSource != null

@@ -131,6 +131,14 @@ public final class TrackingSessionStore {
          */
         public long requestedAtMillis;
 
+        /**
+         * Last accepted device position for the live session, or NaN when no accepted fix exists.
+         * Not persisted across process death; the recovery subsystem keeps its own checkpoint.
+         */
+        public double currentLatitude = Double.NaN;
+        public double currentLongitude = Double.NaN;
+        public long currentLocationTimestampMillis = 0L;
+
         // Extended live snapshot fields (Fix 6).
         public final double distanceAlongRouteKm;
         public final double progressFraction;

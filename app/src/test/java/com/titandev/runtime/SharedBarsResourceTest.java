@@ -169,6 +169,21 @@ public class SharedBarsResourceTest {
 
         String compass = read(layout.resolve("view_top_bar_compass.xml"));
         assertTrue(compass.contains("@style/TextAppearance.RunTime.TitleLg"));
+        String compassTitle = tagContaining(compass, "tvHeaderTitle");
+        assertTrue(compassTitle.contains("android:fontFamily=\"@font/dm_sans_medium\""));
+        assertTrue(compassTitle.contains("android:textStyle=\"normal\""));
+        String compassButton = tagContaining(
+                read(layout.resolve("activity_compass.xml")), "tvCompassBackTimeline");
+        assertTrue(compassButton.contains("android:fontFamily=\"@font/dm_sans_medium\""));
+        assertTrue(compassButton.contains("android:textStyle=\"normal\""));
+        String compassSource = read(resDir().getParent().resolve("java").resolve("com")
+                .resolve("titandev").resolve("runtime").resolve("ui").resolve("compass")
+                .resolve("CompassActivity.java"));
+        assertTrue(compassSource.contains("R.font.dm_sans_medium"));
+        assertTrue(compassSource.contains("tvHeaderTitle.setTypeface(medium)"));
+        assertTrue(compassSource.contains("tvCompassBackTimeline.setTypeface(medium)"));
+        assertFalse(compassSource.contains("setFakeBoldText"));
+        assertFalse(Files.exists(resDir().resolve("font").resolve("dm_sans_bold.ttf")));
         assertTrue(compass.contains("@style/TextAppearance.RunTime.NumSm"));
         assertFalse("Prototype-only preview selector must never become a product header control",
                 compass.contains("compass-state-select"));

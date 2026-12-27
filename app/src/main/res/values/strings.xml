@@ -242,8 +242,8 @@
     <string name="timeline_halt_boarding">Boarding dwell</string>
     <string name="timeline_halt_traffic">Traffic block</string>
     <string name="timeline_halt_unexpected">Unexpected halt</string>
-    <string name="timeline_traffic_alert_fmt">Traffic block detected near %1$s · +%2$d min delay</string>
-    <string name="timeline_traffic_alert_generic">Traffic block detected · +%1$d min delay</string>
+    <string name="timeline_traffic_alert_fmt">Delayed by %2$d min · Traffic near %1$s</string>
+    <string name="timeline_traffic_alert_generic">Delayed by %1$d min · Traffic block detected</string>
     <string name="timeline_dismiss_alert">Dismiss traffic alert</string>
     <string name="timeline_empty_route">No stops loaded for this route</string>
     <string name="timeline_no_route_ready">Load a route with at least one stop before starting a live trip.</string>
@@ -365,6 +365,14 @@
     <string name="notification_tracking_line_gps_unavailable">GPS signal unavailable · waiting for a fix</string>
     <string name="notification_tracking_line_simulated">Simulated GPS · synthetic test trip</string>
     <string name="notification_tracking_line_synthetic">Synthetic test trip</string>
+    <string name="notification_tracking_simulated_badge">Simulation / Test trip</string>
+    <string name="notification_tracking_state_gps_waiting">GPS unavailable · Waiting for location fix</string>
+    <string name="notification_tracking_line_speed_fmt">%1$d km/h</string>
+    <string name="notification_tracking_line_eta_remaining_fmt">ETA %1$s · %2$s remaining</string>
+    <string name="notification_tracking_line_eta_short_fmt">ETA %1$s</string>
+    <string name="notification_tracking_line_next_distance_fmt">%1$s to next stop</string>
+    <string name="notification_tracking_remaining_km_fmt">%1$.1f km</string>
+    <string name="notification_tracking_remaining_meters_fmt">%1$.0f m</string>
     <string name="recovery_pending_title">Unfinished journey found</string>
     <string name="recovery_pending_message">A trip was left in progress and was not marked completed. Resume tracking with a fresh location fix, keep it as interrupted to preserve its recorded data, or discard it. Discarding cancels only this unfinished trip; routes, buses, stops and other history are kept.</string>
     <string name="recovery_keep_interrupted">Keep as interrupted</string>
@@ -703,12 +711,19 @@
     <string name="timeline_bus_summary_fmt">%1$s · %2$s · %3$s</string>
     <string name="timeline_compass_unavailable">Direction and compass is not available yet.</string>
     <string name="compass_title">Direction &amp; compass</string>
+    <string name="compass_back_to_timeline">Back to live timeline</string>
+    <string name="compass_dial_desc">Compass dial fixed to map north. Needle shows bearing to next stop.</string>
+    <string name="compass_role_default">Bearing to next stop</string>
+    <string name="compass_distance_label">Distance</string>
+    <string name="compass_speed_label">Speed</string>
+    <string name="compass_accuracy_label">GPS accuracy</string>
 
     <!-- UI-02 Live Timeline -->
     <string name="timeline_column_reach">Reach</string>
     <string name="timeline_column_stop">Stop</string>
     <string name="timeline_column_leave">Leave</string>
     <string name="timeline_dismiss_alert_generic">Dismiss alert</string>
+    <string name="timeline_dismiss_alert_fmt">Dismiss alert: %1$s</string>
     <string name="timeline_expand_passing_stops">Expand passing stops</string>
     <string name="timeline_collapse_passing_stops">Collapse passing stops</string>
     <string name="timeline_toggle_passing_stops_fmt">Toggle passing stops for %1$s</string>
@@ -748,10 +763,13 @@
     <string name="timeline_delay_unknown">Checking progress</string>
     <string name="timeline_ctx_traffic">Traffic block</string>
     <string name="timeline_ctx_slow">Slow movement detected</string>
-    <string name="timeline_alert_paused">Tracking paused</string>
-    <string name="timeline_alert_gps_unavailable">GPS unavailable · Showing last known position</string>
-    <string name="timeline_alert_off_route">Off route · Return to route or stop trip</string>
-    <string name="timeline_alert_simulated">Simulated trip active · Developer playback</string>
+    <string name="timeline_alert_paused">Tracking paused - tap Resume when ready.</string>
+    <string name="timeline_alert_gps_unavailable">GPS unavailable - waiting for a reliable location fix.</string>
+    <string name="timeline_alert_gps_weak">GPS weak - progress pauses until a valid fix returns.</string>
+    <string name="timeline_alert_gps_restored">GPS restored - location updates have resumed.</string>
+    <string name="timeline_alert_off_route">Off route - progress paused until you return to the saved path.</string>
+    <string name="timeline_alert_rejoin_verifying">Rejoining route - checking position against the saved path.</string>
+    <string name="timeline_alert_simulated">Test trip · Simulation excluded from history &amp; learning.</string>
     <string name="timeline_alert_unexpected_halt_generic">Unexpected halt detected</string>
     <string name="timeline_alert_unexpected_halt_fmt">Unexpected halt detected near %1$s</string>
 

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/alertCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_alert_card_neutral"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/rt_touch_target_min"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/rt_space_md"
+    android:paddingTop="@dimen/rt_space_sm"
+    android:paddingEnd="0dp"
+    android:paddingBottom="@dimen/rt_space_sm">
+
+    <ImageView
+        android:id="@+id/ivAlertIcon"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/tvAlertText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/rt_space_sm"
+        android:layout_weight="1"
+        android:fontFamily="@font/dm_sans_regular"
+        android:includeFontPadding="false"
+        android:letterSpacing="0"
+        android:lineHeight="18sp"
+        android:textColor="@color/rt_on_surface"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/btnAlertAction"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/rt_touch_target_min"
+        android:layout_marginStart="@dimen/rt_space_xs"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/dm_sans_medium"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:letterSpacing="0"
+        android:lineHeight="16sp"
+        android:paddingStart="@dimen/rt_space_sm"
+        android:paddingEnd="@dimen/rt_space_sm"
+        android:textColor="@color/rt_primary"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/btnAlertDismiss"
+        android:layout_width="@dimen/rt_touch_target_min"
+        android:layout_height="@dimen/rt_touch_target_min"
+        android:background="@drawable/bg_alert_dismiss_button"
+        android:contentDescription="@string/timeline_dismiss_alert_generic"
+        android:padding="15dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_close"
+        android:tint="@color/rt_on_surface_variant" />
+</LinearLayout>

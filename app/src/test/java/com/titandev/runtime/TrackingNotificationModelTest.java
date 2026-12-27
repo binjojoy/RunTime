@@ -105,6 +105,46 @@ public class TrackingNotificationModelTest {
     }
 
     @Test
+    public void speedAndRemainingDistance_areShownOnlyWhenValidAndActive() {
+        TrackingNotificationModel.Input input = reliableInput();
+        input.speedKmh = 38.4;
+        input.remainingDistanceMeters = 15_800.0;
+        TrackingNotificationModel model = TrackingNotificationModel.from(input);
+        assertTrue(model.showSpeed);
+        assertEquals(38.4, model.speedKmh, 0.001);
+        assertTrue(model.showRemainingDistance);
+        assertEquals(15_800.0, model.remainingDistanceMeters, 0.001);
+
+        TrackingNotificationModel.Input nanSpeed = reliableInput();
+        nanSpeed.speedKmh = Double.NaN;
+        nanSpeed.remainingDistanceMeters = Double.NaN;
+        TrackingNotificationModel nanModel = TrackingNotificationModel.from(nanSpeed);
+        assertFalse(nanModel.showSpeed);
+        assertFalse(nanModel.showRemainingDistance);
+        assertTrue(Double.isNaN(nanModel.speedKmh));
+        assertTrue(Double.isNaN(nanModel.remainingDistanceMeters));
+    }
+
+    @Test
+    public void pausedOrGpsUnavailable_hidesSpeedAndRemainingDistance() {
+        TrackingNotificationModel.Input paused = reliableInput();
+        paused.speedKmh = 42.0;
+        paused.remainingDistanceMeters = 12_000.0;
+        paused.paused = true;
+        TrackingNotificationModel pausedModel = TrackingNotificationModel.from(paused);
+        assertFalse(pausedModel.showSpeed);
+        assertFalse(pausedModel.showRemainingDistance);
+
+        TrackingNotificationModel.Input gpsOff = reliableInput();
+        gpsOff.speedKmh = 42.0;
+        gpsOff.remainingDistanceMeters = 12_000.0;
+        gpsOff.gpsUnavailable = true;
+        TrackingNotificationModel gpsModel = TrackingNotificationModel.from(gpsOff);
+        assertFalse(gpsModel.showSpeed);
+        assertFalse(gpsModel.showRemainingDistance);
+    }
+
+    @Test
     public void nullInput_producesSafeEmptyModel() {
         TrackingNotificationModel model = TrackingNotificationModel.from(null);
         assertEquals("", model.routeTitle);

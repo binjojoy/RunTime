@@ -30,9 +30,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
+            android:fontFamily="@font/dm_sans_medium"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.RunTime.TitleLg"
-            android:textColor="@color/rt_on_surface" />
+            android:textColor="@color/rt_on_surface"
+            android:textStyle="normal" />
 
         <TextView
             android:id="@+id/tvHeaderSubtitle"

@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.MotionEvent;
@@ -42,24 +43,29 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.ActivityTimelineBinding;
+import com.titandev.runtime.databinding.ItemLiveAlertBinding;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.permission.OemGuidanceProfile;
 import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.permission.SettingsGuidance;
 import com.titandev.runtime.permission.SettingsHandoffTarget;
 import com.titandev.runtime.tracking.LiveTrackingService;
+import com.titandev.runtime.ui.compass.CompassActivity;
 import com.titandev.runtime.ui.history.HistoryFormats;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -72,23 +78,26 @@ public class TimelineActivity extends AppCompatActivity {
 
     private static final long PANEL_ENTER_MS = 320L;
     private static final long PANEL_EXIT_MS = 220L;
+    private static final long ALERT_STATE_CHANGE_MS = 140L;
+    private static final int ALERT_STACK_MAX_HEIGHT_DP = 180;
+    private static final long GPS_RESTORED_NOTICE_MS = 6_000L;
     private static final double MAX_TRUSTED_ACCURACY_METERS = 100.0;
     private static final float BUS_SMOOTHING_TAU_SEC = 0.40f;
     private static final float BUS_SETTLE_EPSILON_PX = 0.4f;
 
     private enum Tone { ERROR, WARNING, PRIMARY, NEUTRAL }
 
-    private static final class AlertItem {
-        final String key;
-        final Tone tone;
-        final int iconRes;
-        final String text;
+    private static final class AlertCardHolder {
+        final ItemLiveAlertBinding binding;
+        String key = "";
+        String message = "";
+        String actionId;
+        String actionLabel;
+        LiveAlert.Severity severity;
+        LiveAlert.Category category;
 
-        AlertItem(String key, Tone tone, int iconRes, String text) {
-            this.key = key;
-            this.tone = tone;
-            this.iconRes = iconRes;
-            this.text = text;
+        AlertCardHolder(@NonNull ItemLiveAlertBinding binding) {
+            this.binding = binding;
         }
     }
 
@@ -99,7 +108,17 @@ public class TimelineActivity extends AppCompatActivity {
     private final Map<Integer, Boolean> groupExpansionOverrides = new HashMap<>();
     private final Set<Integer> autoExpandedGroups = new HashSet<>();
     private final Set<Integer> currentExpandedGroups = new HashSet<>();
-    private final Set<String> dismissedAlertKeys = new HashSet<>();
+    private final LiveAlertQueue alertQueue = new LiveAlertQueue();
+    private final Map<String, AlertCardHolder> alertCards = new LinkedHashMap<>();
+    private final PathInterpolator alertStateEasing =
+            new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+    private String lastAlertSessionKey = "";
+    private boolean hasObservedGpsState = false;
+    private boolean previousGpsUnavailable = false;
+    private int gpsRestoreEpisode = 0;
+    private long gpsRestoredUntilElapsed = 0L;
+    @Nullable
+    private String loadedRouteId;
     private boolean panelExpanded = false;
     private int pendingGroupRevealSequence = -1;
     @Nullable
@@ -114,14 +133,6 @@ public class TimelineActivity extends AppCompatActivity {
     private boolean busMarkerPositioned = false;
     @Nullable
     private TimelineViewModel.TimelineUiState lastRenderedState;
-    @Nullable
-    private String currentAlertKey;
-    @Nullable
-    private String lastAlertRenderKey;
-    @Nullable
-    private String lastShownNoticeMessage;
-    @Nullable
-    private String lastAlertVisualKey;
     private AppPreferences prefs;
     @Nullable
     private AlertDialog stopConfirmationDialog;
@@ -151,6 +162,7 @@ public class TimelineActivity extends AppCompatActivity {
         binding.topBar.btnBack.setOnClickListener(v -> finish());
         binding.topBar.btnOverflow.setOnClickListener(this::showOverflowMenu);
         binding.topBar.btnBusPicker.setOnClickListener(v -> viewModel.cycleBus());
+        binding.alertStackScroll.setMaxHeight(dp(ALERT_STACK_MAX_HEIGHT_DP));
 
         adapter = new TimelineStopAdapter();
         adapter.setOnGroupToggleListener(this::togglePassingGroup);
@@ -217,7 +229,6 @@ public class TimelineActivity extends AppCompatActivity {
             }
         });
 
-        binding.btnDismissAlert.setOnClickListener(v -> dismissCurrentAlert());
         binding.btnPanelHandle.setOnClickListener(v -> togglePanel());
         binding.btnPanelExpandText.setOnClickListener(v -> togglePanel());
         binding.panelSummaryRow.setOnClickListener(v -> togglePanel());
@@ -235,8 +246,25 @@ public class TimelineActivity extends AppCompatActivity {
         binding.speedometerDock.setFocusable(false);
         binding.speedometerDock.setSpeed(false, 0.0);
 
-        String routeId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
-        viewModel.loadRoute(routeId);
+        loadedRouteId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
+        viewModel.loadRoute(loadedRouteId);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null) {
+            return;
+        }
+        setIntent(intent);
+        String incomingRouteId = intent.getStringExtra(EXTRA_ROUTE_ID);
+        if (incomingRouteId == null || incomingRouteId.equals(loadedRouteId)) {
+            return;
+        }
+        loadedRouteId = incomingRouteId;
+        if (viewModel != null) {
+            viewModel.loadRoute(incomingRouteId);
+        }
     }
 
     @Override
@@ -330,8 +358,11 @@ public class TimelineActivity extends AppCompatActivity {
         }
         popup.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_direction_compass) {
-                Snackbar.make(binding.getRoot(), R.string.timeline_compass_unavailable,
-                        Snackbar.LENGTH_SHORT).show();
+                Intent compassIntent = new Intent(this, CompassActivity.class);
+                if (loadedRouteId != null) {
+                    compassIntent.putExtra(CompassActivity.EXTRA_ROUTE_ID, loadedRouteId);
+                }
+                startActivity(compassIntent);
                 return true;
             }
             return false;
@@ -399,13 +430,22 @@ public class TimelineActivity extends AppCompatActivity {
         });
     }
 
-    private void dismissCurrentAlert() {
-        if (currentAlertKey != null) {
-            dismissedAlertKeys.add(currentAlertKey);
+    private void dismissAlert(@NonNull String key) {
+        if (!alertQueue.dismiss(key, SystemClock.elapsedRealtime())) {
+            return;
         }
         TimelineViewModel.TimelineUiState state = lastRenderedState;
         if (state != null) {
             renderAlertStack(state);
+        }
+    }
+
+    private void performAlertAction(@Nullable String actionId) {
+        if (actionId == null) {
+            return;
+        }
+        if (LiveAlert.ACTION_RESUME.equals(actionId)) {
+            viewModel.pauseOrResumeTrip();
         }
     }
 
@@ -662,13 +702,6 @@ public class TimelineActivity extends AppCompatActivity {
         renderTimelineStops(state);
         renderAlertStack(state);
         renderPanel(state);
-
-        if (state.noticeMessage.isEmpty()) {
-            lastShownNoticeMessage = null;
-        } else if (!state.noticeMessage.equals(lastShownNoticeMessage)) {
-            lastShownNoticeMessage = state.noticeMessage;
-            Snackbar.make(binding.getRoot(), state.noticeMessage, Snackbar.LENGTH_LONG).show();
-        }
         renderStopConfirmationDialog(state);
     }
 
@@ -1665,130 +1698,355 @@ public class TimelineActivity extends AppCompatActivity {
     }
 
     // ---------------------------------------------------------------------
-    // In-app alert stack scaffold (existing honest alerts + edge states)
+    // In-app live alert queue (newest first, independently dismissible)
     // ---------------------------------------------------------------------
 
-    private List<AlertItem> buildAlerts(@NonNull TimelineViewModel.TimelineUiState state) {
-        List<AlertItem> alerts = new ArrayList<>();
-        boolean tracking = state.isTracking;
+    private boolean isGpsUnavailable(@NonNull TimelineViewModel.TimelineUiState state) {
+        return !state.gpsAvailable || state.trackingQuality == TrackingQuality.GPS_UNAVAILABLE;
+    }
+
+    @NonNull
+    private String alertSessionKey(@NonNull TimelineViewModel.TimelineUiState state) {
+        if (state.tripId > 0L) {
+            return "trip:" + state.tripId;
+        }
+        boolean hasSession = state.isTracking || state.isVerifying || isPaused(state)
+                || state.journeyStatus == JourneyStatus.COMPLETED
+                || state.journeyStatus == JourneyStatus.INTERRUPTED;
+        return hasSession ? "route:" + state.headerTitle : "idle";
+    }
+
+    @NonNull
+    private List<LiveAlert> buildAlerts(
+            @NonNull TimelineViewModel.TimelineUiState state, long nowElapsed) {
+        List<LiveAlert> alerts = new ArrayList<>();
         boolean completed = state.journeyStatus == JourneyStatus.COMPLETED;
+        boolean cancelled = state.journeyStatus == JourneyStatus.CANCELLED;
+        boolean paused = isPaused(state);
+        boolean activeTrip = (state.isTracking || paused) && !completed && !cancelled;
         int count = state.stops.size();
         int active = activeIndex(state);
         int stopIndex = active >= 0 ? active
                 : (count > 0 ? Math.max(0, Math.min(count - 1, state.currentStopIndex)) : -1);
         String nearStop = stopIndex >= 0 ? stopName(state, stopIndex) : "";
-        if (!tracking || completed) {
-            return alerts;
+        boolean gpsUnavailableNow = isGpsUnavailable(state);
+
+        if (activeTrip) {
+            if (state.offRoute) {
+                alerts.add(LiveAlert.candidate("off-route",
+                        LiveAlert.Category.OFF_ROUTE,
+                        LiveAlert.Severity.ERROR,
+                        getString(R.string.timeline_alert_off_route)));
+            }
+            if (state.trackingQuality == TrackingQuality.RECOVERY_PENDING) {
+                alerts.add(LiveAlert.candidate("rejoin-verification",
+                        LiveAlert.Category.REJOIN_VERIFICATION,
+                        LiveAlert.Severity.WARNING,
+                        getString(R.string.timeline_alert_rejoin_verifying)));
+            }
+            if (gpsUnavailableNow) {
+                String text = state.gpsAvailable
+                        ? getString(R.string.timeline_alert_gps_weak)
+                        : getString(R.string.timeline_alert_gps_unavailable);
+                alerts.add(LiveAlert.candidate("gps-unavailable",
+                        LiveAlert.Category.GPS_UNAVAILABLE,
+                        LiveAlert.Severity.WARNING,
+                        text));
+            } else if (gpsRestoreEpisode > 0
+                    && nowElapsed < gpsRestoredUntilElapsed
+                    && state.isTracking && !paused) {
+                alerts.add(LiveAlert.candidate("gps-restored:" + gpsRestoreEpisode,
+                        LiveAlert.Category.GPS_RESTORED,
+                        LiveAlert.Severity.SUCCESS,
+                        getString(R.string.timeline_alert_gps_restored)));
+            }
+            if (state.liveState == TripState.TRAFFIC_BLOCK
+                    && (prefs == null || prefs.areTrafficAlertsEnabled())) {
+                long delaySec = state.accumulatedDelaySec > 0L
+                        ? state.accumulatedDelaySec : Math.max(0L, state.trafficSec);
+                long delayMinutes = Math.max(1L, Math.round(delaySec / 60.0));
+                String text = nearStop.isEmpty()
+                        ? getString(R.string.timeline_traffic_alert_generic, delayMinutes)
+                        : getString(R.string.timeline_traffic_alert_fmt, nearStop, delayMinutes);
+                // Episode key stays stable while the same traffic state persists at this stop;
+                // a delay value change updates the existing alert in place.
+                alerts.add(LiveAlert.candidate("traffic:" + stopIndex,
+                        LiveAlert.Category.TRAFFIC,
+                        LiveAlert.Severity.ERROR,
+                        text));
+            }
+            boolean unexpectedHalt = state.activeHaltReason == HaltReason.UNEXPECTED_HALT
+                    || state.liveState == TripState.UNEXPECTED_HALT;
+            if (unexpectedHalt && !paused
+                    && (prefs == null || prefs.areHaltAlertsEnabled())) {
+                String text = nearStop.isEmpty()
+                        ? getString(R.string.timeline_alert_unexpected_halt_generic)
+                        : getString(R.string.timeline_alert_unexpected_halt_fmt, nearStop);
+                alerts.add(LiveAlert.candidate("halt:" + stopIndex,
+                        LiveAlert.Category.UNEXPECTED_HALT,
+                        LiveAlert.Severity.ERROR,
+                        text));
+            }
+            if (state.liveState == TripState.CREEPING_CONGESTION) {
+                String text = nearStop.isEmpty()
+                        ? getString(R.string.timeline_ctx_slow)
+                        : getString(R.string.timeline_slow_movement_near_fmt, nearStop);
+                alerts.add(LiveAlert.candidate("slow:" + stopIndex,
+                        LiveAlert.Category.SLOW,
+                        LiveAlert.Severity.WARNING,
+                        text));
+            }
+            if (paused) {
+                alerts.add(LiveAlert.candidate("paused",
+                        LiveAlert.Category.PAUSED,
+                        LiveAlert.Severity.NEUTRAL,
+                        getString(R.string.timeline_alert_paused),
+                        true,
+                        LiveAlert.ACTION_RESUME,
+                        getString(R.string.notification_tracking_action_resume)));
+            }
+            if (state.simulationFeedActive || state.simulated) {
+                alerts.add(LiveAlert.candidate("simulated",
+                        LiveAlert.Category.SIMULATED,
+                        LiveAlert.Severity.NEUTRAL,
+                        getString(R.string.timeline_alert_simulated)));
+            }
         }
-        boolean paused = isPaused(state);
-        if (state.offRoute) {
-            alerts.add(new AlertItem("off-route", Tone.ERROR,
-                    R.drawable.ic_wrong_location_filled,
-                    getString(R.string.timeline_alert_off_route)));
-        }
-        if (state.liveState == TripState.TRAFFIC_BLOCK
-                && (prefs == null || prefs.areTrafficAlertsEnabled())) {
-            long delaySec = state.accumulatedDelaySec > 0L
-                    ? state.accumulatedDelaySec : Math.max(0L, state.trafficSec);
-            long delayMinutes = Math.max(1L, Math.round(delaySec / 60.0));
-            String text = nearStop.isEmpty()
-                    ? getString(R.string.timeline_traffic_alert_generic, delayMinutes)
-                    : getString(R.string.timeline_traffic_alert_fmt, nearStop, delayMinutes);
-            alerts.add(new AlertItem("traffic:" + stopIndex + ":" + delayMinutes,
-                    Tone.ERROR, R.drawable.ic_warning_filled, text));
-        }
-        if (!state.gpsAvailable) {
-            alerts.add(new AlertItem("gps-unavailable", Tone.NEUTRAL,
-                    R.drawable.ic_gps_off_filled,
-                    getString(R.string.timeline_alert_gps_unavailable)));
-        }
-        boolean unexpectedHalt = state.activeHaltReason == HaltReason.UNEXPECTED_HALT
-                || state.liveState == TripState.UNEXPECTED_HALT;
-        if (unexpectedHalt && !paused
-                && (prefs == null || prefs.areHaltAlertsEnabled())) {
-            String text = nearStop.isEmpty()
-                    ? getString(R.string.timeline_alert_unexpected_halt_generic)
-                    : getString(R.string.timeline_alert_unexpected_halt_fmt, nearStop);
-            alerts.add(new AlertItem("halt:" + stopIndex, Tone.ERROR,
-                    R.drawable.ic_warning_filled, text));
-        }
-        if (state.liveState == TripState.CREEPING_CONGESTION) {
-            String text = nearStop.isEmpty()
-                    ? getString(R.string.timeline_ctx_slow)
-                    : getString(R.string.timeline_slow_movement_near_fmt, nearStop);
-            alerts.add(new AlertItem("slow:" + stopIndex, Tone.WARNING,
-                    R.drawable.ic_speed_filled, text));
-        }
-        if (paused) {
-            alerts.add(new AlertItem("paused", Tone.NEUTRAL,
-                    R.drawable.ic_pause_circle_filled,
-                    getString(R.string.timeline_alert_paused)));
-        }
-        if (state.simulationFeedActive || state.simulated) {
-            alerts.add(new AlertItem("simulated", Tone.NEUTRAL,
-                    R.drawable.ic_science_filled,
-                    getString(R.string.timeline_alert_simulated)));
+
+        // Snapshot notices become queue alerts instead of overlapping bottom Snackbars. The
+        // critical arrival / stop confirmation remains in its modal dialog and is never turned
+        // into a dismissible banner.
+        String notice = state.noticeMessage != null ? state.noticeMessage.trim() : "";
+        if (!notice.isEmpty() && !isConfirmationNotice(state, notice)) {
+            boolean duplicate = (gpsUnavailableNow && activeTrip
+                    && notice.equals(getString(R.string.timeline_notice_gps_unavailable)))
+                    || ((state.offRoute && activeTrip)
+                    && notice.equals(getString(R.string.timeline_notice_off_route)));
+            if (!duplicate) {
+                String noticeKey = "notice:" + Integer.toHexString(notice.hashCode());
+                LiveAlert.Severity severity = cancelled || state.journeyStatus == JourneyStatus.INTERRUPTED
+                        ? LiveAlert.Severity.ERROR
+                        : LiveAlert.Severity.NEUTRAL;
+                alerts.add(LiveAlert.candidate(noticeKey,
+                        LiveAlert.Category.NOTICE,
+                        severity,
+                        notice));
+            }
         }
         return alerts;
     }
 
-    private void renderAlertStack(@NonNull TimelineViewModel.TimelineUiState state) {
-        List<AlertItem> activeAlerts = buildAlerts(state);
-        // Reset dismissals for episodes that are no longer present.
-        Set<String> activeKeys = new HashSet<>();
-        for (AlertItem alert : activeAlerts) {
-            activeKeys.add(alert.key);
+    private boolean isConfirmationNotice(
+            @NonNull TimelineViewModel.TimelineUiState state, @NonNull String notice) {
+        if (state.arrivalConfirmationPending || state.stopConfirmationPending) {
+            return true;
         }
-        dismissedAlertKeys.retainAll(activeKeys);
-        List<AlertItem> visible = new ArrayList<>();
-        for (AlertItem alert : activeAlerts) {
-            if (!dismissedAlertKeys.contains(alert.key)) {
-                visible.add(alert);
+        return notice.equals(getString(R.string.timeline_notice_confirm_arrival));
+    }
+
+    private void renderAlertStack(@NonNull TimelineViewModel.TimelineUiState state) {
+        long nowElapsed = SystemClock.elapsedRealtime();
+        String sessionKey = alertSessionKey(state);
+        if (!sessionKey.equals(lastAlertSessionKey)) {
+            lastAlertSessionKey = sessionKey;
+            hasObservedGpsState = false;
+            previousGpsUnavailable = false;
+            gpsRestoreEpisode = 0;
+            gpsRestoredUntilElapsed = 0L;
+        }
+        boolean completed = state.journeyStatus == JourneyStatus.COMPLETED;
+        boolean cancelled = state.journeyStatus == JourneyStatus.CANCELLED;
+        boolean paused = isPaused(state);
+        boolean activeTrip = (state.isTracking || paused) && !completed && !cancelled;
+        boolean gpsUnavailableNow = isGpsUnavailable(state);
+        if (!activeTrip) {
+            hasObservedGpsState = false;
+            previousGpsUnavailable = false;
+        } else {
+            if (hasObservedGpsState && previousGpsUnavailable && !gpsUnavailableNow
+                    && state.isTracking && !paused) {
+                gpsRestoreEpisode++;
+                gpsRestoredUntilElapsed = nowElapsed + GPS_RESTORED_NOTICE_MS;
+            }
+            previousGpsUnavailable = gpsUnavailableNow;
+            hasObservedGpsState = true;
+        }
+
+        List<LiveAlert> candidates = buildAlerts(state, nowElapsed);
+        List<LiveAlert> visible = alertQueue.apply(sessionKey, candidates, nowElapsed);
+        reconcileAlertCards(visible);
+    }
+
+    private void reconcileAlertCards(@NonNull List<LiveAlert> visible) {
+        Set<String> visibleKeys = new HashSet<>();
+        for (LiveAlert alert : visible) {
+            visibleKeys.add(alert.key);
+        }
+        List<String> removedKeys = new ArrayList<>();
+        for (String key : alertCards.keySet()) {
+            if (!visibleKeys.contains(key)) {
+                removedKeys.add(key);
             }
         }
-        if (visible.isEmpty()) {
-            currentAlertKey = null;
-            lastAlertVisualKey = null;
-            setVisibleIfChanged(binding.alertStackSection, false);
-            return;
+        for (String key : removedKeys) {
+            AlertCardHolder holder = alertCards.remove(key);
+            if (holder != null) {
+                animateAlertOut(holder.binding.getRoot());
+            }
         }
-        AlertItem top = visible.get(0);
-        currentAlertKey = top.key;
-        setVisibleIfChanged(binding.alertStackSection, true);
+
+        List<String> announcements = new ArrayList<>();
+        for (int i = 0; i < visible.size(); i++) {
+            LiveAlert alert = visible.get(i);
+            AlertCardHolder holder = alertCards.get(alert.key);
+            if (holder == null) {
+                ItemLiveAlertBinding itemBinding = ItemLiveAlertBinding.inflate(
+                        getLayoutInflater(), binding.alertStackContainer, false);
+                holder = new AlertCardHolder(itemBinding);
+                bindAlertCard(holder, alert);
+                alertCards.put(alert.key, holder);
+                int insertIndex = Math.min(i, binding.alertStackContainer.getChildCount());
+                binding.alertStackContainer.addView(itemBinding.getRoot(), insertIndex);
+                animateAlertIn(itemBinding.getRoot());
+                announcements.add(alert.accessibilityDescription());
+            } else if (!holder.message.equals(alert.message)
+                    || holder.severity != alert.severity
+                    || holder.category != alert.category
+                    || !Objects.equals(holder.actionId, alert.actionId)
+                    || !Objects.equals(holder.actionLabel, alert.actionLabel)) {
+                bindAlertCard(holder, alert);
+                announcements.add(alert.accessibilityDescription());
+            }
+        }
+
+        boolean hasChildren = binding.alertStackContainer.getChildCount() > 0;
+        setVisibleIfChanged(binding.alertStackScroll, hasChildren);
+        if (!announcements.isEmpty()) {
+            String announcement = TextUtils.join(". ", announcements);
+            binding.alertStackContainer.post(() -> {
+                if (binding != null && binding.alertStackContainer.getChildCount() > 0) {
+                    binding.alertStackContainer.announceForAccessibility(announcement);
+                }
+            });
+        }
+    }
+
+    private void bindAlertCard(@NonNull AlertCardHolder holder, @NonNull LiveAlert alert) {
+        ItemLiveAlertBinding item = holder.binding;
+        holder.key = alert.key;
+        holder.message = alert.message;
+        holder.actionId = alert.actionId;
+        holder.actionLabel = alert.actionLabel;
+        holder.severity = alert.severity;
+        holder.category = alert.category;
+
         int backgroundRes = R.drawable.bg_alert_card_neutral;
         int iconTintRes = R.color.rt_on_surface_variant;
         int textColorRes = R.color.rt_on_surface;
-        if (top.tone == Tone.ERROR) {
+        int actionColorRes = R.color.rt_primary;
+        if (alert.severity == LiveAlert.Severity.ERROR) {
             backgroundRes = R.drawable.bg_alert_card_error;
             iconTintRes = R.color.rt_error;
             textColorRes = R.color.rt_on_alert_surface;
-        } else if (top.tone == Tone.WARNING) {
+        } else if (alert.severity == LiveAlert.Severity.WARNING) {
             backgroundRes = R.drawable.bg_alert_card_warning;
             iconTintRes = R.color.rt_on_secondary_container;
             textColorRes = R.color.rt_on_secondary_container;
+            actionColorRes = R.color.rt_on_secondary_container;
+        } else if (alert.severity == LiveAlert.Severity.SUCCESS) {
+            iconTintRes = R.color.rt_primary;
         }
-        int textColor = ContextCompat.getColor(this, textColorRes);
-        String visualKey = top.key + "|" + top.iconRes + "|" + backgroundRes + "|"
-                + iconTintRes + "|" + textColorRes + "|" + visible.size() + "|" + top.text;
-        if (visualKey.equals(lastAlertVisualKey)) {
-            return;
-        }
-        lastAlertVisualKey = visualKey;
-        binding.alertStackSection.setBackgroundResource(backgroundRes);
-        binding.ivAlertIcon.setImageResource(top.iconRes);
-        binding.ivAlertIcon.setImageTintList(ColorStateList.valueOf(
+
+        item.alertCard.setBackgroundResource(backgroundRes);
+        item.ivAlertIcon.setImageResource(alertIconRes(alert));
+        item.ivAlertIcon.setImageTintList(ColorStateList.valueOf(
                 ContextCompat.getColor(this, iconTintRes)));
-        setTextIfChanged(binding.tvAlertText, top.text);
-        setTextColorIfChanged(binding.tvAlertText, textColorRes);
-        setTextColorIfChanged(binding.tvAlertCount, textColorRes);
-        if (visible.size() > 1) {
-            setVisibleIfChanged(binding.tvAlertCount, true);
-            setTextIfChanged(binding.tvAlertCount, getString(
-                    R.string.timeline_alert_count_fmt, visible.size()));
-            binding.tvAlertCount.setAlpha(0.75f);
+        item.tvAlertText.setText(alert.message);
+        item.tvAlertText.setTextColor(ContextCompat.getColor(this, textColorRes));
+
+        if (alert.actionLabel != null && !alert.actionLabel.trim().isEmpty()) {
+            setVisibleIfChanged(item.btnAlertAction, true);
+            item.btnAlertAction.setText(alert.actionLabel);
+            item.btnAlertAction.setTextColor(ContextCompat.getColor(this, actionColorRes));
+            item.btnAlertAction.setOnClickListener(v -> performAlertAction(alert.actionId));
         } else {
-            setVisibleIfChanged(binding.tvAlertCount, false);
+            setVisibleIfChanged(item.btnAlertAction, false);
+            item.btnAlertAction.setOnClickListener(null);
         }
+
+        if (alert.dismissible) {
+            setVisibleIfChanged(item.btnAlertDismiss, true);
+            item.btnAlertDismiss.setContentDescription(getString(
+                    R.string.timeline_dismiss_alert_fmt, alert.message));
+            item.btnAlertDismiss.setOnClickListener(v -> dismissAlert(alert.key));
+        } else {
+            setVisibleIfChanged(item.btnAlertDismiss, false);
+            item.btnAlertDismiss.setOnClickListener(null);
+        }
+    }
+
+    private int alertIconRes(@NonNull LiveAlert alert) {
+        switch (alert.category) {
+            case OFF_ROUTE:
+                return R.drawable.ic_wrong_location_filled;
+            case REJOIN_VERIFICATION:
+                return R.drawable.ic_alt_route_filled;
+            case GPS_UNAVAILABLE:
+                return R.drawable.ic_gps_off_filled;
+            case GPS_RESTORED:
+                return R.drawable.ic_check_circle_filled;
+            case TRAFFIC:
+            case UNEXPECTED_HALT:
+                return R.drawable.ic_warning_filled;
+            case SLOW:
+                return R.drawable.ic_speed_filled;
+            case PAUSED:
+                return R.drawable.ic_pause_circle_filled;
+            case SIMULATED:
+                return R.drawable.ic_science_filled;
+            case VERIFYING:
+                return R.drawable.ic_location_searching_filled;
+            case NOTICE:
+            default:
+                return alert.severity == LiveAlert.Severity.SUCCESS
+                        ? R.drawable.ic_check_circle_filled
+                        : R.drawable.ic_info_filled;
+        }
+    }
+
+    private void animateAlertIn(@NonNull View view) {
+        view.setAlpha(0f);
+        view.setTranslationY(-dp(8));
+        view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(ALERT_STATE_CHANGE_MS)
+                .setInterpolator(alertStateEasing)
+                .start();
+    }
+
+    private void animateAlertOut(@NonNull View view) {
+        view.animate().cancel();
+        view.setEnabled(false);
+        view.animate()
+                .alpha(0f)
+                .translationX(dp(12))
+                .setDuration(ALERT_STATE_CHANGE_MS)
+                .setInterpolator(alertStateEasing)
+                .withEndAction(() -> {
+                    if (binding == null) {
+                        return;
+                    }
+                    ViewGroup parent = (ViewGroup) view.getParent();
+                    if (parent != null) {
+                        parent.removeView(view);
+                    }
+                    if (binding.alertStackContainer.getChildCount() == 0
+                            && alertCards.isEmpty()) {
+                        setVisibleIfChanged(binding.alertStackScroll, false);
+                    }
+                })
+                .start();
     }
 
     // ---------------------------------------------------------------------

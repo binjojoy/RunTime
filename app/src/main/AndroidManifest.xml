@@ -42,6 +42,9 @@
             android:name=".ui.timeline.TimelineActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.compass.CompassActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="false" />
         <activity

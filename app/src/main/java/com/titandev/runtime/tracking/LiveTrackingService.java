@@ -81,6 +81,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Foreground location service for background live trip recording.
@@ -4006,8 +4007,19 @@ public class LiveTrackingService extends Service {
                 pendingAlightStopName
         );
         snapshot.requestedAtMillis = requestedAtMillis;
+        attachAcceptedPosition(snapshot);
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
+    }
+
+    private void attachAcceptedPosition(@NonNull TrackingSessionStore.LiveSnapshot snapshot) {
+        Location location = lastAcceptedLocation;
+        if (location == null) {
+            return;
+        }
+        snapshot.currentLatitude = location.getLatitude();
+        snapshot.currentLongitude = location.getLongitude();
+        snapshot.currentLocationTimestampMillis = location.getTime();
     }
 
     private void publishFinalSnapshot(
@@ -4069,6 +4081,7 @@ public class LiveTrackingService extends Service {
                 null
         );
         snapshot.requestedAtMillis = requestedAtMillis;
+        attachAcceptedPosition(snapshot);
         lastSnapshot = snapshot;
         TrackingSessionStore.publish(snapshot);
     }
@@ -4328,8 +4341,12 @@ public class LiveTrackingService extends Service {
         boolean simulationFeedActiveNow = snapshot != null
                 ? snapshot.simulationFeedActive
                 : (simulatedTrip && simulationFeedActive);
+        TrackingQuality trackingQualityNow = snapshot != null
+                ? snapshot.trackingQuality : trackingQuality;
         boolean gpsUnavailableNow = !simulatedNow
-                && (snapshot != null ? !snapshot.gpsAvailable : !gpsAvailable);
+                && (snapshot != null
+                ? (!snapshot.gpsAvailable || trackingQualityNow == TrackingQuality.GPS_UNAVAILABLE)
+                : (!gpsAvailable || trackingQualityNow == TrackingQuality.GPS_UNAVAILABLE));
         boolean activeNow = snapshot != null
                 ? snapshot.isTracking
                 : (statusNow == JourneyStatus.ACTIVE || statusNow == JourneyStatus.PAUSED);
@@ -4337,6 +4354,8 @@ public class LiveTrackingService extends Service {
         long delaySec = snapshot != null ? snapshot.accumulatedDelaySec : 0L;
         double distanceMeters = snapshot != null
                 ? snapshot.distanceToNextStopMeters : Double.NaN;
+        double remainingMeters = snapshot != null
+                ? snapshot.remainingDistanceMeters : Double.NaN;
 
         String currentStopName = stopNameAt(currentStopIndex);
         String nextStopName = stopNameAt(currentStopIndex + 1);
@@ -4353,6 +4372,8 @@ public class LiveTrackingService extends Service {
         input.activeTracking = activeNow;
         input.detailedNotification = prefs.isDetailedTrackingNotificationEnabled();
         input.distanceToNextStopMeters = distanceMeters;
+        input.remainingDistanceMeters = remainingMeters;
+        input.speedKmh = speed;
         input.predictedArrivalMillis = livePredictedArrivalMillis;
         input.predictionSource = predictionSource;
         input.predictionConfidence = predictionConfidence;
@@ -4362,9 +4383,24 @@ public class LiveTrackingService extends Service {
         String baseTitle = !model.routeTitle.isEmpty()
                 ? model.routeTitle
                 : getString(R.string.notification_tracking_title);
-        String title = model.simulated
-                ? getString(R.string.notification_tracking_title_simulated_fmt, baseTitle)
-                : baseTitle;
+        String title = baseTitle;
+
+        String stateLine;
+        if (model.paused) {
+            stateLine = !model.nextStopName.isEmpty()
+                    ? getString(R.string.notification_tracking_paused_with_next_fmt,
+                            model.nextStopName)
+                    : getString(R.string.notification_tracking_paused);
+        } else if (model.gpsUnavailable) {
+            stateLine = getString(R.string.notification_tracking_state_gps_waiting);
+        } else if (!model.nextStopName.isEmpty()) {
+            stateLine = getString(
+                    R.string.notification_tracking_content_next_fmt,
+                    model.stateLabel,
+                    model.nextStopName);
+        } else {
+            stateLine = model.stateLabel;
+        }
 
         String content;
         if (stopConfirmationPending) {
@@ -4372,29 +4408,17 @@ public class LiveTrackingService extends Service {
                     ? getString(R.string.notification_tracking_confirm_alight_fmt,
                             pendingAlightStopName)
                     : getString(R.string.notification_tracking_confirm_stop);
-        } else if (model.paused) {
-            content = !model.nextStopName.isEmpty()
-                    ? getString(R.string.notification_tracking_paused_with_next_fmt, model.nextStopName)
-                    : getString(R.string.notification_tracking_paused_content);
-        } else if (model.gpsUnavailable) {
-            content = getString(R.string.notification_tracking_content_gps_fmt, model.stateLabel);
-        } else if (!model.nextStopName.isEmpty() && model.showDistance) {
-            content = getString(
-                    R.string.notification_tracking_content_next_distance_fmt,
-                    model.stateLabel,
-                    model.nextStopName,
-                    formatNotificationDistance(model.distanceToNextStopMeters));
-        } else if (!model.nextStopName.isEmpty()) {
-            content = getString(
-                    R.string.notification_tracking_content_next_fmt,
-                    model.stateLabel,
-                    model.nextStopName);
         } else {
-            content = model.stateLabel;
+            content = stateLine;
         }
 
         StringBuilder detail = new StringBuilder();
-        detail.append(getString(R.string.notification_tracking_line_state_fmt, model.stateLabel, speed));
+        detail.append(stateLine);
+        if (model.showSpeed) {
+            detail.append('\n').append(getString(
+                    R.string.notification_tracking_line_speed_fmt,
+                    Math.round(model.speedKmh)));
+        }
         if (model.simulationFeedActive) {
             detail.append('\n').append(getString(R.string.notification_tracking_line_simulated));
         } else if (model.simulated) {
@@ -4402,8 +4426,7 @@ public class LiveTrackingService extends Service {
         }
         if (model.paused) {
             detail.append('\n').append(getString(R.string.notification_tracking_line_paused));
-        }
-        if (model.gpsUnavailable) {
+        } else if (model.gpsUnavailable) {
             detail.append('\n').append(getString(R.string.notification_tracking_line_gps_unavailable));
         }
         if (model.detailed) {
@@ -4411,26 +4434,30 @@ public class LiveTrackingService extends Service {
                 detail.append('\n').append(getString(
                         R.string.notification_tracking_line_current_fmt, model.currentStopName));
             }
-            if (!model.nextStopName.isEmpty()) {
-                detail.append('\n').append(getString(
-                        R.string.notification_tracking_line_next_fmt, model.nextStopName));
-            }
-            if (model.showDistance) {
-                detail.append('\n').append(formatNotificationDistance(model.distanceToNextStopMeters));
-            }
             if (model.showEta) {
-                String arrivalText = DateTimeFormatter.ofPattern("HH:mm")
+                String arrivalText = DateTimeFormatter.ofPattern("hh:mm a", Locale.US)
                         .format(Instant.ofEpochMilli(model.predictedArrivalMillis)
-                                .atZone(ZoneId.systemDefault()));
-                if (model.delayMinutes > 0) {
+                                .atZone(ZoneId.systemDefault()))
+                        .toLowerCase(Locale.US);
+                if (model.showRemainingDistance) {
                     detail.append('\n').append(getString(
-                            R.string.notification_tracking_line_eta_delay_fmt,
+                            R.string.notification_tracking_line_eta_remaining_fmt,
                             arrivalText,
-                            model.delayMinutes));
+                            formatRemainingNotificationDistance(
+                                    model.remainingDistanceMeters)));
                 } else {
                     detail.append('\n').append(getString(
-                            R.string.notification_tracking_line_eta_fmt, arrivalText));
+                            R.string.notification_tracking_line_eta_short_fmt, arrivalText));
                 }
+                if (model.delayMinutes > 0) {
+                    detail.append('\n').append(getString(
+                            R.string.notification_tracking_line_delay_fmt,
+                            model.delayMinutes));
+                }
+            } else if (model.showDistance) {
+                detail.append('\n').append(getString(
+                        R.string.notification_tracking_line_next_distance_fmt,
+                        formatNotificationDistance(model.distanceToNextStopMeters)));
             }
         }
 
@@ -4469,8 +4496,11 @@ public class LiveTrackingService extends Service {
                 .setContentTitle(title)
                 .setContentText(content)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(detail.toString()))
-                .setContentIntent(contentPendingIntent)
-                .setOngoing(true)
+                .setContentIntent(contentPendingIntent);
+        if (model.simulated) {
+            builder.setSubText(getString(R.string.notification_tracking_simulated_badge));
+        }
+        builder.setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setShowWhen(false)
@@ -4505,6 +4535,15 @@ public class LiveTrackingService extends Service {
             return getString(R.string.notification_tracking_distance_km_fmt, meters / 1000.0);
         }
         return getString(R.string.notification_tracking_distance_meters_fmt,
+                Math.max(0.0, meters));
+    }
+
+    @NonNull
+    private String formatRemainingNotificationDistance(double meters) {
+        if (meters >= 1000.0) {
+            return getString(R.string.notification_tracking_remaining_km_fmt, meters / 1000.0);
+        }
+        return getString(R.string.notification_tracking_remaining_meters_fmt,
                 Math.max(0.0, meters));
     }
 
