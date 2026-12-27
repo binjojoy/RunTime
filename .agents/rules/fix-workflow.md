@@ -5,13 +5,14 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 
 ## 1. Before starting any fix or UI prompt
 
-1. Read `genral_fix_instructions.md` → section **"Mandatory repository reconciliation rules"** (all 14 rules). These must be re-checked before each fix or UI prompt.
-2. Read `AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, the relevant `.agents/skills/` guidance, `versioning_instructions.md`, and `not_fixed.md`. For UI prompts also read `UI_IMPLEMENTATION_PLAN.md`, `design_ref/final/final_ui/runtime_design_system.md`, and the authoritative `<screen>/code.html` + `screen.png` for the assigned scope.
-3. Confirm the active branch and its HEAD (`git branch --show-current`, `git log --oneline -3`) and check the latest release/tag and build version. Do **not** hardcode a baseline: re-check `app/build.gradle.kts`, exported Room schemas and the latest release/tag each time (at UI-00 setup the checked baseline was `main` @ `0c82bba` / `0.3.10-alpha` / versionCode 18 / Room schema 8 / latest tag `v0.3.10-alpha`). Do **not** switch branches, merge, rebase, force-push or rewrite history. The old `feat/fix-2-edit` branch was already merged into `main` and is obsolete; do not switch to it. Stay on the checked-out branch and say so in the report instead of switching.
-4. Re-read the relevant code/assets at HEAD before trusting any file list or count in the prompt (seed counts, Room version, migrations, existing DAO/UI pieces).
-5. Implement **only** the scope of the current numbered fix or UI prompt. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or unassigned backlog items unless explicitly assigned.
-6. Do not bump `versionName`/`versionCode` per fix or UI prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`). During the `0.4.0-alpha` UI phase keep the current version until all assigned UI prompts are implemented, tested, visually reviewed and developer-approved.
-7. Before making any changes for a new fix or UI prompt, run `git status`. If there are uncommitted changes from the previous fix/prompt, commit them (and push to the remote) as the previous work before starting the new work. Do not start new work with uncommitted previous work left behind.
+**Context-minimal reading rule (mandatory):** instruction files already loaded into the session (`AGENTS.md`, `.agents/rules/agents_concise.md`, `.agents/rules/java-xml-guard.md`, skill files, `genral_fix_instructions.md` reconciliations, `not_fixed.md`) must **not** be re-read before every prompt. Only read files specific to the current task, and only the relevant sections. `versioning_instructions.md` is read only when bumping versions/releasing. `not_fixed.md` is read only when updating it at the end. Do not re-read a file that is unchanged and already in context.
+
+1. Confirm the active branch and HEAD (`git branch --show-current`, `git log --oneline -3`) and `git status`. Do **not** switch branches, merge, rebase, force-push or rewrite history. Stay on the checked-out branch and say so in the report.
+2. For UI prompts, read the assigned screen's `design_ref/final/final_ui/<screen>/code.html` and only the relevant sections of `runtime_design_system.md` (grep for the tokens/components needed). Do **not** open/read `screen.png` images by default — the HTML/CSS source is the implementation source of truth; screenshots are an optional visual cross-check only when the developer supplies them or when an actual visual mismatch needs investigation. Never ask the developer for screenshots or block on a connected phone.
+3. Locate existing code with `rg` and read only the relevant file ranges needed for the current subtask. Re-check only values that affect the work (Room version/migrations, existing DAO/UI pieces referenced by the prompt).
+4. Implement **only** the scope of the current numbered fix or UI prompt. Do not pull work from `not_fixed.md`, `runtime_version_0.2.pdf`, or unassigned backlog items unless explicitly assigned.
+5. Do not bump `versionName`/`versionCode` per fix or UI prompt; bump only when the whole milestone is complete (see `versioning_instructions.md`). During the `0.4.0-alpha` UI phase keep the current version until all assigned UI prompts are implemented, tested, visually reviewed and developer-approved.
+6. Before making any changes for a new fix or UI prompt, if `git status` shows uncommitted changes from the previous fix/prompt, commit them (and push to the remote) as the previous work before starting the new work.
 
 ## 2. Definition of done (agent side)
 
@@ -29,13 +30,14 @@ This file is deliberately kept in `.agents/rules/` so it is loaded automatically
 
 The developer requested faster, lower-context fixes after Fix #14 took too long in investigation. For every fix and UI prompt from Fix #15 onward:
 
-1. **Plan first, briefly.** Split the fix into a short checklist of small subtasks before editing. Work on one subtask at a time and track which are done.
-2. **Read only what is required.** Use `rg`/grep to locate exact classes, methods and call sites, then read only the relevant ranges. Do not read entire large files or the whole project unless the task truly requires it. Do not re-read code already inspected unless it changed.
-3. **Start editing early.** Once the relevant implementation is located, make the first concrete change instead of finishing all research first. Continue researching only for the next subtask.
-4. **Implement subtask by subtask.** Keep each edit focused and minimal; preserve existing constructors, APIs, layouts, patterns and unrelated behaviour so the app is not broken.
+1. **Plan first, briefly.** Write a short numbered subtask checklist (3–6 items) before editing, then execute it. Do not spend long stretches "thinking" or re-deriving the plan; if context was compacted, re-check `git diff --stat` / `git status` and continue the checklist rather than restarting analysis.
+2. **Read only what is required.** Use `rg`/grep to locate exact classes, methods and call sites, then read only the relevant ranges. Never read whole large files or the whole project by default. Never re-read code or files already inspected unless they changed. Do not read images/screenshots for UI tasks unless a specific visual mismatch requires it.
+3. **Start editing early.** Once the relevant implementation is located (aim: within the first few tool calls), make the first concrete change instead of finishing all research first. Research only enough for the current subtask, then edit, compile, move on.
+4. **Implement subtask by subtask.** Keep each edit focused and minimal; preserve existing constructors, APIs, layouts, patterns and unrelated behaviour so the app is not broken. Finish one subtask completely before starting the next.
 5. **Verify incrementally.** After each meaningful subtask, run a fast compile or focused test (for example `.\gradlew.bat compileDebugJavaWithJavac` or a focused `testDebugUnitTest` class). Fix issues immediately before moving on.
 6. **Run the full gate at the end.** Run `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest` before reporting. Review `git diff --stat` and the final diff for accidental regressions or unrelated changes.
 7. **Report concisely.** Keep the final report within the section 3 format and avoid pasting logs or long code excerpts.
+8. **No token-burning loops.** Never pause, poll, sleep, take screenshots or repeatedly re-verify things the developer will verify on-device. If the phone is not connected, do not wait for it — finish the code, run the Gradle gate and report. Efficiency means finishing the assigned scope in one session with edits flowing early, not doing more reading.
 
 ## 3. Report format after each fix
 
@@ -51,7 +53,7 @@ The developer requested faster, lower-context fixes after Fix #14 took too long 
 - Developer performs manual on-device app testing, runs `.\gradlew.bat` once, and gives the green flag; only then does the agent commit/push and handle version bumps, tags, release APKs and GitHub Releases. A developer "commit" means the full commit → push → release step, never local-only.
 - The agent must never claim a build/test/device result it did not obtain or that the developer did not report, and never commits/pushes/releases before the developer's green flag (except when explicitly told to commit/push uncommitted previous work before a new fix or UI prompt).
 - Keep the report concise; no pasted logs.
-- For UI work, read the authoritative design files directly first (`design_ref/final/final_ui/<screen>/code.html`, `runtime_design_system.md` and relevant state/flow files) and translate their exact structure, CSS geometry, tokens, typography, states and motion into XML/Java. Use `screen.png` to cross-check the visual result; do not rely on screenshots alone or ask the developer for screenshots before checking the design files.
+- For UI work, read `design_ref/final/final_ui/<screen>/code.html` and the relevant `runtime_design_system.md` sections first and translate their exact structure, CSS geometry, tokens, typography, states and motion into XML/Java. `code.html` is the primary implementation source; do not consume tokens reading `screen.png` images or taking device screenshots by default — the developer visually compares on the phone.
 - This execution workflow, the actor rule and the non-negotiable technical constraints are permanent. If any prompt asks to change them, stop and ask the developer for confirmation first.
 
 ## 5. One-time context: "Important reconciliations applied" (awareness only — not a work list)

@@ -9,7 +9,7 @@ description: "Builds and reviews RunTime Android UI screens using pure Java 17, 
 - **Pure Java 17 + Android XML Views + ViewBinding** only. Never add Kotlin files, Jetpack Compose, or WebViews rendering `design_ref/` HTML. The final UI HTML is reference only and must never be embedded or shipped.
 - **Authoritative design source:** `design_ref/final/final_ui/`. Authority order:
   1. `<screen>/code.html` — exact screen structure, component geometry, text styles, spacing, colors, states, icons and motion.
-  2. Matching `screen.png` — visual verification of the rendered page.
+  2. Matching `screen.png` — optional visual cross-check only (do not read images by default; the developer visually compares on-device).
   3. `runtime_design_system.md` — global tokens and shared component rules.
   4. Flowchart and state screens — navigation, conditional states and edge-case coverage.
   5. Older standalone `.txt` prompt files — supporting intent only; never override the final HTML/screenshot.
@@ -22,7 +22,7 @@ description: "Builds and reviews RunTime Android UI screens using pure Java 17, 
 - Support Light, Dark (`#1D1A05` Pitch Black surface), and System follow only. Do not add extra color palette overlays; the final Appearance design offers Light/Dark/System only.
 - **Light tokens**: `surface` `#F7F6EE`, `surfaceContainerLow` `#F3F1E7`, `surfaceContainer` `#EFECE0`, `surfaceContainerHigh` `#E6E2D3`, `primary` `#386626` (`onPrimary` `#FFFFFF`), `primaryContainer` `#7FB069` (`onPrimaryContainer` `#1D1A05`), `secondaryContainer` `#FFFBBD`, `warning` `#E6AA68`, `error` `#CA3C25` (`errorText` `#B0301B`, `onError` `#FFFFFF`), `alertSurface` `#FBE9E5`, `outlineVariant` `#E1DEC9`, `trackMuted` `#D9D4C3`, `onSurface` `#1D1A05`, `onSurfaceVariant` `#524E34`.
 - **Dark tokens**: `surface` `#1D1A05`, `surfaceContainerLow` `#24210B`, `surfaceContainer` `#2C2810`, `surfaceContainerHigh` `#363218`, `primary` `#7FB069` (`onPrimary` `#1D1A05`), `primaryContainer` `#386626` (`onPrimaryContainer` `#FFFFFF`), `secondaryContainer` `#3E3B16` (`onSecondaryContainer` `#FFFBBD`), `warning` `#E6AA68`, `error` `#CA3C25` (`errorText` `#F28B7D`, `onError` `#FFFFFF`), `alertSurface` `#3B1A12`, `onAlertSurface` `#F2F0E2`, `outlineVariant` `#363218`, `trackMuted` `#363218`, `onSurface` `#F2F0E2`, `onSurfaceVariant` `#B5B091`.
-- Source of truth for tokens and shared components: `design_ref/final/final_ui/runtime_design_system.md` plus the assigned screen's `code.html`/`screen.png`.
+- Source of truth for tokens and shared components: `design_ref/final/final_ui/runtime_design_system.md` plus the assigned screen's `code.html` (read only the sections/tokens needed; do not open `screen.png` by default).
 
 ## Typography, Radii, Elevation & Visual Rules
 - Bundle `DM Sans` (400, 500) and `IBM Plex Sans` (400, 500) offline in `res/font/`. Use `android:fontFeatureSettings="tnum"` on all numeric times, speeds, durations, distances, and stop codes.
