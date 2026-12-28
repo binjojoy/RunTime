@@ -20,6 +20,53 @@
     <string name="home_recent_meta_format">%1$s · Avg %2$.1f km/h</string>
     <string name="home_recent_meta_no_speed_format">%1$s · Avg unavailable</string>
 
+    <!-- UI-04 Home -->
+    <string name="home_location_needed">Location needed</string>
+    <string name="home_location_ready">Location ready</string>
+    <string name="home_location_approximate">Approximate location</string>
+    <string name="home_location_approximate_format">Approx. %1$s</string>
+    <string name="home_location_explain">Foreground location is used only for nearby schedules.</string>
+    <string name="home_location_allow">Allow</string>
+    <string name="home_location_permission_denied">Location permission is needed for nearby schedules.</string>
+    <string name="home_location_settings_action">Settings</string>
+    <string name="home_location_settings_unavailable">Location settings could not be opened.</string>
+    <string name="home_search_trigger">Where are you going?</string>
+    <string name="home_first_use_title">No saved routes yet</string>
+    <string name="home_first_use_body">Saved routes appear here after saving. Add your first route or explore offline routes anytime.</string>
+    <string name="home_first_use_add">Add your first route</string>
+    <string name="home_first_use_explore">Explore offline routes</string>
+    <string name="home_schedule_title">Scheduled for now</string>
+    <string name="home_schedule_view_all">View all</string>
+    <string name="home_schedule_evidence_usual">Usual departure</string>
+    <string name="home_schedule_evidence_learned">Locally learned pattern</string>
+    <string name="home_schedule_evidence_predicted">Predicted departure</string>
+    <string name="home_schedule_depart_usual">Departs</string>
+    <string name="home_schedule_depart_predicted">Departs</string>
+    <string name="home_schedule_bus_meta_format">%1$s · %2$s</string>
+    <string name="home_schedule_arrival_label">Arrival by</string>
+    <string name="home_schedule_track_live">Track live</string>
+    <string name="home_schedule_duration_avg_format">%1$s avg</string>
+    <string name="home_schedule_duration_unavailable">Duration unavailable</string>
+    <string name="home_schedule_arrival_unavailable">Unavailable</string>
+    <string name="home_schedule_empty_title">No schedules yet</string>
+    <string name="home_schedule_empty_body">Add a usual departure time to a saved bus, or complete trips on a route to build a local pattern.</string>
+    <string name="home_schedule_location_title">Allow location for nearby schedules</string>
+    <string name="home_schedule_location_body">Optional until you check nearby departures or record a trip</string>
+    <string name="home_recent_title">Recent journeys</string>
+    <string name="home_recent_empty_body">No completed trips yet. Recorded journeys appear here.</string>
+    <string name="home_recent_delayed_format">Delayed by %1$d min</string>
+    <string name="home_recent_early_format">Arrived %1$d min early</string>
+    <string name="home_suggestion_label">Suggested journey</string>
+    <string name="home_suggestion_more_desc">More options</string>
+
+    <string name="profile_title">Your RunTime</string>
+    <string name="profile_local_title">Local profile</string>
+    <string name="profile_local_body">Routes, journeys and preferences are stored only on this device. No account or cloud sync.</string>
+    <string name="profile_open_settings">Open settings</string>
+    <string name="search_title">Search</string>
+    <string name="search_placeholder_title">Search saved routes</string>
+    <string name="search_placeholder_body">Use the Routes tab to browse your saved routes and buses.</string>
+
     <string name="history_title">Journey history</string>
     <string name="history_subtitle">Recorded journeys</string>
     <string name="history_header_summary_format">%1$d trips · %2$d on time · %3$d delayed</string>

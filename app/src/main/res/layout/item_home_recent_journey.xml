@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/rt_touch_target_min"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/rt_space_lg"
+    android:paddingTop="@dimen/rt_space_md"
+    android:paddingEnd="@dimen/rt_space_lg"
+    android:paddingBottom="@dimen/rt_space_md">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvRecentCorridor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/dm_sans_medium"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:maxLines="1"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="15sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/tvRecentTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:ellipsize="end"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:fontFeatureSettings="tnum"
+            android:letterSpacing="0"
+            android:lineHeight="16sp"
+            android:maxLines="1"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvRecentStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/rt_space_sm"
+        android:fontFamily="@font/dm_sans_medium"
+        android:gravity="end"
+        android:letterSpacing="0"
+        android:lineHeight="16sp"
+        android:maxLines="2"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="12sp"
+        android:textStyle="normal" />
+
+    <ImageView
+        android:id="@+id/ivRecentChevron"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="@dimen/rt_space_xs"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_chevron_right"
+        android:tint="@color/rt_on_surface_variant" />
+</LinearLayout>

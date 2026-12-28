@@ -29,4 +29,7 @@
     <color name="rt_track_muted">#D9D4C3</color>
     <color name="rt_bottom_nav_pill">#4D7FB069</color>
     <color name="rt_nav_bar_background">#EFECE0</color>
+    <!-- Derived design surfaces: primaryContainer/25 and secondaryContainer/70 over surface. -->
+    <color name="rt_live_card_surface">#D9E5CD</color>
+    <color name="rt_simulated_card_surface">#FDFACC</color>
 </resources>

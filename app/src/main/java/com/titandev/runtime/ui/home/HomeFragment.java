@@ -1,17 +1,31 @@
 package com.titandev.runtime.ui.home;
 
+import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.location.Address;
+import android.location.Geocoder;
+import android.location.Location;
+import android.location.LocationManager;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
+import android.widget.PopupMenu;
+import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.MainActivity;
@@ -29,50 +43,94 @@ import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.model.JourneySuggestionRow;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
-import com.titandev.runtime.domain.ServiceClass;
-import com.titandev.runtime.domain.TripAnalytics;
+import com.titandev.runtime.databinding.ItemHomeRecentJourneyBinding;
+import com.titandev.runtime.domain.JourneyStatus;
+import com.titandev.runtime.domain.ServiceClassProfile;
+import com.titandev.runtime.domain.TrackingQuality;
+import com.titandev.runtime.permission.PermissionHelper;
+import com.titandev.runtime.permission.SettingsHandoffLauncher;
+import com.titandev.runtime.permission.SettingsHandoffTarget;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
+import com.titandev.runtime.tracking.TrackingRecoveryStore;
+import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
-import com.titandev.runtime.ui.history.HistoryFormats;
 import com.titandev.runtime.ui.history.TripDetailBottomSheet;
-import com.titandev.runtime.ui.history.TripHistoryAdapter;
-import com.titandev.runtime.ui.settings.SettingsActivity;
+import com.titandev.runtime.ui.profile.ProfileActivity;
+import com.titandev.runtime.ui.routes.RouteScheduleFormatter;
+import com.titandev.runtime.ui.search.SearchActivity;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
+/**
+ * UI-04 Home: brand bar, quiet location row, search trigger, conditional live-trip card,
+ * honest local "Scheduled for now", recent journeys, opt-in journey suggestion and first-use
+ * empty state. All data comes from existing Room repositories/preferences/session store.
+ */
 public class HomeFragment extends Fragment {
 
-    private FragmentHomeBinding binding;
-    private RouteAdapter routeAdapter;
-
-    private List<RouteEntity> allRoutes = Collections.emptyList();
-    private Map<String, StopEntity> stopMap = Collections.emptyMap();
-    private Map<String, String> busLabelsByRoute = Collections.emptyMap();
-    private Map<String, ServiceClass> serviceClassByRoute = Collections.emptyMap();
-    private Set<String> mixedServiceClassRoutes = Collections.emptySet();
-    private Map<String, List<RouteStopEntity>> routeStopsByRoute = Collections.emptyMap();
-    private Map<Long, BusEntity> busesById = Collections.emptyMap();
-    private Map<Long, List<String>> routeIdsByBus = Collections.emptyMap();
-    private String fromFilter = "";
-    private String toFilter = "";
-    @Nullable
-    private TripHistoryRow recentRow;
-    @Nullable
-    private JourneySuggestionRow pendingSuggestion;
-    private AppPreferences prefs;
+    private static final String STATE_LOCATION_REQUESTED = "home_location_requested";
 
     private static final int SUGGESTION_ACTION_CONFIRM = 1;
     private static final int SUGGESTION_ACTION_REJECT = 2;
     private static final int SUGGESTION_ACTION_DISMISS = 3;
+    private static final int SUGGESTION_ACTION_DISABLE = 4;
+
+    private FragmentHomeBinding binding;
+    private AppPreferences prefs;
+    private ActivityResultLauncher<String[]> locationPermissionLauncher;
+    private Typeface dmRegularFont;
+    private Typeface dmMediumFont;
+    private Typeface plexRegularFont;
+    private Typeface plexMediumFont;
+
+    private List<RouteEntity> routes = Collections.emptyList();
+    private Map<String, StopEntity> stopMap = Collections.emptyMap();
+    private Map<String, List<RouteStopEntity>> routeStopsByRoute = Collections.emptyMap();
+    private List<BusEntity> buses = Collections.emptyList();
+    private List<BusRouteEntity> busRoutes = Collections.emptyList();
+    private List<TripHistoryRow> completedHistoryRows = Collections.emptyList();
+    @Nullable
+    private JourneySuggestionRow pendingSuggestion;
+    @Nullable
+    private TrackingSessionStore.LiveSnapshot liveSnapshot;
+    @Nullable
+    private HomePresentation.LiveCardContent liveContent;
+
+    private boolean locationRequestedOnce;
+    private boolean locationExplainVisible;
+    private boolean locationExplainDenied;
+    private int locationLookupGeneration;
+    private boolean locationCacheValid;
+    private double locationCacheLat;
+    private double locationCacheLon;
+    private boolean locationCacheApprox;
+    @Nullable
+    private String locationCacheLabel;
+
+    private boolean hasRecoverableTrips;
+    private int recoverableCheckGeneration;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            locationRequestedOnce = savedInstanceState.getBoolean(STATE_LOCATION_REQUESTED, false);
+        }
+        locationPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestMultiplePermissions(),
+                this::onLocationPermissionResult);
+    }
 
     @Nullable
     @Override
@@ -80,92 +138,63 @@ public class HomeFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         binding = FragmentHomeBinding.inflate(inflater, container, false);
         return binding.getRoot();
+
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
-        routeAdapter = new RouteAdapter(route -> {
-            Intent intent = new Intent(requireContext(), TimelineActivity.class);
-            intent.putExtra(TimelineActivity.EXTRA_ROUTE_ID, route.routeId);
-            startActivity(intent);
-        });
-        routeAdapter.setOnRouteEditClickListener(route -> {
-            Intent intent = new Intent(requireContext(), AddCorridorActivity.class);
-            intent.putExtra(AddCorridorActivity.EXTRA_ROUTE_ID, route.routeId);
-            startActivity(intent);
-        });
-
-        binding.rvRoutes.setLayoutManager(new LinearLayoutManager(requireContext()));
-        binding.rvRoutes.setAdapter(routeAdapter);
+        prefs = new AppPreferences(requireContext());
+        applyHomeTypography();
 
         binding.topBar.btnProfileAction.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), SettingsActivity.class)));
-
-        binding.btnSearch.setOnClickListener(v -> applySearchFilter());
-        binding.etTo.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                applySearchFilter();
-                return true;
-            }
-            return false;
-        });
-
-        binding.btnClearFilter.setOnClickListener(v -> {
-            binding.etFrom.setText("");
-            binding.etTo.setText("");
-            fromFilter = "";
-            toFilter = "";
-            binding.btnClearFilter.setVisibility(View.GONE);
-            renderRoutes();
-        });
-
-        binding.fabAddCorridor.setOnClickListener(v -> {
-            Intent intent = new Intent(requireContext(), AddCorridorActivity.class);
-            startActivity(intent);
-        });
-
+                startActivity(new Intent(requireContext(), ProfileActivity.class)));
+        binding.searchTrigger.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SearchActivity.class)));
+        binding.btnScheduleViewAll.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SearchActivity.class)));
         binding.btnAllHistory.setOnClickListener(v -> {
             if (requireActivity() instanceof MainActivity) {
                 ((MainActivity) requireActivity()).showHistoryTab();
             }
         });
-        binding.recentTripCard.setOnClickListener(v -> {
-            if (recentRow != null && recentRow.trip != null) {
-                TripDetailBottomSheet.newInstance(recentRow.trip.tripId)
-                        .show(getParentFragmentManager(), "trip_detail_home");
-            }
-        });
+        binding.btnFirstUseAdd.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), AddCorridorActivity.class)));
+        binding.btnFirstUseExplore.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SearchActivity.class)));
 
-        prefs = new AppPreferences(requireContext());
+        binding.locationRow.setOnClickListener(v -> {
+            if (isLocationReady()) {
+                updateLocationLabelFromGeocoder(true);
+                return;
+            }
+            locationExplainVisible = !locationExplainVisible;
+            updateLocationExplainVisibility();
+        });
+        binding.btnLocationAllow.setOnClickListener(v -> handleLocationAllowClick());
+        binding.scheduleLocationCard.setOnClickListener(v -> handleLocationAllowClick());
+        binding.btnSuggestionMore.setOnClickListener(v -> showSuggestionMenu());
         binding.btnSuggestionConfirm.setOnClickListener(v ->
                 handleSuggestionAction(SUGGESTION_ACTION_CONFIRM));
-        binding.btnSuggestionReject.setOnClickListener(v ->
-                handleSuggestionAction(SUGGESTION_ACTION_REJECT));
         binding.btnSuggestionDismiss.setOnClickListener(v ->
                 handleSuggestionAction(SUGGESTION_ACTION_DISMISS));
-        binding.btnSuggestionDisable.setOnClickListener(v -> {
-            JourneyDetectionManager.setFeatureEnabled(requireContext(), false);
-            renderSuggestion();
-            Snackbar.make(binding.getRoot(), R.string.home_suggestion_disabled,
-                    Snackbar.LENGTH_SHORT).show();
-        });
 
         AppDatabase db = ((RunTimeApplication) requireActivity().getApplication()).getDatabase();
-        db.routeDao().observeAllRoutes().observe(getViewLifecycleOwner(), routes -> {
-            allRoutes = routes != null ? routes : Collections.emptyList();
-            renderRoutes();
+        db.routeDao().observeAllRoutes().observe(getViewLifecycleOwner(), rows -> {
+            routes = rows != null ? rows : Collections.emptyList();
+            renderAll();
         });
         db.stopDao().observeAllStops().observe(getViewLifecycleOwner(), stops -> {
             Map<String, StopEntity> map = new HashMap<>();
             if (stops != null) {
                 for (StopEntity stop : stops) {
-                    map.put(stop.stopId, stop);
+                    if (stop != null && stop.stopId != null) {
+                        map.put(stop.stopId, stop);
+                    }
                 }
             }
             stopMap = map;
-            renderRoutes();
+            renderAll();
         });
         db.routeDao().observeAllRouteStops().observe(getViewLifecycleOwner(), routeStops -> {
             Map<String, List<RouteStopEntity>> grouped = new HashMap<>();
@@ -183,77 +212,380 @@ public class HomeFragment extends Fragment {
                 }
             }
             routeStopsByRoute = grouped;
-            renderRoutes();
+            renderAll();
         });
-        db.busDao().observeAllBuses().observe(getViewLifecycleOwner(), buses -> {
-            Map<Long, BusEntity> byId = new HashMap<>();
-            if (buses != null) {
-                for (BusEntity bus : buses) {
-                    if (bus != null) {
-                        byId.put(bus.busId, bus);
-                    }
-                }
-            }
-            busesById = byId;
-            rebuildBusLabels();
+        db.busDao().observeAllBuses().observe(getViewLifecycleOwner(), rows -> {
+            buses = rows != null ? rows : Collections.emptyList();
+            renderAll();
         });
-        db.busDao().observeAllBusRoutes().observe(getViewLifecycleOwner(), links -> {
-            Map<Long, List<String>> byBus = new HashMap<>();
-            if (links != null) {
-                for (BusRouteEntity link : links) {
-                    if (link == null) {
-                        continue;
-                    }
-                    List<String> routeIds = byBus.get(link.busId);
-                    if (routeIds == null) {
-                        routeIds = new ArrayList<>();
-                        byBus.put(link.busId, routeIds);
-                    }
-                    routeIds.add(link.routeId);
-                }
-            }
-            routeIdsByBus = byBus;
-            rebuildBusLabels();
+        db.busDao().observeAllBusRoutes().observe(getViewLifecycleOwner(), rows -> {
+            busRoutes = rows != null ? rows : Collections.emptyList();
+            renderAll();
         });
         db.tripDao().observeCompletedTripHistory().observe(getViewLifecycleOwner(), rows -> {
-            TripHistoryRow latest = null;
-            if (rows != null) {
-                for (TripHistoryRow row : rows) {
-                    if (row == null || row.trip == null) {
-                        continue;
-                    }
-                    if (latest == null
-                            || historySortTime(row.trip) > historySortTime(latest.trip)) {
-                        latest = row;
-                    }
-                }
-            }
-            recentRow = latest;
-            renderRecentJourney();
+            completedHistoryRows = rows != null ? rows : Collections.emptyList();
+            renderRecentJourneys();
+            renderSchedule();
         });
         db.journeySuggestionDao().observePendingSuggestionRows()
                 .observe(getViewLifecycleOwner(), rows -> {
-                    pendingSuggestion = rows != null && !rows.isEmpty() ? rows.get(0) : null;
+                    pendingSuggestion = null;
+                    if (rows != null) {
+                        for (JourneySuggestionRow row : rows) {
+                            if (row != null && row.suggestion != null) {
+                                pendingSuggestion = row;
+                                break;
+                            }
+                        }
+                    }
+                    if (pendingSuggestion != null) {
+                        refreshRecoverableTrips();
+                    }
                     renderSuggestion();
                 });
+        TrackingSessionStore.getLiveSnapshot().observe(getViewLifecycleOwner(), snapshot -> {
+            liveSnapshot = snapshot;
+            renderLiveCard();
+            renderSuggestion();
+        });
+
+        renderAll();
+        refreshLocationState();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        prefs = new AppPreferences(requireContext());
+        refreshRecoverableTrips();
+        refreshLocationState();
+        renderLiveCard();
+        renderRecentJourneys();
+        renderSchedule();
         renderSuggestion();
     }
 
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_LOCATION_REQUESTED, locationRequestedOnce);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Rendering
+    // ---------------------------------------------------------------------------------------
+
+    private void renderAll() {
+        if (binding == null) {
+            return;
+        }
+        applyFirstUseOrder();
+        renderLiveCard();
+        renderRecentJourneys();
+        renderSchedule();
+        renderSuggestion();
+    }
+
+    private void applyFirstUseOrder() {
+        boolean firstUse = HomePresentation.shouldShowFirstUse(routes);
+        binding.firstUseCard.setVisibility(firstUse ? View.VISIBLE : View.GONE);
+        boolean recentBeforeSchedule =
+                binding.homeContent.indexOfChild(binding.recentSection)
+                        < binding.homeContent.indexOfChild(binding.scheduleSection);
+        if (recentBeforeSchedule == firstUse) {
+            return;
+        }
+        binding.homeContent.removeView(binding.recentSection);
+        int scheduleIndex = binding.homeContent.indexOfChild(binding.scheduleSection);
+        int targetIndex = firstUse ? scheduleIndex : scheduleIndex + 1;
+        binding.homeContent.addView(binding.recentSection, targetIndex);
+    }
+
+    private void renderLiveCard() {
+        if (binding == null) {
+            return;
+        }
+        TrackingSessionStore.LiveSnapshot snap = liveSnapshot;
+        if (snap == null) {
+            liveContent = null;
+            binding.liveCard.setVisibility(View.GONE);
+            return;
+        }
+        HomePresentation.LiveInput in = new HomePresentation.LiveInput();
+        in.hasSnapshot = true;
+        in.isTracking = snap.isTracking;
+        in.isPaused = snap.isPaused;
+        in.journeyStatus = snap.journeyStatus != null
+                ? snap.journeyStatus : JourneyStatus.CANCELLED;
+        in.finalized = snap.finalized;
+        in.trackingQuality = snap.trackingQuality != null
+                ? snap.trackingQuality : TrackingQuality.GPS_UNAVAILABLE;
+        in.gpsAvailable = snap.gpsAvailable;
+        in.gpsAccuracyMeters = snap.gpsAccuracyMeters;
+        in.simulated = snap.simulated || snap.simulationFeedActive;
+        in.accumulatedDelaySec = snap.accumulatedDelaySec;
+        in.timestampMillis = snap.timestampMillis;
+        in.nowMillis = System.currentTimeMillis();
+        in.currentLocationTimestampMillis = snap.currentLocationTimestampMillis;
+
+        RouteEntity route = findRoute(snap.routeId);
+        StopEntity originStop = route != null ? stopMap.get(route.originStopId) : null;
+        StopEntity destinationStop = route != null ? stopMap.get(route.destinationStopId) : null;
+        if (route != null) {
+            in.routeTitle = HomePresentation.formatRouteTitle(route, originStop, destinationStop);
+        } else {
+            in.routeTitle = snap.routeId != null ? snap.routeId : "";
+        }
+        in.originStopName = stopNameOf(originStop);
+        in.currentStopName = stopNameById(snap.currentStopId);
+        in.nextStopName = stopNameById(snap.nextStopId);
+        in.nextStopEtaMillis = resolveNextStopEtaMillis(snap);
+
+        HomePresentation.LiveCardContent content =
+                HomePresentation.evaluateLive(in, ZoneId.systemDefault());
+        liveContent = content;
+        if (content.kind == HomePresentation.LiveCardKind.NONE) {
+            binding.liveCard.setVisibility(View.GONE);
+            return;
+        }
+
+        Context context = requireContext();
+        binding.liveCard.setVisibility(View.VISIBLE);
+        binding.liveCard.setCardBackgroundColor(ContextCompat.getColor(
+                context, liveSurfaceColorRes(content.surface)));
+
+        int statusColor = ContextCompat.getColor(context, liveToneColorRes(content.statusTone));
+        binding.tvLiveStatus.setText(content.statusLabel);
+        binding.tvLiveStatus.setTextColor(statusColor);
+        binding.ivLiveStatusIcon.setImageResource(liveIconRes(content.statusIcon));
+        binding.ivLiveStatusIcon.setImageTintList(ColorStateList.valueOf(statusColor));
+
+        binding.tvLiveMeta.setText(content.metaText);
+        binding.tvLiveMeta.setTextColor(ContextCompat.getColor(
+                context, liveToneColorRes(content.metaTone)));
+        applyLiveMetaTypography(content.metaStyle);
+        binding.tvLiveMeta.setVisibility(content.metaText.isEmpty() ? View.GONE : View.VISIBLE);
+
+        binding.tvLiveRoute.setText(content.routeTitle);
+        binding.tvLiveDetail.setText(content.detailText);
+
+        binding.btnLiveCta.setText(content.ctaLabel);
+        binding.btnLiveCta.setIconResource(liveIconRes(content.ctaIcon));
+        binding.btnLiveCta.setIconTint(ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.rt_on_primary)));
+        final String routeId = snap.routeId;
+        binding.btnLiveCta.setOnClickListener(v -> openTimeline(routeId));
+    }
+
+    private void renderSchedule() {
+        if (binding == null) {
+            return;
+        }
+        HomePresentation.ScheduleInput input = new HomePresentation.ScheduleInput();
+        input.routes = routes;
+        input.stops = new ArrayList<>(stopMap.values());
+        input.buses = buses;
+        input.busRoutes = busRoutes;
+        input.routeStopsByRoute = routeStopsByRoute;
+        List<TripEntity> completedTrips = new ArrayList<>();
+        for (TripHistoryRow row : completedHistoryRows) {
+            if (row != null && row.trip != null) {
+                completedTrips.add(row.trip);
+            }
+        }
+        input.completedTrips = completedTrips;
+        ZoneId zone = ZoneId.systemDefault();
+        input.zoneId = zone;
+        LocalTime now = LocalTime.now(zone);
+        input.nowMinuteOfDay = now.getHour() * 60 + now.getMinute();
+
+        HomePresentation.ScheduleContent content = HomePresentation.selectSchedule(input);
+        HomePresentation.ScheduleSectionState state =
+                HomePresentation.scheduleSectionState(content != null, isLocationReady());
+        binding.scheduleCard.setVisibility(
+                state == HomePresentation.ScheduleSectionState.CARD ? View.VISIBLE : View.GONE);
+        binding.scheduleEmptyCard.setVisibility(
+                state == HomePresentation.ScheduleSectionState.EMPTY ? View.VISIBLE : View.GONE);
+        binding.scheduleLocationCard.setVisibility(
+                state == HomePresentation.ScheduleSectionState.LOCATION_NEEDED
+                        ? View.VISIBLE : View.GONE);
+
+        if (state != HomePresentation.ScheduleSectionState.CARD || content == null) {
+            return;
+        }
+
+        binding.tvScheduleEvidence.setText(scheduleEvidenceLabel(content.evidenceKind));
+        binding.tvScheduleDepartsLabel.setText(
+                content.evidenceKind == HomePresentation.ScheduleEvidenceKind.PREDICTED
+                        ? R.string.home_schedule_depart_predicted
+                        : R.string.home_schedule_depart_usual);
+        binding.tvScheduleDeparts.setText(
+                HomePresentation.formatMinuteOfDay(content.departureMinuteOfDay));
+        binding.tvScheduleRoute.setText(content.routeTitle);
+
+        String operatorLabel = RouteScheduleFormatter.operatorLabel(
+                requireContext(), content.operator);
+        String serviceClassCode =
+                ServiceClassProfile.of(content.serviceClass).getServiceClass().name();
+        String serviceLabel = operatorLabel + " " + serviceClassCode;
+        String busNumber = content.busLabel != null ? content.busLabel.trim() : "";
+        String servicePrefix = serviceLabel + " ";
+        if (busNumber.equalsIgnoreCase(serviceLabel)) {
+            busNumber = "";
+        } else if (busNumber.regionMatches(true, 0, servicePrefix, 0, servicePrefix.length())) {
+            busNumber = busNumber.substring(servicePrefix.length()).trim();
+        }
+        binding.tvScheduleBusMeta.setText(busNumber.isEmpty()
+                ? serviceLabel
+                : getString(R.string.home_schedule_bus_meta_format, serviceLabel, busNumber));
+
+        binding.scheduleTrackLiveWrap.setVisibility(
+                content.routeId != null && !content.routeId.trim().isEmpty()
+                        ? View.VISIBLE : View.GONE);
+
+        if (content.durationMinutes != null) {
+            binding.scheduleMiddleGroup.setVisibility(View.VISIBLE);
+            binding.tvScheduleDuration.setText(getString(
+                    R.string.home_schedule_duration_avg_format,
+                    HomePresentation.formatDurationMinutes(content.durationMinutes)));
+        } else {
+            binding.scheduleMiddleGroup.setVisibility(View.GONE);
+        }
+        if (content.arrivalMinuteOfDay != null) {
+            binding.scheduleArrivalGroup.setVisibility(View.VISIBLE);
+            binding.tvScheduleArrival.setText(
+                    HomePresentation.formatMinuteOfDay(content.arrivalMinuteOfDay));
+        } else {
+            binding.scheduleArrivalGroup.setVisibility(View.GONE);
+        }
+        final String routeId = content.routeId;
+        binding.scheduleCard.setOnClickListener(v -> openTimeline(routeId));
+    }
+
+    private void renderRecentJourneys() {
+        if (binding == null) {
+            return;
+        }
+        List<TripHistoryRow> rows = new ArrayList<>();
+        for (TripHistoryRow row : completedHistoryRows) {
+            if (row != null && row.trip != null
+                    && rows.size() < HomePresentation.RECENT_JOURNEY_LIMIT) {
+                rows.add(row);
+            }
+        }
+        boolean hasRows = !rows.isEmpty();
+        binding.recentCard.setVisibility(hasRows ? View.VISIBLE : View.GONE);
+        binding.recentEmptyCard.setVisibility(hasRows ? View.GONE : View.VISIBLE);
+        binding.btnAllHistory.setVisibility(hasRows ? View.VISIBLE : View.GONE);
+        if (!hasRows) {
+            return;
+        }
+
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate today = LocalDate.now(zone);
+        Locale locale = Locale.getDefault();
+        HomePresentation.RecentJourneyContent first =
+                HomePresentation.recentJourney(rows.get(0), zone, today, locale);
+        if (first != null) {
+            bindRecentRow(binding.recentRow1, first, 0);
+        }
+        boolean hasSecond = rows.size() > 1;
+        HomePresentation.RecentJourneyContent second = hasSecond
+                ? HomePresentation.recentJourney(rows.get(1), zone, today, locale) : null;
+        binding.recentRow2.getRoot().setVisibility(second != null ? View.VISIBLE : View.GONE);
+        binding.recentDivider.setVisibility(second != null ? View.VISIBLE : View.GONE);
+        if (second != null) {
+            bindRecentRow(binding.recentRow2, second, 1);
+        }
+    }
+
+    private void bindRecentRow(@NonNull ItemHomeRecentJourneyBinding rowBinding,
+                               @NonNull HomePresentation.RecentJourneyContent content,
+                               int index) {
+        rowBinding.tvRecentCorridor.setText(content.corridorLabel);
+        rowBinding.tvRecentTime.setText(content.timeLabel);
+        rowBinding.tvRecentStatus.setText(content.statusLabel);
+        int colorRes;
+        if (content.statusTone == HomePresentation.RecentStatusTone.NEGATIVE) {
+            colorRes = R.color.rt_error_text;
+        } else if (content.statusTone == HomePresentation.RecentStatusTone.POSITIVE) {
+            colorRes = R.color.rt_primary;
+        } else {
+            colorRes = R.color.rt_on_surface_variant;
+        }
+        rowBinding.tvRecentStatus.setTextColor(
+                ContextCompat.getColor(requireContext(), colorRes));
+        rowBinding.getRoot().setOnClickListener(v ->
+                TripDetailBottomSheet.newInstance(content.tripId)
+                        .show(getParentFragmentManager(), "trip_detail_home_" + index));
+    }
+
+    private void renderSuggestion() {
+        if (binding == null) {
+            return;
+        }
+        boolean autoEnabled = prefs != null && prefs.isAutoDetectionEnabled();
+        boolean hasPending = pendingSuggestion != null && pendingSuggestion.suggestion != null;
+        boolean activeTrip = isLiveSessionVisible();
+        boolean interruptedTrip = hasPendingRecovery() || hasRecoverableTrips;
+        boolean show = HomePresentation.shouldShowSuggestion(
+                autoEnabled, hasPending, activeTrip, interruptedTrip);
+        binding.suggestedCard.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show || pendingSuggestion == null) {
+            return;
+        }
+        JourneySuggestionEntity suggestion = pendingSuggestion.suggestion;
+        String stops = HomePresentation.formatSuggestionStops(pendingSuggestion);
+        if (stops.isEmpty()) {
+            String routeName = pendingSuggestion.routeName != null
+                    ? pendingSuggestion.routeName.trim() : "";
+            stops = routeName.isEmpty()
+                    ? getString(R.string.home_suggestion_route_fallback) : routeName;
+        }
+        binding.tvSuggestionStops.setText(stops);
+        binding.tvSuggestionTime.setText(HomePresentation.formatSuggestionTimeRange(
+                suggestion.detectedStartMillis,
+                suggestion.detectedEndMillis,
+                ZoneId.systemDefault()));
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Suggestion actions
+    // ---------------------------------------------------------------------------------------
+
+    private void showSuggestionMenu() {
+        if (binding == null) {
+            return;
+        }
+        PopupMenu menu = new PopupMenu(requireContext(), binding.btnSuggestionMore);
+        menu.getMenu().add(0, SUGGESTION_ACTION_DISMISS, 0, R.string.home_suggestion_dismiss);
+        menu.getMenu().add(0, SUGGESTION_ACTION_REJECT, 1, R.string.home_suggestion_reject);
+        menu.getMenu().add(0, SUGGESTION_ACTION_DISABLE, 2, R.string.home_suggestion_disable);
+        menu.setOnMenuItemClickListener(item -> {
+            handleSuggestionAction(item.getItemId());
+            return true;
+        });
+        menu.show();
+    }
+
     private void handleSuggestionAction(int action) {
-        if (binding == null || pendingSuggestion == null
-                || pendingSuggestion.suggestion == null) {
+        if (binding == null || !isAdded()) {
+            return;
+        }
+        if (action == SUGGESTION_ACTION_DISABLE) {
+            JourneyDetectionManager.setFeatureEnabled(requireContext(), false);
+            renderSuggestion();
+            Snackbar.make(binding.getRoot(), R.string.home_suggestion_disabled,
+                    Snackbar.LENGTH_SHORT).show();
+            return;
+        }
+        if (pendingSuggestion == null || pendingSuggestion.suggestion == null) {
             return;
         }
         final long suggestionId = pendingSuggestion.suggestion.suggestionId;
         final RunTimeApplication app =
                 (RunTimeApplication) requireActivity().getApplication();
-        final android.content.Context appContext =
-                requireContext().getApplicationContext();
+        final Context appContext = requireContext().getApplicationContext();
         app.getExecutors().diskIO().execute(() -> {
             boolean ok;
             int messageRes;
@@ -283,277 +615,534 @@ public class HomeFragment extends Fragment {
         });
     }
 
-    private void renderSuggestion() {
+    private boolean hasPendingRecovery() {
+        if (!isAdded()) {
+            return false;
+        }
+        try {
+            return !TrackingRecoveryStore.loadPendingRecoveries(
+                    requireContext().getApplicationContext()).pendingStates.isEmpty();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    private void refreshRecoverableTrips() {
+        if (!isAdded()) {
+            return;
+        }
+        final RunTimeApplication app =
+                (RunTimeApplication) requireActivity().getApplication();
+        final int generation = ++recoverableCheckGeneration;
+        app.getExecutors().diskIO().execute(() -> {
+            boolean has = false;
+            try {
+                List<TripEntity> recoverable = app.getDatabase().tripDao()
+                        .getRecoverableTripsSync();
+                has = recoverable != null && !recoverable.isEmpty();
+            } catch (RuntimeException ignored) {
+                // Best-effort guard; recovery store check still applies.
+            }
+            final boolean result = has;
+            app.getExecutors().mainThread().execute(() -> {
+                if (binding == null || generation != recoverableCheckGeneration) {
+                    return;
+                }
+                if (hasRecoverableTrips != result) {
+                    hasRecoverableTrips = result;
+                    renderSuggestion();
+                }
+            });
+        });
+    }
+
+    private boolean isLiveSessionVisible() {
+        TrackingSessionStore.LiveSnapshot snap = liveSnapshot;
+        return snap != null
+                && !snap.finalized
+                && snap.journeyStatus != null
+                && snap.journeyStatus.isRecoverable();
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Location row
+    // ---------------------------------------------------------------------------------------
+
+    private boolean hasAnyLocationPermission() {
+        Context context = getContext();
+        if (context == null) {
+            return false;
+        }
+        return PermissionHelper.hasPreciseLocationPermission(context)
+                || PermissionHelper.hasCoarseLocationPermission(context);
+    }
+
+    private boolean isLocationReady() {
+        Context context = getContext();
+        if (context == null) {
+            return false;
+        }
+        return hasAnyLocationPermission() && PermissionHelper.isLocationEnabled(context);
+    }
+
+    private void handleLocationAllowClick() {
+        if (binding == null || !isAdded()) {
+            return;
+        }
+        Context context = requireContext();
+        if (!PermissionHelper.isLocationEnabled(context)) {
+            launchLocationSettings(SettingsHandoffTarget.LOCATION_SERVICES);
+            return;
+        }
+        if (isLocationReady()) {
+            refreshLocationState();
+            return;
+        }
+        boolean canAsk = ActivityCompat.shouldShowRequestPermissionRationale(
+                requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION);
+        if (locationRequestedOnce && !canAsk) {
+            launchLocationSettings(SettingsHandoffTarget.FOREGROUND_LOCATION);
+            return;
+        }
+        locationRequestedOnce = true;
+        locationPermissionLauncher.launch(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION});
+    }
+
+    private void onLocationPermissionResult(@Nullable Map<String, Boolean> result) {
+        if (binding == null || !isAdded()) {
+            return;
+        }
+        boolean granted = false;
+        if (result != null) {
+            for (Boolean value : result.values()) {
+                if (Boolean.TRUE.equals(value)) {
+                    granted = true;
+                    break;
+                }
+            }
+        }
+        if (granted) {
+            locationExplainDenied = false;
+        }
+        if (hasAnyLocationPermission() && !PermissionHelper.isLocationEnabled(requireContext())) {
+            launchLocationSettings(SettingsHandoffTarget.LOCATION_SERVICES);
+        } else if (!hasAnyLocationPermission()) {
+            boolean canAsk = ActivityCompat.shouldShowRequestPermissionRationale(
+                    requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION);
+            if (locationRequestedOnce && !canAsk) {
+                launchLocationSettings(SettingsHandoffTarget.FOREGROUND_LOCATION);
+            } else {
+                locationExplainDenied = true;
+                locationExplainVisible = true;
+            }
+        }
+        refreshLocationState();
+    }
+
+    private void launchLocationSettings(SettingsHandoffTarget target) {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        boolean launched = SettingsHandoffLauncher.launch(context, target);
+        if (!launched && binding != null) {
+            Snackbar.make(binding.getRoot(), R.string.home_location_settings_unavailable,
+                    Snackbar.LENGTH_SHORT).show();
+        }
+    }
+
+    private void refreshLocationState() {
         if (binding == null) {
             return;
         }
-        if (pendingSuggestion == null || pendingSuggestion.suggestion == null) {
-            binding.suggestionSection.setVisibility(View.GONE);
-            return;
-        }
-        JourneySuggestionEntity suggestion = pendingSuggestion.suggestion;
-        binding.suggestionSection.setVisibility(View.VISIBLE);
-
-        String routeName = pendingSuggestion.routeName;
-        if (routeName == null || routeName.trim().isEmpty()) {
-            routeName = getString(R.string.home_suggestion_route_fallback);
-        }
-        binding.tvSuggestionRoute.setText(routeName.trim());
-
-        String origin = formatStopLabel(
-                pendingSuggestion.originStopCode, pendingSuggestion.originStopName);
-        String destination = formatStopLabel(
-                pendingSuggestion.destinationStopCode, pendingSuggestion.destinationStopName);
-        String stopsLabel;
-        if (origin != null && destination != null) {
-            stopsLabel = origin + " \u2192 " + destination;
-        } else if (origin != null) {
-            stopsLabel = origin;
-        } else if (destination != null) {
-            stopsLabel = destination;
+        if (!isLocationReady()) {
+            binding.ivLocationIcon.setImageResource(R.drawable.ic_location_off);
+            binding.ivLocationIcon.setImageTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.rt_warning)));
+            binding.tvLocationLabel.setText(R.string.home_location_needed);
+            updateLocationExplainVisibility();
         } else {
-            stopsLabel = getString(R.string.history_unknown_route);
+            binding.ivLocationIcon.setImageResource(R.drawable.ic_location_on);
+            binding.ivLocationIcon.setImageTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.rt_primary)));
+            locationExplainVisible = false;
+            locationExplainDenied = false;
+            binding.locationExplainCard.setVisibility(View.GONE);
+            updateLocationLabelFromGeocoder(false);
         }
-        binding.tvSuggestionStops.setText(stopsLabel);
-
-        binding.tvSuggestionTime.setText(getString(
-                R.string.home_suggestion_time_format,
-                HistoryFormats.timeRange(
-                        suggestion.detectedStartMillis, suggestion.detectedEndMillis)));
-        int confidencePercent = (int) Math.round(
-                Math.max(0.0, Math.min(1.0, suggestion.confidence)) * 100.0);
-        binding.tvSuggestionMeta.setText(getString(
-                R.string.home_suggestion_meta_format,
-                Math.max(0.0, suggestion.avgSpeedKmh),
-                confidencePercent));
-        long durationMin = Math.max(1L, Math.round(
-                Math.max(0L, suggestion.detectedEndMillis - suggestion.detectedStartMillis)
-                        / 60_000.0));
-        int onRoutePercent = (int) Math.round(
-                Math.max(0.0, Math.min(1.0, suggestion.onRouteFraction)) * 100.0);
-        binding.tvSuggestionExplanation.setText(getString(
-                R.string.home_suggestion_explanation_format,
-                (int) durationMin,
-                onRoutePercent,
-                suggestion.sampleCount));
-        boolean autoEnabled = prefs != null && prefs.isAutoDetectionEnabled();
-        binding.btnSuggestionDisable.setVisibility(autoEnabled ? View.VISIBLE : View.GONE);
+        renderSchedule();
     }
 
-    private void rebuildBusLabels() {
-        Map<String, String> labels = new HashMap<>();
-        Map<String, Set<ServiceClass>> classesByRoute = new HashMap<>();
-        for (Map.Entry<Long, List<String>> entry : routeIdsByBus.entrySet()) {
-            BusEntity bus = busesById.get(entry.getKey());
-            if (bus == null) {
-                continue;
-            }
-            String name = bus.displayName != null ? bus.displayName.trim() : "";
-            List<String> routeIds = entry.getValue();
-            if (routeIds == null) {
-                continue;
-            }
-            for (String routeId : routeIds) {
-                if (routeId == null) {
-                    continue;
-                }
-                if (bus.serviceClass != null) {
-                    Set<ServiceClass> classes = classesByRoute.get(routeId);
-                    if (classes == null) {
-                        classes = new HashSet<>();
-                        classesByRoute.put(routeId, classes);
-                    }
-                    classes.add(bus.serviceClass);
-                }
-                if (name.isEmpty()) {
-                    continue;
-                }
-                String existing = labels.get(routeId);
-                if (existing == null) {
-                    labels.put(routeId, name);
-                } else if (!existing.contains(name)) {
-                    labels.put(routeId, existing + ", " + name);
-                }
-            }
-        }
-        Map<String, ServiceClass> uniqueClasses = new HashMap<>();
-        Set<String> conflictingRoutes = new HashSet<>();
-        for (Map.Entry<String, Set<ServiceClass>> entry : classesByRoute.entrySet()) {
-            Set<ServiceClass> classes = entry.getValue();
-            if (classes.size() == 1) {
-                uniqueClasses.put(entry.getKey(), classes.iterator().next());
-            } else if (classes.size() > 1) {
-                conflictingRoutes.add(entry.getKey());
-            }
-        }
-        busLabelsByRoute = labels;
-        serviceClassByRoute = uniqueClasses;
-        mixedServiceClassRoutes = conflictingRoutes;
-        renderRoutes();
-    }
-
-    private static long historySortTime(@NonNull TripEntity trip) {
-        long completion = trip.getCompletionTimeMillis();
-        return completion > 0L ? completion : trip.getDisplayStartMillis();
-    }
-
-    private void renderRecentJourney() {
+    private void updateLocationExplainVisibility() {
         if (binding == null) {
             return;
         }
-        if (recentRow == null || recentRow.trip == null) {
-            binding.recentSection.setVisibility(View.GONE);
-            return;
-        }
-
-        binding.recentSection.setVisibility(View.VISIBLE);
-        binding.tvHomeRecentCorridor.setText(buildCorridorLabel(recentRow));
-
-        TripEntity trip = recentRow.trip;
-        TripAnalytics analytics = TripAnalytics.from(trip, null);
-        long start = analytics.startMillis;
-        long end = analytics.endMillis;
-        binding.tvHomeRecentTime.setText(end > start
-                ? HistoryFormats.timeRange(start, end)
-                : HistoryFormats.dateTime(start));
-
-        if (trip.isPartialJourney()) {
-            binding.tvHomeRecentBadge.setText(R.string.history_partial_journey);
-            binding.tvHomeRecentBadge.setBackgroundResource(R.drawable.bg_tag_neutral);
-            binding.tvHomeRecentBadge.setTextColor(
-                    ContextCompat.getColor(requireContext(), R.color.rt_on_surface_variant));
-        } else {
-            binding.tvHomeRecentBadge.setText(
-                    TripHistoryAdapter.statusLabel(requireContext(), analytics.arrival));
-            TripHistoryAdapter.applyStatusStyle(
-                    requireContext(), binding.tvHomeRecentBadge, analytics.arrival);
-        }
-
-        double avgSpeed = Double.isFinite(trip.avgSpeedKmh)
-                ? Math.max(0.0, trip.avgSpeedKmh) : 0.0;
-        String durationText = HistoryFormats.durationOrUnavailable(
-                analytics.actualDurationSec);
-        if (avgSpeed > 0.0) {
-            binding.tvHomeRecentMeta.setText(getString(
-                    R.string.home_recent_meta_format,
-                    durationText,
-                    avgSpeed));
-        } else {
-            binding.tvHomeRecentMeta.setText(getString(
-                    R.string.home_recent_meta_no_speed_format,
-                    durationText));
-        }
+        binding.locationExplainCard.setVisibility(
+                locationExplainVisible ? View.VISIBLE : View.GONE);
+        binding.tvLocationExplain.setText(locationExplainDenied
+                ? R.string.home_location_permission_denied
+                : R.string.home_location_explain);
+        boolean permanentlyDenied = locationRequestedOnce
+                && !hasAnyLocationPermission()
+                && !ActivityCompat.shouldShowRequestPermissionRationale(
+                        requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION);
+        binding.btnLocationAllow.setText(permanentlyDenied
+                ? R.string.home_location_settings_action
+                : R.string.home_location_allow);
     }
 
-    @NonNull
-    private String buildCorridorLabel(@NonNull TripHistoryRow row) {
-        boolean partial = row.trip != null && row.trip.isPartialJourney();
-        String origin = formatStopLabel(row.originStopCode, row.originStopName);
-        String dest = partial
-                ? formatStopLabel(row.alightingStopCode, row.alightingStopName)
-                : formatStopLabel(row.destinationStopCode, row.destinationStopName);
-        if (dest == null && partial && row.trip.alightingStopId != null
-                && !row.trip.alightingStopId.trim().isEmpty()) {
-            dest = row.trip.alightingStopId.trim();
+    private void updateLocationLabelFromGeocoder(boolean force) {
+        if (binding == null || !isAdded()) {
+            return;
         }
-        if (origin != null && dest != null) {
-            return origin + " \u2192 " + dest;
+        Context context = requireContext();
+        boolean precise = PermissionHelper.hasPreciseLocationPermission(context);
+        boolean coarse = PermissionHelper.hasCoarseLocationPermission(context);
+        boolean approximate = !precise && coarse;
+        Location location = getBestLastKnownLocation();
+        if (location == null) {
+            binding.tvLocationLabel.setText(approximate
+                    ? R.string.home_location_approximate : R.string.home_location_ready);
+            return;
         }
-        if (partial && dest != null) {
-            return getString(R.string.history_partial_ended_at_format, dest);
+        double lat = location.getLatitude();
+        double lon = location.getLongitude();
+        if (!force && locationCacheValid
+                && Math.abs(lat - locationCacheLat) < 1e-5
+                && Math.abs(lon - locationCacheLon) < 1e-5
+                && approximate == locationCacheApprox
+                && locationCacheLabel != null) {
+            binding.tvLocationLabel.setText(locationCacheLabel);
+            return;
         }
-        if (row.routeName != null && !row.routeName.trim().isEmpty()) {
-            return row.routeName.trim();
-        }
-        return getString(R.string.history_unknown_route);
+        final String placeholder = getString(approximate
+                ? R.string.home_location_approximate : R.string.home_location_ready);
+        binding.tvLocationLabel.setText(placeholder);
+
+        final int generation = ++locationLookupGeneration;
+        final Context appContext = context.getApplicationContext();
+        final RunTimeApplication app = (RunTimeApplication) appContext;
+        app.getExecutors().diskIO().execute(() -> {
+            String resolved = reverseGeocode(appContext, lat, lon);
+            final String finalLabel;
+            if (resolved == null || resolved.trim().isEmpty()) {
+                finalLabel = placeholder;
+            } else if (approximate) {
+                finalLabel = appContext.getString(
+                        R.string.home_location_approximate_format, resolved);
+            } else {
+                finalLabel = resolved;
+            }
+            app.getExecutors().mainThread().execute(() -> {
+                if (binding == null || generation != locationLookupGeneration || !isAdded()) {
+                    return;
+                }
+                locationCacheValid = true;
+                locationCacheLat = lat;
+                locationCacheLon = lon;
+                locationCacheApprox = approximate;
+                locationCacheLabel = finalLabel;
+                binding.tvLocationLabel.setText(finalLabel);
+            });
+        });
     }
 
     @Nullable
-    private String formatStopLabel(@Nullable String code, @Nullable String name) {
-        if (code != null && !code.trim().isEmpty()) {
-            return code.trim();
+    private Location getBestLastKnownLocation() {
+        Context context = getContext();
+        if (context == null) {
+            return null;
         }
-        if (name != null && !name.trim().isEmpty()) {
-            return name.trim();
+        LocationManager manager = (LocationManager) context.getApplicationContext()
+                .getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
+            return null;
+        }
+        Location best = null;
+        for (String provider : new String[]{
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER}) {
+            try {
+                Location candidate = manager.getLastKnownLocation(provider);
+                if (candidate != null && (best == null || candidate.getTime() > best.getTime())) {
+                    best = candidate;
+                }
+            } catch (SecurityException | IllegalArgumentException ignored) {
+                // Provider unavailable or permission missing; try the next provider.
+            }
+        }
+        return best;
+    }
+
+    @Nullable
+    private String reverseGeocode(@NonNull Context appContext, double lat, double lon) {
+        try {
+            if (!Geocoder.isPresent()) {
+                return null;
+            }
+            Geocoder geocoder = new Geocoder(appContext, Locale.getDefault());
+            List<Address> addresses = geocoder.getFromLocation(lat, lon, 1);
+            if (addresses == null || addresses.isEmpty()) {
+                return null;
+            }
+            Address address = addresses.get(0);
+            if (address == null) {
+                return null;
+            }
+            String locality = firstNonBlank(
+                    address.getLocality(),
+                    address.getSubLocality(),
+                    address.getSubAdminArea());
+            String region = firstNonBlank(address.getSubAdminArea(), address.getAdminArea());
+            if (locality != null && region != null && !locality.equalsIgnoreCase(region)) {
+                return locality + ", " + region;
+            }
+            if (locality != null) {
+                return locality;
+            }
+            return region;
+        } catch (IOException | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static String firstNonBlank(@Nullable String... values) {
+        if (values == null) {
+            return null;
+        }
+        for (String value : values) {
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
         }
         return null;
     }
 
-    private void applySearchFilter() {
-        fromFilter = binding.etFrom.getText() != null
-                ? binding.etFrom.getText().toString().trim().toLowerCase(Locale.ROOT)
-                : "";
-        toFilter = binding.etTo.getText() != null
-                ? binding.etTo.getText().toString().trim().toLowerCase(Locale.ROOT)
-                : "";
-        boolean hasFilter = !fromFilter.isEmpty() || !toFilter.isEmpty();
-        binding.btnClearFilter.setVisibility(hasFilter ? View.VISIBLE : View.GONE);
-        renderRoutes();
-    }
+    // ---------------------------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------------------------
 
-    private void renderRoutes() {
-        if (binding == null) {
+    private void openTimeline(@Nullable String routeId) {
+        if (binding == null || !isAdded()) {
             return;
         }
-        boolean hasFilter = !fromFilter.isEmpty() || !toFilter.isEmpty();
-        List<RouteEntity> filtered = new ArrayList<>();
-        for (RouteEntity route : allRoutes) {
-            if (!hasFilter || matchesFilter(route)) {
-                filtered.add(route);
-            }
+        Intent intent = new Intent(requireContext(), TimelineActivity.class);
+        if (routeId != null && !routeId.trim().isEmpty()) {
+            intent.putExtra(TimelineActivity.EXTRA_ROUTE_ID, routeId.trim());
         }
-
-        routeAdapter.submitData(
-                filtered,
-                stopMap,
-                busLabelsByRoute,
-                serviceClassByRoute,
-                mixedServiceClassRoutes,
-                routeStopsByRoute);
-
-        if (filtered.isEmpty()) {
-            binding.rvRoutes.setVisibility(View.GONE);
-            binding.emptyStateCard.setVisibility(View.VISIBLE);
-            if (hasFilter && !allRoutes.isEmpty()) {
-                binding.tvEmptyTitle.setText(R.string.home_no_matching_routes);
-                binding.tvEmptyBody.setVisibility(View.GONE);
-            } else {
-                binding.tvEmptyTitle.setText(R.string.home_empty_title);
-                binding.tvEmptyBody.setVisibility(View.VISIBLE);
-                binding.tvEmptyBody.setText(R.string.home_empty_body);
-            }
-        } else {
-            binding.emptyStateCard.setVisibility(View.GONE);
-            binding.rvRoutes.setVisibility(View.VISIBLE);
-        }
+        startActivity(intent);
     }
 
-    private boolean matchesFilter(@NonNull RouteEntity route) {
-        StopEntity origin = stopMap.get(route.originStopId);
-        StopEntity dest = stopMap.get(route.destinationStopId);
-        String routeName = route.routeName != null
-                ? route.routeName.toLowerCase(Locale.ROOT) : "";
-
-        boolean fromOk = fromFilter.isEmpty() || matchesStop(origin, fromFilter)
-                || routeName.contains(fromFilter);
-        boolean toOk = toFilter.isEmpty() || matchesStop(dest, toFilter)
-                || routeName.contains(toFilter);
-        return fromOk && toOk;
+    @Nullable
+    private RouteEntity findRoute(@Nullable String routeId) {
+        if (routeId == null) {
+            return null;
+        }
+        for (RouteEntity route : routes) {
+            if (route != null && routeId.equals(route.routeId)) {
+                return route;
+            }
+        }
+        return null;
     }
 
-    private boolean matchesStop(@Nullable StopEntity stop, @NonNull String query) {
+    @NonNull
+    private String stopNameById(@Nullable String stopId) {
+        if (stopId == null || stopId.trim().isEmpty()) {
+            return "";
+        }
+        return stopNameOf(stopMap.get(stopId));
+    }
+
+    @NonNull
+    private static String stopNameOf(@Nullable StopEntity stop) {
         if (stop == null) {
-            return false;
+            return "";
         }
-        if (stop.stopName != null && stop.stopName.toLowerCase(Locale.ROOT).contains(query)) {
-            return true;
+        if (stop.stopName != null && !stop.stopName.trim().isEmpty()) {
+            return stop.stopName.trim();
         }
-        return stop.stopCode != null && stop.stopCode.toLowerCase(Locale.ROOT).contains(query);
+        return stop.stopCode != null ? stop.stopCode.trim() : "";
+    }
+
+    private long resolveNextStopEtaMillis(@NonNull TrackingSessionStore.LiveSnapshot snap) {
+        if (snap.nextStopId == null || snap.stops == null) {
+            return 0L;
+        }
+        for (TrackingSessionStore.LiveStopSnapshot stop : snap.stops) {
+            if (stop != null && snap.nextStopId.equals(stop.stopId)) {
+                if (stop.liveReachMillis > 0L) {
+                    return stop.liveReachMillis;
+                }
+                if (stop.baselineReachMillis > 0L) {
+                    return stop.baselineReachMillis;
+                }
+            }
+        }
+        return 0L;
+    }
+
+    private int scheduleEvidenceLabel(HomePresentation.ScheduleEvidenceKind kind) {
+        switch (kind) {
+            case LEARNED:
+                return R.string.home_schedule_evidence_learned;
+            case PREDICTED:
+                return R.string.home_schedule_evidence_predicted;
+            case USUAL:
+            default:
+                return R.string.home_schedule_evidence_usual;
+        }
+    }
+
+    private static int liveSurfaceColorRes(HomePresentation.LiveCardSurface surface) {
+        switch (surface) {
+            case PRIMARY_CONTAINER_25:
+                return R.color.rt_live_card_surface;
+            case ALERT_SURFACE:
+                return R.color.rt_alert_surface;
+            case SECONDARY_CONTAINER_70:
+                return R.color.rt_simulated_card_surface;
+            case SURFACE_CONTAINER:
+            default:
+                return R.color.rt_surface_container;
+        }
+    }
+
+    private static int liveToneColorRes(HomePresentation.LiveTone tone) {
+        switch (tone) {
+            case PRIMARY:
+                return R.color.rt_primary;
+            case ON_SURFACE:
+                return R.color.rt_on_surface;
+            case ERROR_TEXT:
+                return R.color.rt_error_text;
+            case ON_SECONDARY_CONTAINER:
+                return R.color.rt_on_secondary_container;
+            case ON_SURFACE_VARIANT:
+            default:
+                return R.color.rt_on_surface_variant;
+        }
+    }
+
+    private static int liveIconRes(HomePresentation.LiveIcon icon) {
+        switch (icon) {
+            case PAUSE_CIRCLE:
+                return R.drawable.ic_pause_circle;
+            case MY_LOCATION:
+                return R.drawable.ic_my_location;
+            case GPS_OFF:
+                return R.drawable.ic_gps_off;
+            case SCIENCE:
+                return R.drawable.ic_science;
+            case ARROW_FORWARD:
+                return R.drawable.ic_arrow_forward;
+            case SENSORS:
+            default:
+                return R.drawable.ic_sensors;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Exact Home typography (matches design_ref/final/final_ui/home_* tokens)
+    // ---------------------------------------------------------------------------------------
+
+    private void applyHomeTypography() {
+        dmRegularFont = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_regular);
+        dmMediumFont = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_medium);
+        plexRegularFont = ResourcesCompat.getFont(requireContext(), R.font.ibm_plex_sans_regular);
+        plexMediumFont = ResourcesCompat.getFont(requireContext(), R.font.ibm_plex_sans_medium);
+
+        applyTypography(binding.topBar.tvBrandTitle, dmMediumFont, 22f, 28f, -0.018f, false);
+        applyTypography(binding.tvLocationLabel, dmRegularFont, 13f, 18f, 0f, false);
+        applyTypography(binding.tvLocationExplain, dmRegularFont, 13f, 18f, 0f, false);
+        applyTypography(binding.btnLocationAllow, dmRegularFont, 12f, 14f, 0f, false);
+        applyTypography(binding.tvSearchTrigger, dmRegularFont, 14f, 20f, 0f, false);
+
+        applyTypography(binding.tvLiveStatus, dmMediumFont, 12f, 16f, 0f, false);
+        applyTypography(binding.tvLiveMeta, dmMediumFont, 12f, 16f, 0f, true);
+        applyTypography(binding.tvLiveRoute, dmMediumFont, 16f, 22f, 0f, false);
+        applyTypography(binding.tvLiveDetail, dmRegularFont, 13f, 18f, 0f, true);
+        applyTypography(binding.btnLiveCta, dmMediumFont, 12f, 16f, 0f, false);
+
+        applyTypography(binding.tvFirstUseTitle, dmMediumFont, 18f, 24f, -0.011f, false);
+        applyTypography(binding.tvFirstUseBody, dmRegularFont, 14f, 20f, 0f, false);
+        applyTypography(binding.btnFirstUseAdd, dmMediumFont, 14f, 20f, 0f, false);
+        applyTypography(binding.btnFirstUseExplore, dmMediumFont, 14f, 20f, 0f, false);
+
+        applyTypography(binding.tvScheduleSectionTitle, dmMediumFont, 20f, 26f, -0.015f, false);
+        applyTypography(binding.btnScheduleViewAll, dmMediumFont, 12f, 16f, 0f, false);
+        applyTypography(binding.tvScheduleEvidence, dmMediumFont, 12f, 16f, 0f, false);
+        applyTypography(binding.tvScheduleTrackLive, dmMediumFont, 12f, 16f, 0f, false);
+        applyTypography(binding.tvScheduleRoute, dmMediumFont, 16f, 22f, 0f, false);
+        applyTypography(binding.tvScheduleBusMeta, dmRegularFont, 13f, 18f, 0f, false);
+        applyTypography(binding.tvScheduleDepartsLabel, dmRegularFont, 12f, 14f, 0f, false);
+        applyTypography(binding.tvScheduleDeparts, plexMediumFont, 14f, 20f, 0f, true);
+        applyTypography(binding.tvScheduleDuration, plexRegularFont, 12f, 16f, 0f, true);
+        applyTypography(binding.tvScheduleArrivalLabel, dmRegularFont, 12f, 14f, 0f, false);
+        applyTypography(binding.tvScheduleArrival, plexMediumFont, 14f, 20f, 0f, true);
+        applyTypography(binding.tvScheduleEmptyTitle, dmMediumFont, 15f, 20f, 0f, false);
+        applyTypography(binding.tvScheduleEmptyBody, dmRegularFont, 13f, 18f, 0f, false);
+        applyTypography(binding.tvScheduleLocationTitle, dmMediumFont, 15f, 20f, 0f, false);
+        applyTypography(binding.tvScheduleLocationBody, dmRegularFont, 13f, 18f, 0f, false);
+
+        applyTypography(binding.tvRecentSectionTitle, dmMediumFont, 20f, 26f, -0.015f, false);
+        applyTypography(binding.btnAllHistory, dmMediumFont, 12f, 16f, 0f, false);
+        applyTypography(binding.tvRecentEmptyBody, dmRegularFont, 13f, 18f, 0f, false);
+        applyRecentRowTypography(binding.recentRow1);
+        applyRecentRowTypography(binding.recentRow2);
+
+        applyTypography(binding.tvSuggestionLabel, dmRegularFont, 12f, 14f, 0f, false);
+        applyTypography(binding.tvSuggestionTitle, dmMediumFont, 16f, 22f, 0f, false);
+        applyTypography(binding.tvSuggestionTime, plexRegularFont, 12f, 16f, 0f, true);
+        applyTypography(binding.tvSuggestionStops, dmRegularFont, 13f, 18f, 0f, false);
+        applyTypography(binding.btnSuggestionDismiss, dmMediumFont, 12f, 16f, 0f, false);
+        applyTypography(binding.btnSuggestionConfirm, dmMediumFont, 12f, 16f, 0f, false);
+    }
+
+    private void applyRecentRowTypography(@NonNull ItemHomeRecentJourneyBinding row) {
+        applyTypography(row.tvRecentCorridor, dmMediumFont, 15f, 20f, 0f, false);
+        applyTypography(row.tvRecentTime, plexRegularFont, 12f, 16f, 0f, true);
+        applyTypography(row.tvRecentStatus, dmMediumFont, 12f, 16f, 0f, false);
+    }
+
+    private void applyLiveMetaTypography(HomePresentation.MetaTextStyle style) {
+        switch (style) {
+            case NUM_SM:
+                applyTypography(binding.tvLiveMeta, plexRegularFont, 12f, 16f, 0f, true);
+                break;
+            case LABEL_SM:
+                applyTypography(binding.tvLiveMeta, dmRegularFont, 12f, 14f, 0f, false);
+                break;
+            case LABEL_MD:
+            default:
+                applyTypography(binding.tvLiveMeta, dmMediumFont, 12f, 16f, 0f, true);
+                break;
+        }
+    }
+
+    private void applyTypography(@NonNull TextView view, @Nullable Typeface typeface,
+                                 float sizeSp, float lineHeightSp, float letterSpacingEm,
+                                 boolean tabularNums) {
+        if (typeface != null) {
+            view.setTypeface(typeface);
+        }
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        view.setLetterSpacing(letterSpacingEm);
+        float density = getResources().getDisplayMetrics().scaledDensity;
+        TextViewCompat.setLineHeight(view, Math.round(lineHeightSp * density));
+        view.setAllCaps(false);
+        view.setFontFeatureSettings(tabularNums ? "tnum" : null);
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        locationLookupGeneration++;
+        recoverableCheckGeneration++;
         binding = null;
     }
 }

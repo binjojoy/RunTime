@@ -50,6 +50,13 @@
         <activity
             android:name=".ui.diagnostics.DiagnosticsActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.search.SearchActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.profile.ProfileActivity"
+            android:exported="false" />
         <service
             android:name=".tracking.LiveTrackingService"
             android:exported="false"

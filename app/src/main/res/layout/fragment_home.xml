@@ -1,57 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/homeScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/rt_surface">
+    android:background="@color/rt_surface"
+    android:clipToPadding="false"
+    android:fillViewport="true">
 
-    <androidx.core.widget.NestedScrollView
+    <LinearLayout
+        android:id="@+id/homeContent"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:fillViewport="true">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/rt_screen_gutter"
+        android:paddingTop="@dimen/rt_space_lg"
+        android:paddingEnd="@dimen/rt_screen_gutter"
+        android:paddingBottom="96dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="@dimen/rt_screen_gutter"
-            android:paddingTop="@dimen/rt_space_lg"
-            android:paddingEnd="@dimen/rt_screen_gutter"
-            android:paddingBottom="96dp">
-
+        <!-- 1. Top App Bar and quiet location row -->
         <include
             android:id="@+id/topBar"
             layout="@layout/view_top_bar_brand"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <TextView
+        <LinearLayout
+            android:id="@+id/locationRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="@string/home_subtitle"
-            android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
-            android:textColor="@color/rt_on_surface_variant" />
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="36dp"
+            android:orientation="horizontal">
 
-        <!-- Compact From -> To Route Search Card -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_lg"
-            android:text="@string/home_find_section"
-            android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
-            android:textColor="@color/rt_on_surface" />
+            <ImageView
+                android:id="@+id/ivLocationIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_location_on"
+                android:tint="@color/rt_primary" />
 
+            <TextView
+                android:id="@+id/tvLocationLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_xs"
+                android:fontFamily="@font/dm_sans_regular"
+                android:letterSpacing="0"
+                android:lineHeight="18sp"
+                android:text="@string/home_location_needed"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="13sp"
+                android:textStyle="normal" />
+        </LinearLayout>
+
+        <!-- Designed explanatory card: the only bordered card in the Home design -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/locationExplainCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/rt_surface_container_low"
             app:cardCornerRadius="@dimen/rt_radius_card"
             app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="@dimen/rt_space_md">
+
+                <TextView
+                    android:id="@+id/tvLocationExplain"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:text="@string/home_location_explain"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="normal" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLocationAllow"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:lineHeight="14sp"
+                    android:minHeight="36dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="@dimen/rt_space_sm"
+                    android:paddingEnd="@dimen/rt_space_sm"
+                    android:text="@string/home_location_allow"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rt_on_primary"
+                    android:textSize="12sp"
+                    android:textStyle="normal"
+                    app:backgroundTint="@color/rt_primary"
+                    app:cornerRadius="@dimen/rt_radius_control" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 2. Search trigger -->
+        <LinearLayout
+            android:id="@+id/searchTrigger"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:background="@drawable/bg_home_search_trigger"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/rt_touch_target_min"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_space_lg">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_search"
+                android:tint="@color/rt_on_surface_variant" />
+
+            <TextView
+                android:id="@+id/tvSearchTrigger"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_md"
+                android:fontFamily="@font/dm_sans_regular"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:text="@string/home_search_trigger"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="14sp"
+                android:textStyle="normal" />
+        </LinearLayout>
+
+        <!-- 3. Active live-trip card (shown only for a genuine active session) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/liveCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/rt_live_card_surface"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -62,229 +177,233 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/rt_space_sm"
-                        android:layout_weight="1"
-                        android:hint="@string/home_search_from_hint"
-                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
-                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
-                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
-                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etFrom"
-                            android:layout_width="match_parent"
+                        <ImageView
+                            android:id="@+id/ivLiveStatusIcon"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_sensors"
+                            android:tint="@color/rt_primary" />
+
+                        <TextView
+                            android:id="@+id/tvLiveStatus"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:fontFamily="@font/dm_sans_regular"
-                            android:imeOptions="actionNext"
-                            android:inputType="text"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:textColor="@color/rt_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    <Space
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="@string/home_search_to_hint"
-                        app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control"
-                        app:boxCornerRadiusBottomStart="@dimen/rt_radius_control"
-                        app:boxCornerRadiusTopEnd="@dimen/rt_radius_control"
-                        app:boxCornerRadiusTopStart="@dimen/rt_radius_control">
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
 
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etTo"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/dm_sans_regular"
-                            android:imeOptions="actionSearch"
-                            android:inputType="text"
-                            android:maxLines="1" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:id="@+id/tvLiveMeta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="end"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:maxLines="1"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
                 </LinearLayout>
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tvLiveRoute"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/rt_space_sm"
-                    android:gravity="end"
-                    android:orientation="horizontal">
+                    android:ellipsize="end"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:letterSpacing="0"
+                    android:lineHeight="22sp"
+                    android:maxLines="2"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="16sp"
+                    android:textStyle="normal" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnClearFilter"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/rt_button_height"
-                        android:layout_marginEnd="@dimen/rt_space_xs"
-                        android:fontFamily="@font/dm_sans_medium"
-                        android:text="@string/home_clear_filter"
-                        android:textAllCaps="false"
-                        android:visibility="gone" />
+                <TextView
+                    android:id="@+id/tvLiveDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:fontFeatureSettings="tnum"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="normal" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSearch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/rt_button_height"
-                        android:fontFamily="@font/dm_sans_medium"
-                        android:text="@string/home_search_button"
-                        android:textAllCaps="false"
-                        app:cornerRadius="@dimen/rt_radius_control" />
-                </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLiveCta"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:minHeight="44dp"
+                    android:paddingStart="@dimen/rt_space_lg"
+                    android:paddingEnd="@dimen/rt_space_lg"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rt_on_primary"
+                    android:textSize="12sp"
+                    android:textStyle="normal"
+                    app:backgroundTint="@color/rt_primary"
+                    app:cornerRadius="@dimen/rt_radius_control"
+                    app:icon="@drawable/ic_sensors"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/rt_space_sm"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/rt_on_primary" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Opt-in automatic journey suggestion (shown only when a pending suggestion exists) -->
-        <LinearLayout
-            android:id="@+id/suggestionSection"
+        <!-- 4. First-use featured card (empty database, zero routes) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/firstUseCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/rt_space_lg"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/rt_surface_container"
+            app:cardCornerRadius="@dimen/rt_radius_card_featured"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/home_suggestion_title"
-                android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
-                android:textColor="@color/rt_on_surface" />
-
-            <com.google.android.material.card.MaterialCardView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rt_space_sm"
-                app:cardBackgroundColor="@color/rt_surface_container"
-                app:cardCornerRadius="@dimen/rt_radius_card"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/rt_outline_variant"
-                app:strokeWidth="1dp">
+                android:orientation="vertical"
+                android:padding="@dimen/rt_space_lg">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/rt_space_lg">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_alt_route_filled"
+                        android:tint="@color/rt_primary" />
 
                     <TextView
-                        android:id="@+id/tvSuggestionRoute"
-                        android:layout_width="match_parent"
+                        android:id="@+id/tvFirstUseTitle"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:layout_weight="1"
                         android:fontFamily="@font/dm_sans_medium"
-                        android:maxLines="1"
+                        android:letterSpacing="-0.011"
+                        android:lineHeight="24sp"
+                        android:text="@string/home_first_use_title"
                         android:textColor="@color/rt_on_surface"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:id="@+id/tvSuggestionStops"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_xs"
-                        android:fontFamily="@font/dm_sans_regular"
-                        android:textColor="@color/rt_on_surface_variant"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tvSuggestionTime"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_xs"
-                        android:fontFamily="@font/ibm_plex_sans_regular"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/rt_on_surface_variant"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tvSuggestionMeta"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_xs"
-                        android:fontFamily="@font/dm_sans_medium"
-                        android:textColor="@color/rt_on_surface"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/tvSuggestionExplanation"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_xs"
-                        android:fontFamily="@font/dm_sans_regular"
-                        android:textColor="@color/rt_on_surface_variant"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_md"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSuggestionConfirm"
-                            android:layout_width="0dp"
-                            android:layout_height="@dimen/rt_button_height"
-                            android:layout_marginEnd="@dimen/rt_space_sm"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/dm_sans_medium"
-                            android:text="@string/home_suggestion_confirm"
-                            android:textAllCaps="false"
-                            app:cornerRadius="@dimen/rt_radius_control" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSuggestionReject"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="@dimen/rt_button_height"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/dm_sans_medium"
-                            android:text="@string/home_suggestion_reject"
-                            android:textAllCaps="false"
-                            app:cornerRadius="@dimen/rt_radius_control" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_xs"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSuggestionDismiss"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="0dp"
-                            android:layout_height="@dimen/rt_touch_target_min"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/dm_sans_medium"
-                            android:text="@string/home_suggestion_dismiss"
-                            android:textAllCaps="false" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnSuggestionDisable"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="0dp"
-                            android:layout_height="@dimen/rt_touch_target_min"
-                            android:layout_weight="1"
-                            android:fontFamily="@font/dm_sans_medium"
-                            android:text="@string/home_suggestion_disable"
-                            android:textAllCaps="false" />
-                    </LinearLayout>
+                        android:textSize="18sp"
+                        android:textStyle="normal" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
 
-        <!-- Recent completed journey preview (shown only when real history exists) -->
+                <TextView
+                    android:id="@+id/tvFirstUseBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:text="@string/home_first_use_body"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="14sp"
+                    android:textStyle="normal" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFirstUseAdd"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:text="@string/home_first_use_add"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rt_on_primary"
+                    android:textSize="14sp"
+                    android:textStyle="normal"
+                    app:backgroundTint="@color/rt_primary"
+                    app:cornerRadius="@dimen/rt_radius_control"
+                    app:icon="@drawable/ic_add_road"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/rt_space_sm"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/rt_on_primary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFirstUseExplore"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:text="@string/home_first_use_explore"
+                    android:textAllCaps="false"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="14sp"
+                    android:textStyle="normal"
+                    app:backgroundTint="@color/rt_surface_container_low"
+                    app:cornerRadius="@dimen/rt_radius_control"
+                    app:icon="@drawable/ic_explore"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/rt_space_sm"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/rt_primary"
+                    app:rippleColor="@color/rt_track_muted" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 5. Scheduled for now -->
         <LinearLayout
-            android:id="@+id/recentSection"
+            android:id="@+id/scheduleSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/rt_space_lg"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -293,37 +412,49 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvScheduleSectionTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/home_recent_section"
-                    android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
-                    android:textColor="@color/rt_on_surface" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAllHistory"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="@dimen/rt_touch_target_min"
                     android:fontFamily="@font/dm_sans_medium"
-                    android:minWidth="0dp"
-                    android:text="@string/home_recent_all_history"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rt_primary" />
+                    android:letterSpacing="-0.015"
+                    android:lineHeight="26sp"
+                    android:text="@string/home_schedule_title"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="20sp"
+                    android:textStyle="normal" />
+
+                <TextView
+                    android:id="@+id/btnScheduleViewAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:minHeight="36dp"
+                    android:text="@string/home_schedule_view_all"
+                    android:textColor="@color/rt_primary"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
             </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/recentTripCard"
+                android:id="@+id/scheduleCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
                 android:clickable="true"
                 android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:visibility="gone"
                 app:cardBackgroundColor="@color/rt_surface_container"
                 app:cardCornerRadius="@dimen/rt_radius_card"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/rt_outline_variant"
-                app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -337,131 +468,669 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tvHomeRecentCorridor"
-                            android:layout_width="0dp"
+                        <LinearLayout
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:fontFamily="@font/dm_sans_medium"
-                            android:maxLines="1"
-                            android:textColor="@color/rt_on_surface"
-                            android:textSize="16sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tvHomeRecentBadge"
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_schedule"
+                                android:tint="@color/rt_primary" />
+
+                            <TextView
+                                android:id="@+id/tvScheduleEvidence"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_xs"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:textColor="@color/rt_primary"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <LinearLayout
+                            android:id="@+id/scheduleTrackLiveWrap"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/rt_space_sm"
-                            android:background="@drawable/bg_tag_primary"
-                            android:fontFamily="@font/dm_sans_medium"
-                            android:paddingHorizontal="@dimen/rt_space_sm"
-                            android:paddingVertical="2dp"
-                            android:textColor="@color/rt_on_primary_container"
-                            android:textSize="12sp" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvScheduleTrackLive"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/home_schedule_track_live"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginStart="@dimen/rt_space_xs"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_arrow_forward"
+                                android:tint="@color/rt_on_surface_variant" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <TextView
-                        android:id="@+id/tvHomeRecentTime"
+                        android:id="@+id/tvScheduleRoute"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/rt_space_xs"
-                        android:fontFamily="@font/ibm_plex_sans_regular"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/rt_on_surface_variant"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="22sp"
+                        android:maxLines="2"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="16sp"
+                        android:textStyle="normal" />
 
-                    <TextView
-                        android:id="@+id/tvHomeRecentMeta"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/rt_space_xs"
-                        android:fontFamily="@font/dm_sans_regular"
-                        android:textColor="@color/rt_on_surface_variant"
-                        android:textSize="13sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_directions_bus"
+                            android:tint="@color/rt_on_surface_variant" />
+
+                        <TextView
+                            android:id="@+id/tvScheduleBusMeta"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:maxLines="1"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@color/rt_outline_variant" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:baselineAligned="false"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/scheduleDepartGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="start"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvScheduleDepartsLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:letterSpacing="0"
+                                android:lineHeight="14sp"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+
+                            <TextView
+                                android:id="@+id/tvScheduleDeparts"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="@font/ibm_plex_sans_medium"
+                                android:fontFeatureSettings="tnum"
+                                android:letterSpacing="0"
+                                android:lineHeight="20sp"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="14sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/scheduleMiddleGroup"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:layout_marginEnd="@dimen/rt_space_sm"
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingBottom="@dimen/rt_space_xs">
+
+                            <TextView
+                                android:id="@+id/tvScheduleDuration"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/ibm_plex_sans_regular"
+                                android:fontFeatureSettings="tnum"
+                                android:gravity="center_horizontal"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/rt_space_xs"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="6dp"
+                                    android:background="@drawable/bg_dot_primary" />
+
+                                <View
+                                    android:layout_width="0dp"
+                                    android:layout_height="1.5dp"
+                                    android:layout_marginStart="@dimen/rt_space_xs"
+                                    android:layout_marginEnd="@dimen/rt_space_xs"
+                                    android:layout_weight="1"
+                                    android:background="@color/rt_outline_variant" />
+
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="6dp"
+                                    android:background="@drawable/bg_dot_outline" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/scheduleArrivalGroup"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvScheduleArrivalLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:letterSpacing="0"
+                                android:lineHeight="14sp"
+                                android:text="@string/home_schedule_arrival_label"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+
+                            <TextView
+                                android:id="@+id/tvScheduleArrival"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:fontFamily="@font/ibm_plex_sans_medium"
+                                android:fontFeatureSettings="tnum"
+                                android:letterSpacing="0"
+                                android:lineHeight="20sp"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="14sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Honest empty schedule state when location is available but no schedule evidence exists -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/scheduleEmptyCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/rt_surface_container_low"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_schedule"
+                        android:tint="@color/rt_primary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_md"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvScheduleEmptyTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/home_schedule_empty_title"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="15sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvScheduleEmptyBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/home_schedule_empty_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Location-needed variant of Scheduled for now -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/scheduleLocationCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/rt_surface_container_low"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_my_location"
+                        android:tint="@color/rt_primary" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_md"
+                        android:layout_marginEnd="@dimen/rt_space_md"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvScheduleLocationTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/home_schedule_location_title"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="15sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvScheduleLocationBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/home_schedule_location_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_chevron_right"
+                        android:tint="@color/rt_on_surface_variant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_lg"
-            android:text="@string/home_saved_section"
-            android:textAppearance="@style/TextAppearance.RunTime.TitleMd"
-            android:textColor="@color/rt_on_surface" />
-
-        <!-- Empty State Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/emptyStateCard"
+        <!-- 6. Recent journeys -->
+        <LinearLayout
+            android:id="@+id/recentSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvRecentSectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:letterSpacing="-0.015"
+                    android:lineHeight="26sp"
+                    android:text="@string/home_recent_title"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="20sp"
+                    android:textStyle="normal" />
+
+                <TextView
+                    android:id="@+id/btnAllHistory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:minHeight="36dp"
+                    android:text="@string/home_recent_all_history"
+                    android:textColor="@color/rt_primary"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+            </LinearLayout>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/recentCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/rt_surface_container_low"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <include
+                        android:id="@+id/recentRow1"
+                        layout="@layout/item_home_recent_journey"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <View
+                        android:id="@+id/recentDivider"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/rt_outline_variant" />
+
+                    <include
+                        android:id="@+id/recentRow2"
+                        layout="@layout/item_home_recent_journey"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/recentEmptyCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/rt_surface_container_low"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_history"
+                        android:tint="@color/rt_on_surface_variant" />
+
+                    <TextView
+                        android:id="@+id/tvRecentEmptyBody"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_md"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/home_recent_empty_body"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 7. Compact suggested-journey card (opt-in detection, hidden during live/interrupted trips) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/suggestedCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:visibility="gone"
             app:cardBackgroundColor="@color/rt_surface_container"
             app:cardCornerRadius="@dimen/rt_radius_card"
             app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingStart="@dimen/rt_space_lg"
+                android:paddingTop="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_lg"
+                android:paddingBottom="@dimen/rt_space_md">
 
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_alt_route"
-                    android:tint="@color/rt_primary" />
-
-                <TextView
-                    android:id="@+id/tvEmptyTitle"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/rt_space_md"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:text="@string/home_empty_title"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="18sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvSuggestionLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="14sp"
+                        android:text="@string/home_suggestion_label"
+                        android:textColor="@color/rt_primary"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <ImageButton
+                        android:id="@+id/btnSuggestionMore"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="-12dp"
+                        android:layout_marginEnd="-4dp"
+                        android:layout_marginBottom="-12dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/home_suggestion_more_desc"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_more_vert"
+                        android:tint="@color/rt_on_surface_variant" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvSuggestionTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="22sp"
+                        android:text="@string/home_suggestion_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="16sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvSuggestionTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:fontFamily="@font/ibm_plex_sans_regular"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:maxLines="1"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/tvEmptyBody"
+                    android:id="@+id/tvSuggestionStops"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="normal" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/rt_space_sm"
-                    android:fontFamily="@font/dm_sans_regular"
-                    android:lineSpacingMultiplier="1.25"
-                    android:text="@string/home_empty_body"
-                    android:textColor="@color/rt_on_surface_variant"
-                    android:textSize="14sp" />
+                    android:gravity="end|center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSuggestionDismiss"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:minHeight="40dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:text="@string/home_suggestion_dismiss"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal"
+                        app:cornerRadius="@dimen/rt_radius_control" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSuggestionConfirm"
+                        style="@style/Widget.Material3.Button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:minHeight="40dp"
+                        android:minWidth="0dp"
+                        android:paddingStart="@dimen/rt_space_lg"
+                        android:paddingEnd="@dimen/rt_space_lg"
+                        android:text="@string/home_suggestion_confirm"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rt_on_primary"
+                        android:textSize="12sp"
+                        android:textStyle="normal"
+                        app:backgroundTint="@color/rt_primary"
+                        app:cornerRadius="@dimen/rt_radius_control" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <!-- Saved Routes List -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvRoutes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            android:nestedScrollingEnabled="false"
-            android:visibility="gone" />
-
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fabAddCorridor"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="20dp"
-        android:fontFamily="@font/dm_sans_medium"
-        android:text="@string/nav_add_route"
-        android:textAllCaps="false"
-        app:icon="@drawable/ic_add"
-        app:iconTint="@color/rt_on_primary" />
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
