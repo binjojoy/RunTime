@@ -20,11 +20,31 @@
             android:paddingEnd="@dimen/rt_screen_gutter"
             android:paddingBottom="96dp">
 
-            <include
-                android:id="@+id/topBar"
-                layout="@layout/view_top_bar_root"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/topBar"
+                    layout="@layout/view_top_bar_root"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <ImageButton
+                    android:id="@+id/btnRoutesOpenSearch"
+                    android:layout_width="@dimen/rt_touch_target_min"
+                    android:layout_height="@dimen/rt_touch_target_min"
+                    android:layout_marginEnd="-8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/search_title"
+                    android:padding="13dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/rt_on_surface" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"

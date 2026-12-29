@@ -37,6 +37,7 @@ public final class AppPreferences {
     private static final String KEY_HALT_ALERTS_ENABLED = "halt_alerts_enabled";
     private static final String KEY_DETAILED_TRACKING_NOTIFICATION = "detailed_tracking_notification";
     private static final String KEY_STOP_DETECTION_SENSITIVITY = "stop_detection_sensitivity";
+    private static final String KEY_RECENT_SEARCHES_JSON = "search_recent_searches_v1";
 
     private final SharedPreferences prefs;
 
@@ -179,6 +180,24 @@ public final class AppPreferences {
         StopDetectionSensitivity safe = sensitivity != null
                 ? sensitivity : StopDetectionSensitivity.STANDARD;
         prefs.edit().putInt(KEY_STOP_DETECTION_SENSITIVITY, safe.key).apply();
+    }
+
+    /**
+     * Locally persisted recent Search routes as bounded JSON. Stored only in SharedPreferences;
+     * never synced to a cloud or account.
+     */
+    public String getRecentSearchJson() {
+        String value = prefs.getString(KEY_RECENT_SEARCHES_JSON, "[]");
+        return value != null ? value : "[]";
+    }
+
+    public void setRecentSearchJson(String json) {
+        prefs.edit().putString(
+                KEY_RECENT_SEARCHES_JSON, json != null ? json : "[]").apply();
+    }
+
+    public void clearRecentSearchJson() {
+        prefs.edit().remove(KEY_RECENT_SEARCHES_JSON).apply();
     }
 
     /**

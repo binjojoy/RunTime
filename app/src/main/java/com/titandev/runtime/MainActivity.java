@@ -1,5 +1,6 @@
 package com.titandev.runtime;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -46,6 +47,8 @@ import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
+
+    public static final String EXTRA_SELECTED_TAB = "main_selected_tab";
 
     private static final String STATE_SELECTED_TAB = "selected_tab";
 
@@ -202,6 +205,10 @@ public class MainActivity extends AppCompatActivity {
             selectedTabId = R.id.nav_home;
             updateBottomNavSelection();
             switchFragment(new HomeFragment());
+            int requestedTab = tabIdFromIntent(getIntent());
+            if (requestedTab != 0 && requestedTab != R.id.nav_home) {
+                selectTab(requestedTab, true);
+            }
         }
 
         if (!prefs.isOnboardingComplete()) {
@@ -212,9 +219,39 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        int requestedTab = tabIdFromIntent(intent);
+        if (requestedTab != 0) {
+            selectTab(requestedTab, true);
+        }
+    }
+
+    @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SELECTED_TAB, selectedTabId);
+    }
+
+    @NonNull
+    public static Intent createTabIntent(@NonNull Context context, int tabId) {
+        Intent intent = new Intent(context, MainActivity.class);
+        intent.putExtra(EXTRA_SELECTED_TAB, tabId);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return intent;
+    }
+
+    private static int tabIdFromIntent(@Nullable Intent intent) {
+        if (intent == null) {
+            return 0;
+        }
+        int tabId = intent.getIntExtra(EXTRA_SELECTED_TAB, 0);
+        if (tabId == R.id.nav_home || tabId == R.id.nav_history
+                || tabId == R.id.nav_routes) {
+            return tabId;
+        }
+        return 0;
     }
 
     @Override

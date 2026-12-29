@@ -51,6 +51,9 @@ public interface RouteDao {
     @Query("SELECT * FROM route_stops ORDER BY routeId ASC, sequenceOrder ASC")
     LiveData<List<RouteStopEntity>> observeAllRouteStops();
 
+    @Query("SELECT * FROM route_stops ORDER BY routeId ASC, sequenceOrder ASC")
+    List<RouteStopEntity> getAllRouteStopsSync();
+
     @Query("SELECT * FROM route_stops WHERE routeId = :routeId ORDER BY sequenceOrder ASC")
     List<RouteStopEntity> getRouteStopsSync(String routeId);
 

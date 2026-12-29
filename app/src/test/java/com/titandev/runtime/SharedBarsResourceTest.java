@@ -93,7 +93,7 @@ public class SharedBarsResourceTest {
     }
 
     @Test
-    public void bottomNavDefinesOnlyHomeHistoryAndRoutesAndOnlyAppearsInMainShell()
+    public void bottomNavDefinesOnlyHomeHistoryAndRoutesAndOnlyAppearsInMainAndSearchShells()
             throws IOException {
         Path res = resDir();
         Path nav = res.resolve("layout").resolve("view_bottom_nav.xml");
@@ -130,9 +130,12 @@ public class SharedBarsResourceTest {
                         throw new RuntimeException(e);
                     }
                 });
-        assertTrue("Bottom navigation must only be included by activity_main.xml, found "
-                + usersOfBottomNav, usersOfBottomNav.size() == 1
-                && usersOfBottomNav.get(0).equals("activity_main.xml"));
+        assertTrue("Bottom navigation must only be included by the main shell and the approved "
+                        + "Search screen (which keeps persistent bottom navigation), found "
+                        + usersOfBottomNav,
+                usersOfBottomNav.size() == 2
+                        && usersOfBottomNav.contains("activity_main.xml")
+                        && usersOfBottomNav.contains("activity_search.xml"));
     }
 
     @Test

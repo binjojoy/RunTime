@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/searchResultsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/searchResultsContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/rt_screen_gutter"
+        android:paddingTop="@dimen/rt_space_md"
+        android:paddingEnd="@dimen/rt_screen_gutter"
+        android:paddingBottom="@dimen/rt_space_lg">
+
+        <include
+            android:id="@+id/topBar"
+            layout="@layout/view_top_bar_back"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/tvResultsRoute"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:fontFamily="@font/dm_sans_medium"
+            android:letterSpacing="0"
+            android:lineHeight="24sp"
+            android:textAppearance="@style/TextAppearance.RunTime.TitleLg"
+            android:textColor="@color/rt_on_surface"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/tvResultsSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            android:fontFamily="@font/dm_sans_regular"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+</LinearLayout>

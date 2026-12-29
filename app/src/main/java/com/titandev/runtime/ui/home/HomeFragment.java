@@ -150,9 +150,9 @@ public class HomeFragment extends Fragment {
         binding.topBar.btnProfileAction.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), ProfileActivity.class)));
         binding.searchTrigger.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), SearchActivity.class)));
+                startActivity(SearchActivity.createIntent(requireContext(), R.id.nav_home)));
         binding.btnScheduleViewAll.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), SearchActivity.class)));
+                startActivity(SearchActivity.createIntent(requireContext(), R.id.nav_home)));
         binding.btnAllHistory.setOnClickListener(v -> {
             if (requireActivity() instanceof MainActivity) {
                 ((MainActivity) requireActivity()).showHistoryTab();
@@ -161,7 +161,7 @@ public class HomeFragment extends Fragment {
         binding.btnFirstUseAdd.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AddCorridorActivity.class)));
         binding.btnFirstUseExplore.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), SearchActivity.class)));
+                startActivity(SearchActivity.createIntent(requireContext(), R.id.nav_home)));
 
         binding.locationRow.setOnClickListener(v -> {
             if (isLocationReady()) {

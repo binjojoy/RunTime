@@ -32,4 +32,6 @@
     <!-- Derived design surfaces: primaryContainer/25 and secondaryContainer/70 over surface. -->
     <color name="rt_live_card_surface">#D9E5CD</color>
     <color name="rt_simulated_card_surface">#FDFACC</color>
+    <!-- Selected suggestion row: primaryContainer/30 over surface. -->
+    <color name="rt_primary_container_30">#4D7FB069</color>
 </resources>

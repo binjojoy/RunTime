@@ -28,6 +28,7 @@ import com.titandev.runtime.domain.ScheduleEvidence;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.home.RouteAdapter;
+import com.titandev.runtime.ui.search.SearchActivity;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
 import java.time.ZoneId;
@@ -95,6 +96,8 @@ public class RoutesFragment extends Fragment {
 
         binding.fabAddRoute.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AddCorridorActivity.class)));
+        binding.btnRoutesOpenSearch.setOnClickListener(v ->
+                startActivity(SearchActivity.createIntent(requireContext(), R.id.nav_routes)));
         binding.btnRoutesSearch.setOnClickListener(v -> applyFilters());
         binding.btnRoutesClear.setOnClickListener(v -> clearFilters());
         binding.etRoutesDeparture.setOnEditorActionListener((v, actionId, event) -> {
