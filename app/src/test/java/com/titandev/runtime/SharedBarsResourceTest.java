@@ -131,11 +131,12 @@ public class SharedBarsResourceTest {
                     }
                 });
         assertTrue("Bottom navigation must only be included by the main shell and the approved "
-                        + "Search screen (which keeps persistent bottom navigation), found "
-                        + usersOfBottomNav,
-                usersOfBottomNav.size() == 2
+                        + "Search / Search Results screens (which keep persistent bottom "
+                        + "navigation), found " + usersOfBottomNav,
+                usersOfBottomNav.size() == 3
                         && usersOfBottomNav.contains("activity_main.xml")
-                        && usersOfBottomNav.contains("activity_search.xml"));
+                        && usersOfBottomNav.contains("activity_search.xml")
+                        && usersOfBottomNav.contains("activity_search_results.xml"));
     }
 
     @Test

@@ -1,49 +1,1251 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/searchResultsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/rt_surface"
     android:orientation="vertical">
 
-    <LinearLayout
-        android:id="@+id/searchResultsContent"
+    <ScrollView
+        android:id="@+id/searchResultsScroll"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/rt_screen_gutter"
-        android:paddingTop="@dimen/rt_space_md"
-        android:paddingEnd="@dimen/rt_screen_gutter"
-        android:paddingBottom="@dimen/rt_space_lg">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
-        <include
-            android:id="@+id/topBar"
-            layout="@layout/view_top_bar_back"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/tvResultsRoute"
+        <LinearLayout
+            android:id="@+id/searchResultsContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_lg"
-            android:fontFamily="@font/dm_sans_medium"
-            android:letterSpacing="0"
-            android:lineHeight="24sp"
-            android:textAppearance="@style/TextAppearance.RunTime.TitleLg"
-            android:textColor="@color/rt_on_surface"
-            android:textStyle="normal" />
+            android:orientation="vertical"
+            android:paddingStart="@dimen/rt_screen_gutter"
+            android:paddingTop="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_screen_gutter"
+            android:paddingBottom="@dimen/rt_space_lg">
 
-        <TextView
-            android:id="@+id/tvResultsSummary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            android:fontFamily="@font/dm_sans_regular"
-            android:letterSpacing="0"
-            android:lineHeight="20sp"
-            android:textColor="@color/rt_on_surface_variant"
-            android:textSize="14sp"
-            android:textStyle="normal" />
-    </LinearLayout>
+            <!-- 1. Top app bar + compact editable route summary -->
+            <LinearLayout
+                android:id="@+id/headerSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/btnResultsBack"
+                        android:layout_width="@dimen/rt_touch_target_min"
+                        android:layout_height="@dimen/rt_touch_target_min"
+                        android:layout_marginStart="-8dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/search_results_back_cd"
+                        android:padding="13dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_arrow_back"
+                        android:tint="@color/rt_on_surface" />
+
+                    <TextView
+                        android:id="@+id/tvResultsTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="-0.015"
+                        android:lineHeight="26sp"
+                        android:maxLines="1"
+                        android:text="@string/search_results_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="20sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/routeSummaryRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_summary"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingTop="@dimen/rt_space_xs"
+                    android:paddingEnd="@dimen/rt_space_xs"
+                    android:paddingBottom="@dimen/rt_space_xs">
+
+                    <TextView
+                        android:id="@+id/tvRouteSummary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:maxLines="2"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="14sp"
+                        android:textStyle="normal" />
+
+                    <ImageButton
+                        android:id="@+id/btnEditRoute"
+                        android:layout_width="@dimen/rt_touch_target_min"
+                        android:layout_height="@dimen/rt_touch_target_min"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/search_results_edit_route_cd"
+                        android:padding="14dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_edit"
+                        android:tint="@color/rt_on_surface_variant" />
+
+                    <ImageButton
+                        android:id="@+id/btnSwapRoute"
+                        android:layout_width="@dimen/rt_touch_target_min"
+                        android:layout_height="@dimen/rt_touch_target_min"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/search_results_swap_route_cd"
+                        android:padding="14dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_swap_horiz"
+                        android:tint="@color/rt_on_surface_variant" />
+                </LinearLayout>
+
+                <!-- Inline route edit panel -->
+                <LinearLayout
+                    android:id="@+id/routeEditPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_sheet"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="14sp"
+                        android:text="@string/search_results_source_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <EditText
+                        android:id="@+id/etEditSource"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/rt_touch_target_min"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:background="@drawable/bg_search_input"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:hint="@string/search_results_source_label"
+                        android:imeOptions="actionNext"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapWords"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:singleLine="true"
+                        android:textColor="@color/rt_on_surface"
+                        android:textColorHint="@color/rt_on_surface_variant"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="14sp"
+                        android:text="@string/search_results_destination_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <EditText
+                        android:id="@+id/etEditDestination"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/rt_touch_target_min"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:background="@drawable/bg_search_input"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:hint="@string/search_results_destination_label"
+                        android:imeOptions="actionDone"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapWords"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:singleLine="true"
+                        android:textColor="@color/rt_on_surface"
+                        android:textColorHint="@color/rt_on_surface_variant"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvRouteEditError"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="13sp"
+                        android:textStyle="normal"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:gravity="center_vertical|end"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btnCancelRouteEdit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_search_results_text_action"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:minHeight="44dp"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingEnd="@dimen/rt_space_md">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_cancel"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnApplyRouteEdit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:background="@drawable/bg_search_results_primary_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:minHeight="44dp"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_lg"
+                            android:paddingEnd="@dimen/rt_space_lg">
+
+                            <TextView
+                                android:id="@+id/tvApplyRouteEdit"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_update_route"
+                                android:textColor="@color/rt_on_primary"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Offline banner (shown from real connectivity state) -->
+                <LinearLayout
+                    android:id="@+id/offlineBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_offline"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingTop="@dimen/rt_space_sm"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:paddingBottom="@dimen/rt_space_sm"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_cloud_off"
+                        android:tint="@color/rt_on_surface_variant" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_offline_banner"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <!-- Active tracking session banner (shown from real tracking state) -->
+                <LinearLayout
+                    android:id="@+id/activeSessionBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_session_banner"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingTop="@dimen/rt_space_sm"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:paddingBottom="@dimen/rt_space_sm"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sensors_filled"
+                        android:tint="@color/rt_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:maxLines="1"
+                        android:text="@string/search_results_active_session"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_chevron_right"
+                        android:tint="@color/rt_primary" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 2. Compact two-line live tracking invitation -->
+            <LinearLayout
+                android:id="@+id/liveInvitationCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xl"
+                android:background="@drawable/bg_search_results_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/rt_space_lg"
+                android:paddingTop="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_lg"
+                android:paddingBottom="@dimen/rt_space_md">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_my_location"
+                    android:tint="@color/rt_primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_sm"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/search_results_live_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_live_subtitle"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnOpenTrackLive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_primary_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="40dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sensors"
+                        android:tint="@color/rt_on_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/search_results_track_live"
+                        android:textColor="@color/rt_on_primary"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Track live step: real ServiceClass and saved bus selection -->
+            <LinearLayout
+                android:id="@+id/trackLiveStep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xl"
+                android:background="@drawable/bg_search_results_sheet"
+                android:orientation="vertical"
+                android:padding="@dimen/rt_space_lg"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/search_results_track_step_title"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="15sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/search_results_track_step_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btnCloseTrackLive"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="-4dp"
+                        android:layout_marginEnd="-4dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/search_results_close_selection_cd"
+                        android:padding="10dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_close"
+                        android:tint="@color/rt_on_surface_variant" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="14sp"
+                    android:text="@string/search_results_track_service_class"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupTrackClass"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    app:chipSpacingHorizontal="@dimen/rt_space_sm"
+                    app:chipSpacingVertical="@dimen/rt_space_sm"
+                    app:selectionRequired="true"
+                    app:singleSelection="true" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="14sp"
+                    android:text="@string/search_results_track_bus_label"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_touch_target_min"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:background="@drawable/bg_search_input">
+
+                    <Spinner
+                        android:id="@+id/spinnerTrackBus"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@android:color/transparent"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="36dp"
+                        android:spinnerMode="dropdown" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center_vertical|end"
+                        android:layout_marginEnd="@dimen/rt_space_md"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_keyboard_arrow_down"
+                        android:tint="@color/rt_on_surface_variant" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnVerifyAndTrack"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/rt_button_height"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_primary_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_my_location"
+                        android:tint="@color/rt_on_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/search_results_track_verify"
+                        android:textColor="@color/rt_on_primary"
+                        android:textSize="14sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 3. Results and honest state containers -->
+            <LinearLayout
+                android:id="@+id/resultsSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xl"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="22sp"
+                            android:text="@string/search_results_heading"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvResultsCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_regular"
+                            android:fontFeatureSettings="tnum"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btnClearFilters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_search_results_text_action"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:minHeight="36dp"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_sm"
+                            android:paddingEnd="@dimen/rt_space_sm"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_clear"
+                                android:textColor="@color/rt_primary"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnToggleFilters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                            android:background="@drawable/bg_search_results_pill"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="36dp"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingEnd="@dimen/rt_space_md">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_tune"
+                                android:tint="@color/rt_on_surface" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_xs"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_filters"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+
+                            <TextView
+                                android:id="@+id/tvActiveFilterCount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_xs"
+                                android:fontFamily="@font/ibm_plex_sans_regular"
+                                android:fontFeatureSettings="tnum"
+                                android:letterSpacing="0"
+                                android:lineHeight="14sp"
+                                android:textColor="@color/rt_primary"
+                                android:textSize="12sp"
+                                android:textStyle="normal"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Active filter chips -->
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/activeFilterChips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:visibility="gone"
+                    app:chipSpacingHorizontal="@dimen/rt_space_xs"
+                    app:chipSpacingVertical="@dimen/rt_space_xs" />
+
+                <!-- Expandable inline filter sheet -->
+                <LinearLayout
+                    android:id="@+id/filterSheet"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_sheet"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/filterRouteSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:text="@string/search_results_filter_route"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupFilterRoute"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            app:chipSpacingHorizontal="@dimen/rt_space_sm"
+                            app:chipSpacingVertical="@dimen/rt_space_sm" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/filterOperatorSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:text="@string/search_results_filter_operator"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupFilterOperator"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            app:chipSpacingHorizontal="@dimen/rt_space_sm"
+                            app:chipSpacingVertical="@dimen/rt_space_sm" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/filterServiceSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:text="@string/search_results_filter_service_class"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupFilterService"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            app:chipSpacingHorizontal="@dimen/rt_space_sm"
+                            app:chipSpacingVertical="@dimen/rt_space_sm" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/filterBusSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:text="@string/search_results_filter_bus"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupFilterBus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            app:chipSpacingHorizontal="@dimen/rt_space_sm"
+                            app:chipSpacingVertical="@dimen/rt_space_sm" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/filterEvidenceSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:text="@string/search_results_filter_evidence"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupFilterEvidence"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            app:chipSpacingHorizontal="@dimen/rt_space_sm"
+                            app:chipSpacingVertical="@dimen/rt_space_sm" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvFilterEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_filter_empty"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Populated results list -->
+                <LinearLayout
+                    android:id="@+id/resultsList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:orientation="vertical" />
+
+                <!-- Loading state -->
+                <LinearLayout
+                    android:id="@+id/loadingState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_search_results_sheet"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_lg">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="16dp"
+                            android:orientation="horizontal"
+                            android:weightSum="3">
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="2"
+                                android:background="@drawable/bg_search_results_skeleton" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="24dp"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:orientation="horizontal"
+                            android:weightSum="3">
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_search_results_skeleton" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="2"
+                                android:background="@android:color/transparent" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="16dp"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:orientation="horizontal"
+                            android:weightSum="5">
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="4"
+                                android:background="@drawable/bg_search_results_skeleton" />
+
+                            <View
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:gravity="center"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_loading"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <!-- No saved buses state -->
+                <LinearLayout
+                    android:id="@+id/noSavedBusState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_sheet"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/search_results_no_saved_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_no_saved_body"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:id="@+id/btnManageBuses"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/rt_button_height"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_search_results_primary_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_alt_route"
+                            android:tint="@color/rt_on_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/search_results_manage_buses"
+                            android:textColor="@color/rt_on_primary"
+                            android:textSize="14sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Empty / filtered-empty state -->
+                <LinearLayout
+                    android:id="@+id/emptyResultsState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_sheet"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvEmptyTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/search_results_no_match_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvEmptyBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_no_match_body"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btnEmptyClearFilters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:background="@drawable/bg_search_results_primary_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_lg"
+                            android:paddingEnd="@dimen/rt_space_lg"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_clear_filters"
+                                android:textColor="@color/rt_on_primary"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnEmptyEditRoute"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:background="@drawable/bg_search_results_neutral_button"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_lg"
+                            android:paddingEnd="@dimen/rt_space_lg">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_edit_route"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnEmptySaveRoute"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/rt_button_height"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:background="@drawable/bg_search_results_text_action"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingEnd="@dimen/rt_space_md">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/search_results_save_route"
+                                android:textColor="@color/rt_primary"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Error / retry state -->
+                <LinearLayout
+                    android:id="@+id/errorRetryState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    android:background="@drawable/bg_search_results_alert_card"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/search_results_error_title"
+                        android:textColor="@color/rt_on_alert_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/search_results_error_body"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:id="@+id/btnRetry"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/rt_button_height"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_search_results_primary_button"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/rt_space_lg"
+                        android:paddingEnd="@dimen/rt_space_lg">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:text="@string/search_results_retry"
+                            android:textColor="@color/rt_on_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <include
+        android:id="@+id/bottomNav"
+        layout="@layout/view_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 </LinearLayout>

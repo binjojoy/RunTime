@@ -201,7 +201,7 @@ public final class SearchBusLookup {
         return busIds.size();
     }
 
-    private static int findStopIndex(
+    static int findStopIndex(
             @NonNull SearchLocalData data,
             @NonNull List<RouteStopEntity> orderedStops,
             @NonNull SearchEndpoint endpoint) {
@@ -215,7 +215,7 @@ public final class SearchBusLookup {
         return -1;
     }
 
-    private static boolean stopMatchesEndpoint(
+    static boolean stopMatchesEndpoint(
             @NonNull StopEntity stop, @NonNull SearchEndpoint endpoint) {
         if (stop.stopId != null && stop.stopId.equalsIgnoreCase(endpoint.id)) {
             return true;

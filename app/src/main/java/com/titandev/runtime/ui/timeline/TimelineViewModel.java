@@ -497,11 +497,26 @@ public class TimelineViewModel extends AndroidViewModel {
     }
 
     public void loadRoute(@Nullable String routeId) {
+        loadRoute(routeId, null, null, null);
+    }
+
+    /**
+     * Loads a saved route and optionally preselects a real linked bus / service class / operator
+     * handed off from Search Results. Selection never starts tracking and never fabricates a
+     * bus: if the preferred bus is not linked to this route, a real linked bus is used instead.
+     */
+    public void loadRoute(@Nullable String routeId,
+                          @Nullable Long preferredBusId,
+                          @Nullable ServiceClass preferredServiceClass,
+                          @Nullable Operator preferredOperator) {
         if (routeId == null || routeId.trim().isEmpty()) {
             publishState();
             return;
         }
         final String targetRouteId = routeId;
+        final Long targetBusId = preferredBusId;
+        final ServiceClass targetServiceClass = preferredServiceClass;
+        final Operator targetOperator = preferredOperator;
         final int generation = ++routeLoadGeneration;
         executors.diskIO().execute(() -> {
             RouteEntity route = db.routeDao().getRouteByIdSync(targetRouteId);
@@ -556,7 +571,8 @@ public class TimelineViewModel extends AndroidViewModel {
                     historicalSamples.addAll(samplesForRoute);
                     availableBuses.clear();
                     availableBuses.addAll(busesForRoute);
-                    selectedBusIndex = availableBuses.isEmpty() ? -1 : 0;
+                    selectedBusIndex = resolveInitialBusIndex(
+                            availableBuses, targetBusId, targetServiceClass, targetOperator);
                     applySelectedBusLocked();
 
                     // If a live tracking session is already running for this corridor,
@@ -576,6 +592,40 @@ public class TimelineViewModel extends AndroidViewModel {
                 publishState();
             });
         });
+    }
+
+    private static int resolveInitialBusIndex(
+            @NonNull List<BusEntity> buses,
+            @Nullable Long preferredBusId,
+            @Nullable ServiceClass preferredServiceClass,
+            @Nullable Operator preferredOperator) {
+        if (buses.isEmpty()) {
+            return -1;
+        }
+        if (preferredBusId != null) {
+            for (int i = 0; i < buses.size(); i++) {
+                BusEntity bus = buses.get(i);
+                if (bus != null && bus.busId == preferredBusId) {
+                    return i;
+                }
+            }
+        }
+        if (preferredServiceClass != null || preferredOperator != null) {
+            for (int i = 0; i < buses.size(); i++) {
+                BusEntity bus = buses.get(i);
+                if (bus == null) {
+                    continue;
+                }
+                boolean classOk = preferredServiceClass == null
+                        || bus.serviceClass == preferredServiceClass;
+                boolean operatorOk = preferredOperator == null
+                        || bus.operator == preferredOperator;
+                if (classOk && operatorOk) {
+                    return i;
+                }
+            }
+        }
+        return 0;
     }
 
     private void resetIdlePreviewLocked() {

@@ -3,6 +3,7 @@ package com.titandev.runtime.ui.timeline;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -75,6 +76,30 @@ import java.util.Set;
 public class TimelineActivity extends AppCompatActivity {
 
     public static final String EXTRA_ROUTE_ID = "routeId";
+    public static final String EXTRA_BUS_ID = "timelineSelectedBusId";
+    public static final String EXTRA_SERVICE_CLASS = "timelineSelectedServiceClass";
+    public static final String EXTRA_OPERATOR = "timelineSelectedOperator";
+
+    @NonNull
+    public static Intent createSelectionIntent(
+            @NonNull Context context,
+            @NonNull String routeId,
+            long busId,
+            @NonNull ServiceClass serviceClass,
+            @NonNull Operator operator) {
+        Intent intent = new Intent(context, TimelineActivity.class);
+        intent.putExtra(EXTRA_ROUTE_ID, routeId);
+        if (busId > 0L) {
+            intent.putExtra(EXTRA_BUS_ID, busId);
+        }
+        if (serviceClass != null) {
+            intent.putExtra(EXTRA_SERVICE_CLASS, serviceClass.name());
+        }
+        if (operator != null) {
+            intent.putExtra(EXTRA_OPERATOR, operator.name());
+        }
+        return intent;
+    }
 
     private static final long PANEL_ENTER_MS = 320L;
     private static final long PANEL_EXIT_MS = 220L;
@@ -119,6 +144,12 @@ public class TimelineActivity extends AppCompatActivity {
     private long gpsRestoredUntilElapsed = 0L;
     @Nullable
     private String loadedRouteId;
+    @Nullable
+    private Long loadedBusId;
+    @Nullable
+    private ServiceClass loadedServiceClass;
+    @Nullable
+    private Operator loadedOperator;
     private boolean panelExpanded = false;
     private int pendingGroupRevealSequence = -1;
     @Nullable
@@ -246,8 +277,7 @@ public class TimelineActivity extends AppCompatActivity {
         binding.speedometerDock.setFocusable(false);
         binding.speedometerDock.setSpeed(false, 0.0);
 
-        loadedRouteId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
-        viewModel.loadRoute(loadedRouteId);
+        loadRouteFromIntent(getIntent(), true);
     }
 
     @Override
@@ -257,13 +287,57 @@ public class TimelineActivity extends AppCompatActivity {
             return;
         }
         setIntent(intent);
-        String incomingRouteId = intent.getStringExtra(EXTRA_ROUTE_ID);
-        if (incomingRouteId == null || incomingRouteId.equals(loadedRouteId)) {
+        loadRouteFromIntent(intent, false);
+    }
+
+    private void loadRouteFromIntent(@Nullable Intent intent, boolean force) {
+        if (intent == null) {
             return;
         }
-        loadedRouteId = incomingRouteId;
+        String routeId = intent.getStringExtra(EXTRA_ROUTE_ID);
+        long rawBusId = intent.getLongExtra(EXTRA_BUS_ID, -1L);
+        Long busId = rawBusId > 0L ? rawBusId : null;
+        ServiceClass preferredClass = parseServiceClass(
+                intent.getStringExtra(EXTRA_SERVICE_CLASS));
+        Operator preferredOperator = parseOperator(intent.getStringExtra(EXTRA_OPERATOR));
+        boolean changed = force
+                || !Objects.equals(routeId, loadedRouteId)
+                || !Objects.equals(busId, loadedBusId)
+                || preferredClass != loadedServiceClass
+                || preferredOperator != loadedOperator;
+        if (!changed) {
+            return;
+        }
+        loadedRouteId = routeId;
+        loadedBusId = busId;
+        loadedServiceClass = preferredClass;
+        loadedOperator = preferredOperator;
         if (viewModel != null) {
-            viewModel.loadRoute(incomingRouteId);
+            viewModel.loadRoute(routeId, busId, preferredClass, preferredOperator);
+        }
+    }
+
+    @Nullable
+    private static ServiceClass parseServiceClass(@Nullable String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return ServiceClass.valueOf(raw.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Operator parseOperator(@Nullable String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Operator.valueOf(raw.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
         }
     }
 

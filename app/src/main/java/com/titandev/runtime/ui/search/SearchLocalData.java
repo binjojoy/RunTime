@@ -8,6 +8,7 @@ import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
+import com.titandev.runtime.data.local.entity.TripEntity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Immutable snapshot of locally saved routes/stops/buses loaded from Room for Search lookups.
+ * Immutable snapshot of locally saved routes/stops/buses/trips loaded from Room for Search
+ * lookups and schedule evidence.
  */
 public final class SearchLocalData {
 
@@ -38,12 +40,25 @@ public final class SearchLocalData {
     @NonNull
     public final List<StopEntity> stops;
 
+    @NonNull
+    public final List<TripEntity> trips;
+
     public SearchLocalData(
             @Nullable List<BusEntity> buses,
             @Nullable List<BusRouteEntity> busRoutes,
             @Nullable List<RouteEntity> routes,
             @Nullable List<StopEntity> stops,
             @Nullable List<RouteStopEntity> routeStops) {
+        this(buses, busRoutes, routes, stops, routeStops, null);
+    }
+
+    public SearchLocalData(
+            @Nullable List<BusEntity> buses,
+            @Nullable List<BusRouteEntity> busRoutes,
+            @Nullable List<RouteEntity> routes,
+            @Nullable List<StopEntity> stops,
+            @Nullable List<RouteStopEntity> routeStops,
+            @Nullable List<TripEntity> trips) {
         List<BusEntity> safeBuses = buses != null ? buses : Collections.emptyList();
         this.buses = Collections.unmodifiableList(new ArrayList<>(safeBuses));
         List<BusRouteEntity> safeLinks =
@@ -69,10 +84,12 @@ public final class SearchLocalData {
         List<RouteStopEntity> safeRouteStops =
                 routeStops != null ? routeStops : Collections.emptyList();
         this.routeStops = Collections.unmodifiableList(new ArrayList<>(safeRouteStops));
+        List<TripEntity> safeTrips = trips != null ? trips : Collections.emptyList();
+        this.trips = Collections.unmodifiableList(new ArrayList<>(safeTrips));
     }
 
     @NonNull
     public static SearchLocalData empty() {
-        return new SearchLocalData(null, null, null, null, null);
+        return new SearchLocalData(null, null, null, null, null, null);
     }
 }
