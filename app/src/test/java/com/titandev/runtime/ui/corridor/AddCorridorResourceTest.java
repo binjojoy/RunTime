@@ -139,8 +139,8 @@ public class AddCorridorResourceTest {
                 "<string name=\"edit_corridor_title\">Edit route</string>",
                 "<string name=\"add_corridor_in_use_title\">Route in use by an active trip</string>",
                 "<string name=\"add_corridor_history_title\">Route protected by journey history</string>",
-                "<string name=\"add_corridor_network_offline_title\">Offline mode</string>",
-                "<string name=\"add_corridor_network_offline_desc\">Bundled offline route catalogue is available below.</string>",
+                "<string name=\"add_corridor_network_offline_title\">No internet connection</string>",
+                "<string name=\"add_corridor_network_offline_desc\">Online stop search and route fetching are paused while offline. Saved corridors, the offline catalogue, and live GPS tracking still work.</string>",
                 "<string name=\"add_corridor_network_retrying_title\">Network restored &#8212; retrying</string>",
                 "<string name=\"add_corridor_network_rate_title\">Map service busy</string>",
                 "<string name=\"add_corridor_network_error_title\">Map service unavailable</string>",
@@ -167,8 +167,8 @@ public class AddCorridorResourceTest {
                 "<string name=\"manual_stop_save_stop\">Save stop</string>",
                 "<string name=\"manual_stop_remove\">Remove</string>",
                 "<string name=\"manual_stop_code_duplicate\">This stand/hub code is already used by another stop.</string>",
-                "<string name=\"add_corridor_validation_fewer_stops_title\">Fewer than 2 stops</string>",
-                "<string name=\"add_corridor_validation_duplicate_title\">Duplicate stop IDs</string>",
+                "<string name=\"add_corridor_validation_fewer_stops_title\">At least 2 mapped stops required</string>",
+                "<string name=\"add_corridor_validation_duplicate_title\">Wrong stop order or duplicate ID</string>",
                 "<string name=\"add_corridor_validation_unmapped_endpoints_title\">First or last stop unmapped</string>"
         };
         for (String copy : requiredCopy) {

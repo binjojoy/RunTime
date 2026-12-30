@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/recoveryMultiScroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="false"
+    android:overScrollMode="never"
+    android:paddingStart="@dimen/rt_space_lg"
+    android:paddingEnd="@dimen/rt_space_lg"
+    android:paddingBottom="@dimen/rt_space_lg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_prompt_sheet"
+        android:elevation="@dimen/rt_sheet_elevation"
+        android:orientation="vertical"
+        android:padding="@dimen/rt_space_lg">
+
+        <View
+            android:layout_width="32dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_sheet_handle" />
+
+        <TextView
+            android:id="@+id/tvRecoveryMultiTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.003"
+            android:lineHeight="22sp"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="16sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/dm_sans_regular"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:lineHeight="18sp"
+            android:text="@string/recovery_multiple_body"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="13sp"
+            android:textStyle="normal" />
+
+        <LinearLayout
+            android:id="@+id/recoveryCandidateContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

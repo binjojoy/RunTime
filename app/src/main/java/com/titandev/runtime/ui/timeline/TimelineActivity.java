@@ -3,6 +3,7 @@ package com.titandev.runtime.ui.timeline;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -25,7 +26,6 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
@@ -38,7 +38,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
@@ -53,6 +52,7 @@ import com.titandev.runtime.domain.StopType;
 import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TripState;
 import com.titandev.runtime.permission.OemGuidanceProfile;
+import com.titandev.runtime.permission.PermissionEducationSheet;
 import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.permission.SettingsGuidance;
 import com.titandev.runtime.permission.SettingsHandoffTarget;
@@ -60,12 +60,14 @@ import com.titandev.runtime.tracking.LiveTrackingService;
 import com.titandev.runtime.ui.compass.CompassActivity;
 import com.titandev.runtime.ui.history.HistoryFormats;
 import com.titandev.runtime.ui.history.TripDetailActivity;
+import com.titandev.runtime.ui.widget.RunTimeSheetDialog;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -168,10 +170,11 @@ public class TimelineActivity extends AppCompatActivity {
     private TimelineViewModel.TimelineUiState lastRenderedState;
     private AppPreferences prefs;
     @Nullable
-    private AlertDialog stopConfirmationDialog;
+    private Dialog stopConfirmationDialog;
     @Nullable
     private String stopConfirmationDialogKey;
     private boolean awaitingPermissionSettings;
+    private boolean pendingNotificationDenied;
 
     private final TimelinePresentation.PanelStateNarrator panelStateNarrator =
             new TimelinePresentation.PanelStateNarrator();
@@ -239,6 +242,12 @@ public class TimelineActivity extends AppCompatActivity {
             @Override
             public void onPermissionsReady() {
                 beginLiveTrip();
+                if (pendingNotificationDenied) {
+                    pendingNotificationDenied = false;
+                    showNotificationDeniedDialog();
+                } else {
+                    permissionHelper.showBatteryHintIfNeeded();
+                }
             }
 
             @Override
@@ -258,7 +267,12 @@ public class TimelineActivity extends AppCompatActivity {
 
             @Override
             public void onNotificationDenied() {
-                showNotificationDeniedDialog();
+                pendingNotificationDenied = true;
+            }
+
+            @Override
+            public void onNotificationPermissionRequired() {
+                showNotificationEducationForRequest();
             }
         });
 
@@ -268,11 +282,11 @@ public class TimelineActivity extends AppCompatActivity {
         attachPanelSwipe(binding.btnPanelHandle);
         attachPanelSwipe(binding.panelSummaryRow);
         attachPanelSwipe(binding.btnPanelExpandText);
-        binding.btnActionStart.setOnClickListener(v -> permissionHelper.requestTrackingPermissions());
+        binding.btnActionStart.setOnClickListener(v -> requestTrackingWithEducation());
         binding.btnStopTrip.setOnClickListener(v -> viewModel.stopLiveTrip());
         binding.btnPauseResume.setOnClickListener(v -> viewModel.pauseOrResumeTrip());
-        binding.btnConfirmDeparture.setOnClickListener(v -> viewModel.confirmDeparture());
-        binding.btnConfirmArrival.setOnClickListener(v -> viewModel.confirmArrival());
+        binding.btnConfirmDeparture.setOnClickListener(v -> showDepartureConfirmSheet());
+        binding.btnConfirmArrival.setOnClickListener(v -> showArrivalConfirmSheet());
         binding.btnViewSummary.setOnClickListener(v -> {
             if (lastSummaryTripId <= 0L) {
                 Snackbar.make(binding.getRoot(),
@@ -667,7 +681,34 @@ public class TimelineActivity extends AppCompatActivity {
                 viewModel.getOperator(),
                 viewModel.getBusId());
         ContextCompat.startForegroundService(this, startIntent);
-        permissionHelper.showBatteryHintIfNeeded();
+    }
+
+    private void requestTrackingWithEducation() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (!PermissionHelper.isLocationEnabled(this)) {
+            showLocationServicesDialog();
+            return;
+        }
+        if (!permissionHelper.hasForegroundLocationPermission()) {
+            if (permissionHelper.hasApproximateLocationPermission()) {
+                showPreciseLocationDialog(true);
+            } else {
+                showPreciseEducationDialog();
+            }
+            return;
+        }
+        permissionHelper.requestTrackingPermissions();
+    }
+
+    private void showPreciseEducationDialog() {
+        PermissionEducationSheet.show(
+                this,
+                PermissionEducationSheet.State.PRECISE,
+                () -> permissionHelper.requestTrackingPermissions(),
+                null,
+                null);
     }
 
     private void showLocationDeniedDialog(boolean permanentlyDenied) {
@@ -675,33 +716,42 @@ public class TimelineActivity extends AppCompatActivity {
             return;
         }
         if (permanentlyDenied) {
-            showPermissionGuidanceDialog(SettingsHandoffTarget.FOREGROUND_LOCATION);
+            showPermanentlyDeniedDialog();
             return;
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.permission_location_denied_title)
-                .setMessage(R.string.permission_location_denied_body)
-                .setNegativeButton(R.string.permission_not_now, null)
-                .setPositiveButton(R.string.permission_try_again,
-                        (dialog, which) -> permissionHelper.requestTrackingPermissions())
-                .show();
+        PermissionEducationSheet.show(
+                this,
+                PermissionEducationSheet.State.DENIED,
+                () -> permissionHelper.requestTrackingPermissions(),
+                null,
+                null);
+    }
+
+    private void showPermanentlyDeniedDialog() {
+        PermissionEducationSheet.show(
+                this,
+                PermissionEducationSheet.State.PERMANENTLY_DENIED,
+                () -> showPermissionGuidanceDialog(SettingsHandoffTarget.FOREGROUND_LOCATION),
+                null,
+                null);
     }
 
     private void showPreciseLocationDialog(boolean canAskAgain) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        if (!canAskAgain) {
-            showPermissionGuidanceDialog(SettingsHandoffTarget.FOREGROUND_LOCATION);
-            return;
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.permission_precise_location_title)
-                .setMessage(R.string.permission_precise_location_can_ask_body)
-                .setNegativeButton(R.string.permission_not_now, null)
-                .setPositiveButton(R.string.permission_try_again,
-                        (dialog, which) -> permissionHelper.requestTrackingPermissions())
-                .show();
+        PermissionEducationSheet.show(
+                this,
+                PermissionEducationSheet.State.APPROXIMATE,
+                () -> {
+                    if (canAskAgain) {
+                        permissionHelper.requestTrackingPermissions();
+                    } else {
+                        showPermissionGuidanceDialog(SettingsHandoffTarget.FOREGROUND_LOCATION);
+                    }
+                },
+                null,
+                null);
     }
 
     private void showPermissionGuidanceDialog(SettingsHandoffTarget target) {
@@ -709,16 +759,19 @@ public class TimelineActivity extends AppCompatActivity {
             return;
         }
         OemGuidanceProfile profile = SettingsGuidance.profile();
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(SettingsGuidance.titleRes(profile, target))
-                .setMessage(SettingsGuidance.bodyRes(profile, target))
-                .setNegativeButton(R.string.permission_not_now, null)
-                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
-                        (dialog, which) -> {
-                            if (permissionHelper.openPermissionSettings(target)) {
-                                awaitingPermissionSettings = true;
-                            }
-                        })
+        RunTimeSheetDialog.builder(this)
+                .label(getString(R.string.permission_settings_handoff_label))
+                .labelColorRes(R.color.rt_on_surface_variant)
+                .title(getString(SettingsGuidance.titleRes(profile, target)))
+                .body(getString(SettingsGuidance.bodyRes(profile, target)))
+                .note(getString(R.string.settings_guidance_alt_note))
+                .secondary(getString(R.string.permission_not_now), null)
+                .footerPrimary(getString(SettingsGuidance.positiveButtonRes(profile)), () -> {
+                    if (permissionHelper.openPermissionSettings(target)) {
+                        awaitingPermissionSettings = true;
+                    }
+                })
+                .cardStyle(true)
                 .show();
     }
 
@@ -726,29 +779,124 @@ public class TimelineActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.permission_location_services_title)
-                .setMessage(R.string.permission_location_services_body)
-                .setPositiveButton(R.string.permission_open_location_settings,
-                        (dialog, which) -> {
-                            if (permissionHelper.openLocationSettings()) {
-                                awaitingPermissionSettings = true;
+        PermissionEducationSheet.show(
+                this,
+                PermissionEducationSheet.State.LOCATION_SERVICES_OFF,
+                () -> {
+                    if (permissionHelper.openLocationSettings()) {
+                        awaitingPermissionSettings = true;
+                    }
+                },
+                null,
+                null);
+    }
+
+    private void showDepartureConfirmSheet() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        TimelineViewModel.TimelineUiState state = lastRenderedState;
+        if (state == null || !state.canConfirmDeparture || state.stops.isEmpty()) {
+            return;
+        }
+        String origin = stopName(state, 0);
+        if (origin.isEmpty()) {
+            return;
+        }
+        RunTimeSheetDialog.builder(this)
+                .cardStyle(true)
+                .label(getString(R.string.timeline_departure_dialog_label))
+                .labelColorRes(R.color.rt_on_surface_variant)
+                .title(getString(R.string.timeline_departure_dialog_title, origin))
+                .body(getString(R.string.timeline_departure_dialog_body_fmt, origin))
+                .secondary(getString(R.string.timeline_departure_dialog_dismiss), null)
+                .footerPrimary(getString(R.string.timeline_confirm_departure),
+                        () -> {
+                            if (viewModel != null) {
+                                viewModel.confirmDeparture();
                             }
                         })
-                .setNegativeButton(R.string.permission_not_now, null)
                 .show();
+    }
+
+    private void showArrivalConfirmSheet() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        TimelineViewModel.TimelineUiState state = lastRenderedState;
+        if (state == null || !state.arrivalConfirmationPending || state.stops.isEmpty()) {
+            return;
+        }
+        String destination = stopName(state, state.stops.size() - 1);
+        if (destination.isEmpty()) {
+            destination = getString(R.string.timeline_title);
+        }
+        String label = state.distanceKm > 0.0
+                ? getString(R.string.timeline_arrival_dialog_label_fmt,
+                String.format(Locale.US, "%.1f km", state.distanceKm))
+                : getString(R.string.timeline_arrival_dialog_generic_label);
+        String liveBody;
+        if (Double.isFinite(state.distanceToNextStopMeters)
+                && state.distanceToNextStopMeters >= 0.0) {
+            String distance = state.distanceToNextStopMeters < 1000.0
+                    ? Math.round(state.distanceToNextStopMeters) + " m"
+                    : String.format(Locale.US, "%.1f km",
+                    state.distanceToNextStopMeters / 1000.0);
+            liveBody = getString(R.string.timeline_arrival_dialog_body_fmt,
+                    distance, destination);
+            long lateMin = Math.round(Math.max(0L, state.accumulatedDelaySec) / 60.0);
+            if (lateMin > 0L) {
+                liveBody = liveBody + " " + getString(
+                        R.string.timeline_arrival_dialog_delay_fmt, lateMin);
+            }
+        } else if (!state.noticeMessage.trim().isEmpty()) {
+            liveBody = getString(R.string.timeline_live_state_prefix)
+                    + state.noticeMessage.trim();
+        } else {
+            liveBody = getString(R.string.timeline_arrival_dialog_body_fallback_fmt,
+                    destination);
+        }
+        final String destinationLabel = destination;
+        RunTimeSheetDialog.builder(this)
+                .label(label)
+                .title(getString(R.string.timeline_arrival_dialog_title, destinationLabel))
+                .body(liveBody)
+                .secondary(getString(R.string.timeline_arrival_dialog_dismiss), null)
+                .footerPrimary(getString(R.string.timeline_confirm_arrival),
+                        () -> {
+                            if (viewModel != null) {
+                                viewModel.confirmArrival();
+                            }
+                        })
+                .show();
+    }
+
+    private void showNotificationEducationForRequest() {
+        PermissionEducationSheet.show(
+                this,
+                PermissionEducationSheet.State.NOTIFICATION,
+                () -> permissionHelper.continueNotificationPermission(),
+                () -> permissionHelper.skipNotificationPermission(),
+                () -> permissionHelper.skipNotificationPermission());
     }
 
     private void showNotificationDeniedDialog() {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.permission_notification_denied_title)
-                .setMessage(R.string.permission_notification_denied_body)
-                .setPositiveButton(R.string.permission_open_notification_settings,
-                        (dialog, which) -> permissionHelper.openNotificationSettings())
-                .setNegativeButton(R.string.permission_not_now, null)
+        RunTimeSheetDialog.builder(this)
+                .label(getString(R.string.permission_notification_off_title))
+                .labelColorRes(R.color.rt_on_surface_variant)
+                .title(getString(R.string.permission_notification_off_title))
+                .body(getString(R.string.permission_notification_off_body))
+                .note(getString(R.string.permission_notification_fallback))
+                .secondary(getString(R.string.permission_notification_secondary), null)
+                .footerPrimary(getString(R.string.permission_open_notification_settings), () -> {
+                    permissionHelper.openNotificationSettings();
+                    permissionHelper.showBatteryHintIfNeeded();
+                })
+                .onDismiss(() -> permissionHelper.showBatteryHintIfNeeded())
+                .cardStyle(true)
                 .show();
     }
 
@@ -2477,7 +2625,7 @@ public class TimelineActivity extends AppCompatActivity {
         }
         if (!state.stopConfirmationPending) {
             if (stopConfirmationDialog != null) {
-                AlertDialog existing = stopConfirmationDialog;
+                Dialog existing = stopConfirmationDialog;
                 stopConfirmationDialog = null;
                 stopConfirmationDialogKey = null;
                 existing.dismiss();
@@ -2496,63 +2644,50 @@ public class TimelineActivity extends AppCompatActivity {
             stopConfirmationDialog.dismiss();
         }
         stopConfirmationDialogKey = key;
-        final boolean[] actionTaken = {false};
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
+        Dialog dialog;
         if (stopId != null) {
             String stopDisplayName = state.pendingAlightStopName != null
                     && !state.pendingAlightStopName.trim().isEmpty()
                     ? state.pendingAlightStopName.trim() : stopId;
-            builder.setTitle(getString(R.string.timeline_alight_dialog_title, stopDisplayName))
-                    .setPositiveButton(R.string.timeline_alight_dialog_confirm,
-                            (dialog, which) -> {
-                                actionTaken[0] = true;
-                                viewModel.confirmAlight(stopId);
-                            })
-                    .setNegativeButton(R.string.timeline_alight_dialog_keep,
-                            (dialog, which) -> {
-                                actionTaken[0] = true;
-                                viewModel.keepTracking();
-                            })
-                    .setNeutralButton(R.string.timeline_stop_dialog_cancel,
-                            (dialog, which) -> {
-                                actionTaken[0] = true;
-                                viewModel.keepTracking();
-                            });
+            dialog = RunTimeSheetDialog.builder(this)
+                    .label(getString(R.string.timeline_alight_dialog_label))
+                    .labelColorRes(R.color.rt_on_surface_variant)
+                    .title(getString(R.string.timeline_alight_dialog_title, stopDisplayName))
+                    .body(getString(R.string.timeline_alight_dialog_body_fmt, stopDisplayName))
+                    .primary(getString(R.string.timeline_alight_dialog_confirm),
+                            () -> viewModel.confirmAlight(stopId))
+                    .stackedSecondary(getString(R.string.timeline_alight_dialog_keep),
+                            () -> viewModel.keepTracking())
+                    .onDismiss(() -> {
+                        stopConfirmationDialog = null;
+                        stopConfirmationDialogKey = null;
+                        if (!isFinishing() && !isDestroyed()) {
+                            viewModel.keepTracking();
+                        }
+                    })
+                    .show();
         } else {
-            builder.setTitle(R.string.timeline_stop_without_alight_dialog_title)
-                    .setMessage(R.string.timeline_stop_without_alight_dialog_body)
-                    .setPositiveButton(R.string.timeline_stop_without_alight_dialog_confirm,
-                            (dialog, which) -> {
-                                actionTaken[0] = true;
-                                viewModel.stopWithoutAlighting();
-                            })
-                    .setNegativeButton(R.string.timeline_stop_dialog_keep,
-                            (dialog, which) -> {
-                                actionTaken[0] = true;
-                                viewModel.keepTracking();
-                            })
-                    .setNeutralButton(R.string.timeline_stop_dialog_cancel,
-                            (dialog, which) -> {
-                                actionTaken[0] = true;
-                                viewModel.keepTracking();
-                            });
+            dialog = RunTimeSheetDialog.builder(this)
+                    .cardStyle(true)
+                    .label(getString(R.string.timeline_stop_without_alight_dialog_label))
+                    .labelColorRes(R.color.rt_error_text)
+                    .title(getString(R.string.timeline_stop_without_alight_dialog_title))
+                    .body(getString(R.string.timeline_stop_without_alight_dialog_body))
+                    .secondary(getString(R.string.timeline_stop_dialog_keep),
+                            () -> viewModel.keepTracking())
+                    .footerDestructivePrimary(
+                            getString(R.string.timeline_stop_without_alight_dialog_confirm),
+                            () -> viewModel.stopWithoutAlighting())
+                    .onDismiss(() -> {
+                        stopConfirmationDialog = null;
+                        stopConfirmationDialogKey = null;
+                        if (!isFinishing() && !isDestroyed()) {
+                            viewModel.keepTracking();
+                        }
+                    })
+                    .show();
         }
-        AlertDialog dialog = builder.create();
-        dialog.setOnCancelListener(d -> {
-            actionTaken[0] = true;
-            viewModel.keepTracking();
-        });
-        dialog.setOnDismissListener(d -> {
-            if (stopConfirmationDialog == d) {
-                stopConfirmationDialog = null;
-                stopConfirmationDialogKey = null;
-            }
-            if (!actionTaken[0] && !isFinishing() && !isDestroyed()) {
-                viewModel.keepTracking();
-            }
-        });
         stopConfirmationDialog = dialog;
-        dialog.show();
     }
 
     private int operatorLabelRes(@NonNull Operator operator) {

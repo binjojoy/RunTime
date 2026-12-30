@@ -1,19 +1,26 @@
 package com.titandev.runtime.ui.home;
 
 import android.Manifest;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
@@ -42,6 +49,7 @@ import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.model.JourneySuggestionRow;
 import com.titandev.runtime.data.local.model.TripHistoryRow;
+import com.titandev.runtime.databinding.DialogConfirmJourneyBinding;
 import com.titandev.runtime.databinding.FragmentHomeBinding;
 import com.titandev.runtime.databinding.ItemHomeRecentJourneyBinding;
 import com.titandev.runtime.domain.JourneyStatus;
@@ -175,7 +183,7 @@ public class HomeFragment extends Fragment {
         binding.scheduleLocationCard.setOnClickListener(v -> handleLocationAllowClick());
         binding.btnSuggestionMore.setOnClickListener(v -> showSuggestionMenu());
         binding.btnSuggestionConfirm.setOnClickListener(v ->
-                handleSuggestionAction(SUGGESTION_ACTION_CONFIRM));
+                showConfirmSuggestionSheet());
         binding.btnSuggestionDismiss.setOnClickListener(v ->
                 handleSuggestionAction(SUGGESTION_ACTION_DISMISS));
 
@@ -552,6 +560,72 @@ public class HomeFragment extends Fragment {
     // ---------------------------------------------------------------------------------------
     // Suggestion actions
     // ---------------------------------------------------------------------------------------
+
+    private void showConfirmSuggestionSheet() {
+        if (!isAdded() || pendingSuggestion == null || pendingSuggestion.suggestion == null) {
+            return;
+        }
+        JourneySuggestionRow row = pendingSuggestion;
+        JourneySuggestionEntity suggestion = row.suggestion;
+        if (suggestion.suggestionId <= 0L) {
+            return;
+        }
+        Context context = requireContext();
+        DialogConfirmJourneyBinding sheet = DialogConfirmJourneyBinding.inflate(
+                LayoutInflater.from(context));
+        String source = firstNonEmpty(row.originStopName, row.originStopCode);
+        String destination = firstNonEmpty(row.destinationStopName, row.destinationStopCode);
+        sheet.tvJourneySource.setText(source != null
+                ? source : getString(R.string.home_suggestion_source_fallback));
+        sheet.tvJourneyDestination.setText(destination != null
+                ? destination : getString(R.string.home_suggestion_destination_fallback));
+        String detected = HomePresentation.formatSuggestionTimeRange(
+                suggestion.detectedStartMillis,
+                suggestion.detectedEndMillis,
+                ZoneId.systemDefault());
+        sheet.tvJourneyMeta.setText(getString(
+                R.string.home_suggestion_confirm_meta, detected, suggestion.avgSpeedKmh));
+
+        Dialog dialog = new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(sheet.getRoot());
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        sheet.btnJourneyAdd.setOnClickListener(v -> {
+            dialog.dismiss();
+            handleSuggestionAction(SUGGESTION_ACTION_CONFIRM);
+        });
+        sheet.btnJourneyNotBus.setOnClickListener(v -> {
+            dialog.dismiss();
+            handleSuggestionAction(SUGGESTION_ACTION_REJECT);
+        });
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            int gutter = Math.round(16f * metrics.density) * 2;
+            int maxWidth = Math.round(380f * metrics.density) + gutter;
+            window.setLayout(Math.min(metrics.widthPixels, maxWidth),
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.4f;
+            window.setAttributes(params);
+        }
+    }
+
+    @Nullable
+    private static String firstNonEmpty(@Nullable String first, @Nullable String second) {
+        if (first != null && !first.trim().isEmpty()) {
+            return first.trim();
+        }
+        if (second != null && !second.trim().isEmpty()) {
+            return second.trim();
+        }
+        return null;
+    }
 
     private void showSuggestionMenu() {
         if (binding == null) {

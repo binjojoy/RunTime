@@ -34,7 +34,6 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -75,6 +74,7 @@ import com.titandev.runtime.ui.bus.BusFormContract;
 import com.titandev.runtime.ui.bus.BusFormHelper;
 import com.titandev.runtime.ui.bus.BusFormResult;
 import com.titandev.runtime.ui.routes.RouteScheduleFormatter;
+import com.titandev.runtime.ui.widget.RunTimeConfirmDialog;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -1796,17 +1796,17 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void showDegradedSaveDialog() {
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.add_corridor_degraded_dialog_title)
-                .setMessage(R.string.add_corridor_degraded_dialog_message)
-                .setPositiveButton(R.string.add_corridor_degraded_dialog_positive, (dialog1, which) -> {
+        RunTimeConfirmDialog.show(
+                this,
+                getString(R.string.add_corridor_degraded_dialog_title),
+                getString(R.string.add_corridor_degraded_dialog_message),
+                getString(R.string.add_corridor_degraded_dialog_negative),
+                getString(R.string.add_corridor_degraded_dialog_positive),
+                () -> {
                     savedWithDegradedGeometry = true;
                     pendingDegradedSave = false;
                     saveCorridor();
-                })
-                .setNegativeButton(R.string.add_corridor_degraded_dialog_negative, null)
-                .create();
-        dialog.show();
+                });
     }
 
     private void onSaveFailed(@NonNull String message, boolean conflict, boolean inUse) {

@@ -407,6 +407,9 @@ public class SearchActivity extends AppCompatActivity {
         if (!nowOnline) {
             cancelOnlineLoading(sourceField);
             cancelOnlineLoading(destinationField);
+        } else {
+            Snackbar.make(binding.getRoot(), R.string.search_network_restored,
+                    Snackbar.LENGTH_LONG).show();
         }
         updateConnectivityUi();
         refreshVisibleSuggestions();

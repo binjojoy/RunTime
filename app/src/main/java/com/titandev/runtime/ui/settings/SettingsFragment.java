@@ -35,6 +35,7 @@ import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.DialogSettingsAutoSuggestBinding;
 import com.titandev.runtime.databinding.FragmentSettingsBinding;
 import com.titandev.runtime.permission.OemGuidanceProfile;
+import com.titandev.runtime.permission.PermissionEducationSheet;
 import com.titandev.runtime.permission.SettingsGuidance;
 import com.titandev.runtime.permission.SettingsHandoffLauncher;
 import com.titandev.runtime.permission.SettingsHandoffTarget;
@@ -44,6 +45,7 @@ import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
 import com.titandev.runtime.ui.diagnostics.DiagnosticsActivity;
 import com.titandev.runtime.ui.privacy.PrivacyPolicyActivity;
 import com.titandev.runtime.ui.widget.RunTimeConfirmDialog;
+import com.titandev.runtime.ui.widget.RunTimeSheetDialog;
 import com.titandev.runtime.ui.widget.RunTimeSwitch;
 
 public class SettingsFragment extends Fragment {
@@ -398,42 +400,18 @@ public class SettingsFragment extends Fragment {
         if (binding == null || !isAdded()) {
             return;
         }
-        DialogSettingsAutoSuggestBinding dialogBinding =
-                DialogSettingsAutoSuggestBinding.inflate(getLayoutInflater());
-        Dialog dialog = new Dialog(requireContext());
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(dialogBinding.getRoot());
-        dialog.setCanceledOnTouchOutside(true);
-
-        final boolean[] continueToPermissions = {false};
-        dialogBinding.btnAutoContinue.setOnClickListener(v -> {
-            continueToPermissions[0] = true;
-            dialog.dismiss();
-            enableFlowPending = true;
-            continueAutoDetectionPermissionFlow();
-        });
-        dialogBinding.btnAutoKeepOff.setOnClickListener(v -> dialog.dismiss());
-        dialog.setOnDismissListener(d -> {
-            if (!continueToPermissions[0]) {
-                revertAutoSwitch();
-            }
-        });
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            DisplayMetrics metrics = getResources().getDisplayMetrics();
-            int outerPadding = Math.round(16f * metrics.density) * 2;
-            int maxWidth = Math.round(380f * metrics.density) + outerPadding;
-            window.setLayout(
-                    Math.min(metrics.widthPixels, maxWidth),
-                    WindowManager.LayoutParams.WRAP_CONTENT);
-            window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            WindowManager.LayoutParams params = window.getAttributes();
-            params.dimAmount = 0.4f;
-            window.setAttributes(params);
-        }
+        PermissionEducationSheet.show(
+                requireContext(),
+                PermissionEducationSheet.State.BACKGROUND_OPT_IN,
+                () -> {
+                    if (!isAdded()) {
+                        return;
+                    }
+                    enableFlowPending = true;
+                    continueAutoDetectionPermissionFlow();
+                },
+                this::revertAutoSwitch,
+                this::revertAutoSwitch);
     }
 
     private void continueAutoDetectionPermissionFlow() {
@@ -466,24 +444,36 @@ public class SettingsFragment extends Fragment {
     }
 
     private void showBackgroundLocationSettingsDialog() {
+        if (!isAdded()) {
+            return;
+        }
         OemGuidanceProfile profile = SettingsGuidance.profile();
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(SettingsGuidance.titleRes(
-                        profile, SettingsHandoffTarget.BACKGROUND_LOCATION))
-                .setMessage(SettingsGuidance.bodyRes(
-                        profile, SettingsHandoffTarget.BACKGROUND_LOCATION))
-                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
-                        (dialog, which) -> {
-                            if (SettingsHandoffLauncher.launch(
-                                    requireActivity(),
-                                    SettingsHandoffTarget.BACKGROUND_LOCATION)) {
-                                awaitingBackgroundSettings = true;
-                            } else {
-                                abortEnableFlow();
-                            }
-                        })
-                .setNegativeButton(R.string.permission_not_now, (dialog, which) -> abortEnableFlow())
-                .setOnCancelListener(dialog -> abortEnableFlow())
+        String note = getString(SettingsGuidance.bodyRes(
+                profile, SettingsHandoffTarget.BACKGROUND_LOCATION))
+                + "\n\n"
+                + getString(R.string.settings_guidance_alt_note);
+        RunTimeSheetDialog.builder(requireContext())
+                .label(getString(R.string.permission_background_label))
+                .labelColorRes(R.color.rt_on_surface_variant)
+                .title(getString(SettingsGuidance.titleRes(
+                        profile, SettingsHandoffTarget.BACKGROUND_LOCATION)))
+                .body(getString(R.string.permission_background_rationale))
+                .note(note)
+                .secondary(getString(R.string.permission_not_now), this::abortEnableFlow)
+                .footerPrimary(getString(SettingsGuidance.positiveButtonRes(profile)), () -> {
+                    if (!isAdded()) {
+                        return;
+                    }
+                    if (SettingsHandoffLauncher.launch(
+                            requireActivity(),
+                            SettingsHandoffTarget.BACKGROUND_LOCATION)) {
+                        awaitingBackgroundSettings = true;
+                    } else {
+                        abortEnableFlow();
+                    }
+                })
+                .onDismiss(this::abortEnableFlow)
+                .cardStyle(true)
                 .show();
     }
 
@@ -492,13 +482,20 @@ public class SettingsFragment extends Fragment {
             return;
         }
         OemGuidanceProfile profile = SettingsGuidance.profile();
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(SettingsGuidance.titleRes(profile, target))
-                .setMessage(SettingsGuidance.bodyRes(profile, target))
-                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
-                        (dialog, which) -> SettingsHandoffLauncher.launch(
-                                requireActivity(), target))
-                .setNegativeButton(R.string.permission_not_now, null)
+        RunTimeSheetDialog.builder(requireContext())
+                .label(getString(R.string.permission_settings_handoff_label))
+                .labelColorRes(R.color.rt_on_surface_variant)
+                .title(getString(SettingsGuidance.titleRes(profile, target)))
+                .body(getString(SettingsGuidance.bodyRes(profile, target)))
+                .note(getString(R.string.settings_guidance_alt_note))
+                .secondary(getString(R.string.permission_not_now), null)
+                .footerPrimary(getString(SettingsGuidance.positiveButtonRes(profile)),
+                        () -> {
+                            if (isAdded()) {
+                                SettingsHandoffLauncher.launch(requireActivity(), target);
+                            }
+                        })
+                .cardStyle(true)
                 .show();
     }
 

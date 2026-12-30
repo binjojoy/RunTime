@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:fillViewport="false"
+    android:overScrollMode="never"
+    android:paddingStart="@dimen/rt_space_lg"
+    android:paddingEnd="@dimen/rt_space_lg"
+    android:paddingBottom="@dimen/rt_space_lg">
+
+    <LinearLayout
+        android:id="@+id/journeySheetContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_prompt_sheet"
+        android:elevation="@dimen/rt_sheet_elevation"
+        android:orientation="vertical"
+        android:padding="@dimen/rt_space_lg">
+
+        <View
+            android:layout_width="32dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_sheet_handle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.011"
+            android:lineHeight="24sp"
+            android:text="@string/home_suggestion_confirm_title"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="18sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/tvJourneyMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:fontFamily="@font/ibm_plex_sans_regular"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:lineHeight="16sp"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvJourneySource"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_journey_field"
+                android:ellipsize="end"
+                android:fontFamily="@font/dm_sans_regular"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingStart="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_md"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvJourneyDestination"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:background="@drawable/bg_journey_field"
+                android:ellipsize="end"
+                android:fontFamily="@font/dm_sans_regular"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingStart="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_md"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnJourneyNotBus"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/rt_button_height"
+                android:background="@drawable/bg_history_text_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:minHeight="@dimen/rt_touch_target_min"
+                android:paddingStart="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_md"
+                android:text="@string/home_suggestion_reject"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/btnJourneyAdd"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/rt_button_height"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:background="@drawable/bg_action_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:minHeight="@dimen/rt_touch_target_min"
+                android:paddingStart="@dimen/rt_space_xl"
+                android:paddingEnd="@dimen/rt_space_xl"
+                android:text="@string/home_suggestion_add_journey"
+                android:textColor="@color/rt_on_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

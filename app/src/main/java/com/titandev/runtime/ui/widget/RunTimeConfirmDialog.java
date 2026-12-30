@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 
 import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.DialogConfirmBinding;
+import com.titandev.runtime.databinding.DialogDiscardConfirmBinding;
 
 /**
  * Shared local confirmation dialog matching the RunTime Sage modal contract: 24dp rounded
@@ -33,6 +34,22 @@ public final class RunTimeConfirmDialog {
             @NonNull String cancelLabel,
             @NonNull String positiveLabel,
             @NonNull Runnable onConfirm) {
+        return show(context, title, body, cancelLabel, positiveLabel, onConfirm, null);
+    }
+
+    /**
+     * Same confirmation dialog with an optional cancel callback invoked when dismissed without
+     * confirming (cancel button, back press or outside tap).
+     */
+    @NonNull
+    public static Dialog show(
+            @NonNull Context context,
+            @NonNull String title,
+            @NonNull String body,
+            @NonNull String cancelLabel,
+            @NonNull String positiveLabel,
+            @NonNull Runnable onConfirm,
+            @Nullable Runnable onCancel) {
         DialogConfirmBinding binding = DialogConfirmBinding.inflate(
                 android.view.LayoutInflater.from(context));
         binding.tvConfirmTitle.setText(title);
@@ -40,13 +57,20 @@ public final class RunTimeConfirmDialog {
         binding.btnConfirmCancel.setText(cancelLabel);
         binding.btnConfirmPositive.setText(positiveLabel);
 
+        final boolean[] confirmed = {false};
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(binding.getRoot());
         binding.btnConfirmCancel.setOnClickListener(v -> dialog.dismiss());
         binding.btnConfirmPositive.setOnClickListener(v -> {
+            confirmed[0] = true;
             dialog.dismiss();
             onConfirm.run();
+        });
+        dialog.setOnDismissListener(d -> {
+            if (!confirmed[0] && onCancel != null) {
+                onCancel.run();
+            }
         });
         dialog.show();
 
@@ -59,6 +83,63 @@ public final class RunTimeConfirmDialog {
             int width = Math.min(metrics.widthPixels, maxWidth);
             window.setLayout(Math.max(0, width), WindowManager.LayoutParams.WRAP_CONTENT);
             window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.4f;
+            window.setAttributes(params);
+        }
+        return dialog;
+    }
+
+    /**
+     * Centered destructive confirmation card matching the final recovery discard modal:
+     * 22dp rounded surface card, 360dp max width, title-md/body-sm copy, text "Keep" action
+     * and red filled destructive confirmation. Used before discarding an interrupted trip.
+     */
+    @NonNull
+    public static Dialog showDiscardCard(
+            @NonNull Context context,
+            @NonNull String title,
+            @NonNull String body,
+            @NonNull String keepLabel,
+            @NonNull String confirmLabel,
+            @NonNull Runnable onConfirm,
+            @Nullable Runnable onDismissWithoutConfirm) {
+        DialogDiscardConfirmBinding binding = DialogDiscardConfirmBinding.inflate(
+                android.view.LayoutInflater.from(context));
+        binding.tvDiscardTitle.setText(title);
+        binding.tvDiscardBody.setText(body);
+        binding.btnDiscardKeep.setText(keepLabel);
+        binding.btnDiscardConfirm.setText(confirmLabel);
+
+        final boolean[] confirmed = {false};
+        Dialog dialog = new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(binding.getRoot());
+        dialog.setCancelable(true);
+        dialog.setCanceledOnTouchOutside(true);
+        binding.btnDiscardKeep.setOnClickListener(v -> dialog.dismiss());
+        binding.btnDiscardConfirm.setOnClickListener(v -> {
+            confirmed[0] = true;
+            dialog.dismiss();
+            onConfirm.run();
+        });
+        dialog.setOnDismissListener(d -> {
+            if (!confirmed[0] && onDismissWithoutConfirm != null) {
+                onDismissWithoutConfirm.run();
+            }
+        });
+        dialog.show();
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            int outerPadding = Math.round(16f * metrics.density) * 2;
+            int maxWidth = Math.round(360f * metrics.density) + outerPadding;
+            int width = Math.min(metrics.widthPixels, maxWidth);
+            window.setLayout(Math.max(0, width), WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.CENTER);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params = window.getAttributes();
             params.dimAmount = 0.4f;

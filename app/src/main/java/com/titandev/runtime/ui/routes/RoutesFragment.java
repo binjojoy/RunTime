@@ -40,6 +40,7 @@ import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.RunTimeTypography;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
+import com.titandev.runtime.ui.widget.RunTimeConfirmDialog;
 
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -815,16 +816,16 @@ public class RoutesFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.routes_delete_confirm_title)
-                .setMessage(getString(R.string.routes_delete_confirm_message, routeTitle(
+        RunTimeConfirmDialog.show(
+                requireContext(),
+                getString(R.string.routes_delete_confirm_title),
+                getString(R.string.routes_delete_confirm_message, routeTitle(
                         route,
                         findStop(route.originStopId),
-                        findStop(route.destinationStopId))))
-                .setNegativeButton(R.string.routes_delete_confirm_negative, null)
-                .setPositiveButton(R.string.routes_delete_confirm_positive,
-                        (dialog, which) -> deleteRoute(route))
-                .show();
+                        findStop(route.destinationStopId))),
+                getString(R.string.routes_delete_confirm_negative),
+                getString(R.string.routes_delete_confirm_positive),
+                () -> deleteRoute(route));
     }
 
     private void deleteRoute(@NonNull RouteEntity route) {

@@ -15,8 +15,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.titandev.runtime.R;
+import com.titandev.runtime.ui.widget.RunTimeSheetDialog;
 
 import java.util.Map;
 
@@ -53,6 +53,14 @@ public final class PermissionHelper {
          * ongoing notification (with Pause/Resume/Stop controls) will not be visible.
          */
         void onNotificationDenied();
+
+        /**
+         * Called before the native Android 13+ notification permission prompt is launched so the
+         * caller can present the optional RunTime notification education sheet. The caller must
+         * finish the step with {@link PermissionHelper#continueNotificationPermission()} or
+         * {@link PermissionHelper#skipNotificationPermission()}.
+         */
+        void onNotificationPermissionRequired();
     }
 
     private static final String PERM_PREFS_NAME = "runtime_permission_prefs";
@@ -195,7 +203,34 @@ public final class PermissionHelper {
     private void proceedToNotificationStep() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && TrackingPermissionPolicy.shouldRequestNotification(hasNotificationPermission())) {
+            callback.onNotificationPermissionRequired();
+            return;
+        }
+        finishFlow(false);
+    }
+
+    /**
+     * Continues to the native Android 13+ notification permission prompt after the optional
+     * education sheet was shown. Only valid while a tracking permission flow is active.
+     */
+    public void continueNotificationPermission() {
+        if (!flowActive) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && TrackingPermissionPolicy.shouldRequestNotification(hasNotificationPermission())) {
             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        finishFlow(false);
+    }
+
+    /**
+     * Skips the optional notification request after the education sheet was shown; tracking
+     * proceeds without the ongoing notification controls.
+     */
+    public void skipNotificationPermission() {
+        if (!flowActive) {
             return;
         }
         finishFlow(false);
@@ -207,10 +242,10 @@ public final class PermissionHelper {
 
     private void finishFlow(boolean notificationDenied) {
         flowActive = false;
-        callback.onPermissionsReady();
         if (notificationDenied) {
             callback.onNotificationDenied();
         }
+        callback.onPermissionsReady();
     }
 
     /**
@@ -245,15 +280,18 @@ public final class PermissionHelper {
         }
         permPrefs.edit().putBoolean(KEY_BATTERY_HINT_SHOWN, true).apply();
         OemGuidanceProfile profile = SettingsGuidance.profile();
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle(SettingsGuidance.titleRes(
-                        profile, SettingsHandoffTarget.AUTOSTART_BATTERY))
-                .setMessage(SettingsGuidance.bodyRes(
-                        profile, SettingsHandoffTarget.AUTOSTART_BATTERY))
-                .setPositiveButton(SettingsGuidance.positiveButtonRes(profile),
-                        (dialog, which) -> openPermissionSettings(
-                                SettingsHandoffTarget.AUTOSTART_BATTERY))
-                .setNegativeButton(R.string.permission_not_now, null)
+        RunTimeSheetDialog.builder(activity)
+                .label(activity.getString(R.string.permission_settings_handoff_label))
+                .labelColorRes(R.color.rt_on_surface_variant)
+                .title(activity.getString(SettingsGuidance.titleRes(
+                        profile, SettingsHandoffTarget.AUTOSTART_BATTERY)))
+                .body(activity.getString(SettingsGuidance.bodyRes(
+                        profile, SettingsHandoffTarget.AUTOSTART_BATTERY)))
+                .note(activity.getString(R.string.settings_guidance_alt_note))
+                .secondary(activity.getString(R.string.permission_not_now), null)
+                .footerPrimary(activity.getString(SettingsGuidance.positiveButtonRes(profile)),
+                        () -> openPermissionSettings(SettingsHandoffTarget.AUTOSTART_BATTERY))
+                .cardStyle(true)
                 .show();
     }
 }
