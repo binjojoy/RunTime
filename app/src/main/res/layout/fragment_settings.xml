@@ -24,6 +24,7 @@
 
         <!-- Feedback banner -->
         <LinearLayout
+            style="@style/Widget.RunTime.SubtleShadow"
             android:id="@+id/feedbackBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -94,6 +95,7 @@
                 android:includeFontPadding="false" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:id="@+id/settingsAppearanceCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -296,6 +298,7 @@
                 android:includeFontPadding="false" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -496,6 +499,7 @@
                 android:includeFontPadding="false" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -594,6 +598,7 @@
                 android:includeFontPadding="false" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -715,6 +720,7 @@
                 android:includeFontPadding="false" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"

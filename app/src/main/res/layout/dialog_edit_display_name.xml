@@ -9,6 +9,7 @@
     android:padding="16dp">
 
     <LinearLayout
+        style="@style/Widget.RunTime.SubtleShadow"
         android:id="@+id/editNameDialogRoot"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

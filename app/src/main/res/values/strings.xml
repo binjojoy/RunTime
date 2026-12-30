@@ -551,7 +551,7 @@
     <string name="consent_checkbox">I have reviewed and agree to the Privacy Policy and Terms and Conditions.</string>
     <string name="consent_checkbox_state_on">Agreed</string>
     <string name="consent_checkbox_state_off">Not agreed</string>
-    <string name="consent_hint_accept">Accept the agreement above to start RunTime.</string>
+    <string name="consent_hint_accept">Accept the agreement above to continue.</string>
     <string name="consent_hint_ready">Ready to open RunTime on this device.</string>
     <string name="consent_continue">Agree &amp; open RunTime</string>
 

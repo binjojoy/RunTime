@@ -631,6 +631,7 @@
     </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
+        style="@style/Widget.RunTime.SubtleShadow"
         android:id="@+id/fabAddRoute"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
@@ -639,7 +640,7 @@
         android:layout_marginBottom="@dimen/rt_space_lg"
         android:background="@drawable/bg_routes_fab"
         android:clickable="true"
-        android:elevation="2dp"
+        android:elevation="@dimen/rt_card_elevation"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"

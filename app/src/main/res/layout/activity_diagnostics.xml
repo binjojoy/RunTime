@@ -56,7 +56,6 @@
                 <TextView
                     android:id="@+id/tvDiagUpdated"
                     style="@style/RunTimeText.DiagNumSmall"
-                    android:layout_marginTop="2dp"
                     android:text="@string/diagnostics_value_updated_placeholder" />
             </LinearLayout>
 
@@ -99,6 +98,7 @@
 
         <!-- Feedback banner -->
         <LinearLayout
+            style="@style/Widget.RunTime.SubtleShadow"
             android:id="@+id/feedbackBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -161,6 +161,7 @@
                 android:text="@string/diagnostics_section_gps_permissions" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -284,6 +285,7 @@
                             <TextView
                                 android:id="@+id/tvGpsDetailSats"
                                 style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_marginStart="@dimen/rt_space_xs"
                                 android:layout_width="0dp"
                                 android:layout_weight="1" />
                         </LinearLayout>
@@ -303,6 +305,7 @@
                             <TextView
                                 android:id="@+id/tvGpsDetailRawSpeed"
                                 style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_marginStart="@dimen/rt_space_xs"
                                 android:layout_width="0dp"
                                 android:layout_weight="1" />
                         </LinearLayout>
@@ -323,6 +326,7 @@
                 android:text="@string/diagnostics_section_route_progress" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -446,6 +450,7 @@
                             <TextView
                                 android:id="@+id/tvStopIndex"
                                 style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_marginStart="@dimen/rt_space_xs"
                                 android:layout_width="0dp"
                                 android:layout_weight="1" />
                         </LinearLayout>
@@ -465,6 +470,7 @@
                             <TextView
                                 android:id="@+id/tvConfidence"
                                 style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_marginStart="@dimen/rt_space_xs"
                                 android:layout_width="0dp"
                                 android:layout_weight="1" />
                         </LinearLayout>
@@ -485,6 +491,7 @@
                 android:text="@string/diagnostics_section_active_trip" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -565,7 +572,8 @@
                         <TextView
                             android:id="@+id/tvLastCheckpoint"
                             style="@style/RunTimeText.DiagNumSmall"
-                            android:layout_width="0dp"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                                android:layout_width="0dp"
                             android:layout_weight="1" />
                     </LinearLayout>
                 </LinearLayout>
@@ -584,6 +592,7 @@
                 android:text="@string/diagnostics_section_database" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -681,13 +690,12 @@
 
                     <TextView
                         style="@style/RunTimeText.DiagLabel"
-                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:layout_marginTop="@dimen/rt_space_xs"
                         android:text="@string/diagnostics_label_schema_storage" />
 
                     <TextView
                         android:id="@+id/tvDbSchemaStorage"
-                        style="@style/RunTimeText.DiagNumSmall"
-                        android:layout_marginTop="2dp" />
+                        style="@style/RunTimeText.DiagNumSmall" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -704,6 +712,7 @@
                 android:text="@string/diagnostics_section_auto_suggestions" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -784,7 +793,8 @@
                         <TextView
                             android:id="@+id/tvWindowGate"
                             style="@style/RunTimeText.DiagNumSmall"
-                            android:layout_width="0dp"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                                android:layout_width="0dp"
                             android:layout_weight="1" />
                     </LinearLayout>
                 </LinearLayout>
@@ -803,6 +813,7 @@
                 android:text="@string/diagnostics_section_test_preferences" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -829,7 +840,7 @@
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/RunTimeText.DiagLabel"
+                                style="@style/RunTimeText.DiagLabelSm"
                                 android:text="@string/diagnostics_label_stop_radius" />
 
                             <EditText
@@ -848,7 +859,7 @@
                             android:orientation="vertical">
 
                             <TextView
-                                style="@style/RunTimeText.DiagLabel"
+                                style="@style/RunTimeText.DiagLabelSm"
                                 android:text="@string/diagnostics_label_stationary_warn" />
 
                             <EditText
@@ -910,8 +921,8 @@
                         android:background="@color/rt_outline_variant" />
 
                     <TextView
-                        style="@style/RunTimeText.DiagLabel"
-                        android:layout_marginTop="@dimen/rt_space_sm"
+                        style="@style/RunTimeText.DiagLabelSm"
+                        android:layout_marginTop="@dimen/rt_space_xs"
                         android:text="@string/diagnostics_label_sensitivity" />
 
                     <LinearLayout
@@ -930,7 +941,7 @@
                             android:background="@drawable/bg_sensitivity_unselected"
                             android:clickable="true"
                             android:focusable="true"
-                            android:fontFamily="@font/dm_sans_medium"
+                            android:fontFamily="@font/dm_sans_regular"
                             android:gravity="center"
                             android:includeFontPadding="false"
                             android:letterSpacing="0"
@@ -950,7 +961,7 @@
                             android:background="@drawable/bg_sensitivity_unselected"
                             android:clickable="true"
                             android:focusable="true"
-                            android:fontFamily="@font/dm_sans_medium"
+                            android:fontFamily="@font/dm_sans_regular"
                             android:gravity="center"
                             android:includeFontPadding="false"
                             android:letterSpacing="0"
@@ -970,7 +981,7 @@
                             android:background="@drawable/bg_sensitivity_unselected"
                             android:clickable="true"
                             android:focusable="true"
-                            android:fontFamily="@font/dm_sans_medium"
+                            android:fontFamily="@font/dm_sans_regular"
                             android:gravity="center"
                             android:includeFontPadding="false"
                             android:letterSpacing="0"
@@ -983,7 +994,7 @@
                     </LinearLayout>
 
                     <TextView
-                        style="@style/RunTimeText.DiagLabel"
+                        style="@style/RunTimeText.DiagLabelSm"
                         android:layout_marginTop="@dimen/rt_space_md"
                         android:text="@string/diagnostics_label_custom_overpass" />
 
@@ -1057,7 +1068,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/rt_space_xs"
+                android:paddingEnd="@dimen/rt_space_xs">
 
                 <TextView
                     style="@style/RunTimeText.DiagSection"
@@ -1065,7 +1078,7 @@
                     android:text="@string/diagnostics_section_route_simulation" />
 
                 <TextView
-                    style="@style/RunTimeText.DiagLabel"
+                    style="@style/RunTimeText.DiagLabelSm"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:gravity="end"
@@ -1073,6 +1086,7 @@
             </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_sm"
@@ -1100,7 +1114,7 @@
                         android:textStyle="normal" />
 
                     <TextView
-                        style="@style/RunTimeText.DiagLabel"
+                        style="@style/RunTimeText.DiagLabelSm"
                         android:layout_marginTop="@dimen/rt_space_md"
                         android:text="@string/diagnostics_label_saved_route" />
 
@@ -1197,7 +1211,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="@dimen/rt_space_sm"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_control_surface_low"
+                            android:background="@drawable/bg_control_surface_high"
                             android:clickable="true"
                             android:focusable="true"
                             android:fontFamily="@font/dm_sans_medium"
@@ -1207,7 +1221,7 @@
                             android:lineHeight="16sp"
                             android:minHeight="48dp"
                             android:text="@string/diagnostics_stop_simulation"
-                            android:textColor="@color/rt_on_primary"
+                            android:textColor="@color/rt_on_surface_variant"
                             android:textSize="12sp"
                             android:textStyle="normal" />
                     </LinearLayout>

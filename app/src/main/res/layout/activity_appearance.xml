@@ -42,6 +42,7 @@
                 android:includeFontPadding="false" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:id="@+id/cardPreview"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -103,7 +104,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/rt_space_md"
-                        android:gravity="bottom"
+                        android:baselineAligned="true"
                         android:orientation="horizontal">
 
                         <TextView
@@ -231,7 +232,6 @@
                                 android:id="@+id/tvModeLightSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/rt_space_xs"
                                 android:fontFamily="@font/dm_sans_regular"
                                 android:letterSpacing="0"
                                 android:lineHeight="18sp"
@@ -296,7 +296,6 @@
                                 android:id="@+id/tvModeDarkSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/rt_space_xs"
                                 android:fontFamily="@font/dm_sans_regular"
                                 android:letterSpacing="0"
                                 android:lineHeight="18sp"
@@ -361,7 +360,6 @@
                                 android:id="@+id/tvModeSystemSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/rt_space_xs"
                                 android:fontFamily="@font/dm_sans_regular"
                                 android:letterSpacing="0"
                                 android:lineHeight="18sp"

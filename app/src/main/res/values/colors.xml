@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- RunTime Sage Light Palette -->
+    <!-- 6% tint matching the design system card shadow rgba(29, 26, 5, 0.06). -->
+    <color name="rt_card_shadow">#0F1D1A05</color>
     <color name="rt_surface">#F7F6EE</color>
     <color name="rt_on_surface">#1D1A05</color>
     <color name="rt_surface_container_low">#F3F1E7</color>

@@ -136,13 +136,14 @@
             android:paddingBottom="@dimen/rt_timeline_speedometer_clearance" />
 
         <ImageView
+            style="@style/Widget.RunTime.SubtleShadow"
             android:id="@+id/ivLiveBusMarker"
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:layout_gravity="top|start"
             android:background="@drawable/bg_timeline_node_current"
             android:contentDescription="@null"
-            android:elevation="2dp"
+            android:elevation="@dimen/rt_card_elevation"
             android:importantForAccessibility="no"
             android:padding="6dp"
             android:scaleType="fitCenter"
@@ -170,6 +171,7 @@
 
     <!-- Floating graphic speedometer (hidden when panel expanded) -->
     <com.titandev.runtime.ui.timeline.SpeedGaugeView
+        style="@style/Widget.RunTime.SubtleShadow"
         android:id="@+id/speedometerDock"
         android:layout_width="76dp"
         android:layout_height="76dp"
@@ -187,6 +189,7 @@
 
     <!-- Docked bottom panel: handle, summary, pull-up details and actions -->
     <LinearLayout
+        style="@style/Widget.RunTime.SubtleShadow"
         android:id="@+id/bottomSheet"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

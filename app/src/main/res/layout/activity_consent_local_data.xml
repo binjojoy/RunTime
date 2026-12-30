@@ -10,7 +10,7 @@
 
     <include
         android:id="@+id/topBar"
-        layout="@layout/view_top_bar_back"
+        layout="@layout/view_top_bar_back_wide"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
@@ -30,6 +30,7 @@
             android:paddingBottom="@dimen/rt_space_lg">
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:id="@+id/cardConsent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -280,7 +281,7 @@
                             android:id="@+id/cbConsent"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
-                            android:layout_marginTop="1dp"
+                            android:layout_marginTop="2dp"
                             android:background="@drawable/selector_rt_consent_checkbox"
                             android:button="@null"
                             android:clickable="false"

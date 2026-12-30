@@ -117,7 +117,7 @@ public class LaunchFlowUiResourceTest {
         }) {
             assertTrue("Missing consent landmark @" + id, layout.contains("@+id/" + id));
         }
-        assertTrue(layout.contains("@layout/view_top_bar_back"));
+        assertTrue(layout.contains("@layout/view_top_bar_back_wide"));
         assertTrue(layout.contains("@drawable/ic_verified_user_filled"));
         assertTrue(layout.contains("@drawable/ic_policy"));
         assertTrue(layout.contains("@drawable/ic_description"));
@@ -149,7 +149,7 @@ public class LaunchFlowUiResourceTest {
         assertTrue(strings.contains("locally on this device"));
         assertTrue(strings.contains("No account is required"));
         assertTrue(strings.contains("I have reviewed and agree to the Privacy Policy and Terms and Conditions."));
-        assertTrue(strings.contains("Accept the agreement above to start RunTime."));
+        assertTrue(strings.contains("Accept the agreement above to continue."));
         assertTrue(strings.contains("Ready to open RunTime on this device."));
         assertTrue(strings.contains("Agree &amp; open RunTime"));
 

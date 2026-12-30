@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/rt_touch_target_min"
+    android:orientation="horizontal">
+
+    <ImageButton
+        android:id="@+id/btnBack"
+        android:layout_width="@dimen/rt_touch_target_min"
+        android:layout_height="@dimen/rt_touch_target_min"
+        android:layout_marginStart="-8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/nav_back"
+        android:padding="13dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_arrow_back"
+        android:tint="@color/rt_on_surface" />
+
+    <TextView
+        android:id="@+id/tvHeaderTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/rt_space_sm"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/dm_sans_medium"
+        android:letterSpacing="-0.015"
+        android:lineHeight="26sp"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.RunTime.HeadlineMd"
+        android:textColor="@color/rt_on_surface"
+        android:textSize="20sp"
+        android:textStyle="normal" />
+
+    <ImageButton
+        android:id="@+id/btnHeaderAction"
+        android:layout_width="@dimen/rt_touch_target_min"
+        android:layout_height="@dimen/rt_touch_target_min"
+        android:layout_marginStart="@dimen/rt_space_xs"
+        android:layout_marginEnd="-8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/nav_action"
+        android:padding="13dp"
+        android:scaleType="fitCenter"
+        android:tint="@color/rt_on_surface"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Applies the design system's 6% shadow tint (API 28+; ignored earlier). -->
+    <style name="Widget.RunTime.SubtleShadow" parent="">
+        <item name="android:outlineAmbientShadowColor">@color/rt_card_shadow</item>
+        <item name="android:outlineSpotShadowColor">@color/rt_card_shadow</item>
+    </style>
+
     <!-- Developer diagnostics typography shared by activity_diagnostics.xml -->
     <style name="RunTimeText" />
 
@@ -28,10 +34,21 @@
         <item name="android:textColor">@color/rt_on_surface_variant</item>
     </style>
 
+    <style name="RunTimeText.DiagLabelSm">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineHeight">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/rt_on_surface_variant</item>
+    </style>
+
     <style name="RunTimeText.DiagValue">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">2dp</item>
         <item name="android:fontFamily">@font/dm_sans_medium</item>
         <item name="android:textSize">15sp</item>
         <item name="android:lineHeight">20sp</item>
@@ -44,7 +61,6 @@
     <style name="RunTimeText.DiagValuePrimary">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">2dp</item>
         <item name="android:fontFamily">@font/dm_sans_medium</item>
         <item name="android:textSize">15sp</item>
         <item name="android:lineHeight">20sp</item>
@@ -57,7 +73,6 @@
     <style name="RunTimeText.DiagNum">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">2dp</item>
         <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textSize">14sp</item>
@@ -86,9 +101,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">32dp</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:fontFamily">@font/dm_sans_medium</item>
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:lineHeight">16sp</item>
+        <item name="android:lineHeight">14sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textStyle">normal</item>
         <item name="android:includeFontPadding">false</item>

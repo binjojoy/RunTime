@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- RunTime Sage Dark Palette (Pitch Black #1D1A05) -->
+    <!-- Dark mode relies on tonal elevation; shadows stay transparent. -->
+    <color name="rt_card_shadow">@android:color/transparent</color>
     <color name="rt_surface">#1D1A05</color>
     <color name="rt_on_surface">#F2F0E2</color>
     <color name="rt_surface_container_low">#24210B</color>

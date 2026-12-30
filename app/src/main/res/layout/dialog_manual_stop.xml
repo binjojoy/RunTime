@@ -5,11 +5,12 @@
     android:padding="@dimen/rt_space_md">
 
     <androidx.core.widget.NestedScrollView
+        style="@style/Widget.RunTime.SubtleShadow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_add_corridor_sheet"
         android:clipToPadding="false"
-        android:elevation="8dp"
+        android:elevation="@dimen/rt_sheet_elevation"
         android:fillViewport="false">
 
         <LinearLayout

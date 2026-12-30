@@ -114,6 +114,7 @@
                 android:textStyle="normal" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.RunTime.SubtleShadow"
                 android:id="@+id/routeMenuCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -121,7 +122,7 @@
                 android:visibility="gone"
                 app:cardBackgroundColor="@color/rt_surface"
                 app:cardCornerRadius="@dimen/rt_radius_control"
-                app:cardElevation="2dp"
+                app:cardElevation="@dimen/rt_card_elevation"
                 app:strokeWidth="0dp">
 
                 <LinearLayout

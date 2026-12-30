@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.RunTime.SubtleShadow"
     android:id="@+id/historyDeleteDialogRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_history_modal_delete"
-    android:elevation="6dp"
+    android:elevation="@dimen/rt_sheet_elevation"
     android:orientation="vertical"
     android:padding="@dimen/rt_space_lg">
 

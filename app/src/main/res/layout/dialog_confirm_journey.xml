@@ -10,6 +10,7 @@
     android:paddingBottom="@dimen/rt_space_lg">
 
     <LinearLayout
+        style="@style/Widget.RunTime.SubtleShadow"
         android:id="@+id/journeySheetContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
