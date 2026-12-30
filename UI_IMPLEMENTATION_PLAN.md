@@ -31,11 +31,11 @@ Created by UI-00 setup. This plan tracks the approved UI phase only; implementat
 | 1 | `add_bus_transport_info` | Add bus | UI-09 |
 | 2 | `add_edit_route` | Add route | UI-08 |
 | 3 | `add_route_live_boarding` | Routes | UI-07 |
-| 4 | `appearance_theme` | Appearance | UI-11 |
+| 4 | `appearance_theme` | Appearance | UI-11 | Secondary - Profile, Settings, Appearance, Developer diagnostics | `profile`, `settings`, `appearance_theme`, `developer_options` | Implemented - awaiting developer visual/device verification and green flag |
 | 5 | `bus_compass_bearing` | Direction & compass | UI-03 |
-| 6 | `consent_local_data` | Privacy & Terms Consent | UI-12 |
+| 6 | `consent_local_data` | Privacy & Terms Consent | UI-12 | Secondary - Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | In progress - Privacy policy and Terms implemented; Splash, Welcome and Consent not started |
 | 7 | `contextual_prompts_bottom_sheets` | Feedback & Prompt Library | UI-03 / UI-13 |
-| 8 | `developer_options` | Developer Diagnostics | UI-11 |
+| 8 | `developer_options` | Developer Diagnostics | UI-11 | Secondary - Profile, Settings, Appearance, Developer diagnostics | `profile`, `settings`, `appearance_theme`, `developer_options` | Implemented - awaiting developer visual/device verification and green flag |
 | 9 | `home_dark_mode` | Home (Dark Mode) | UI-04 |
 | 10 | `home_first_use` | Home (First Use) | UI-04 |
 | 11 | `home_light` | Home | UI-04 |
@@ -48,16 +48,16 @@ Created by UI-00 setup. This plan tracks the approved UI phase only; implementat
 | 18 | `location_permissions_gps` | Location Permissions & GPS | UI-13 |
 | 19 | `not_found_empty_states` | Empty, Permission & Not-Found States | UI-13 |
 | 20 | `offline_connection_states` | Loading, Offline & Validation States | UI-13 |
-| 21 | `privacy_policy` | Privacy Policy | UI-12 |
-| 22 | `profile` | Local Profile | UI-11 |
+| 21 | `privacy_policy` | Privacy Policy | UI-12 | Secondary - Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | In progress - Privacy policy and Terms implemented; Splash, Welcome and Consent not started |
+| 22 | `profile` | Local Profile | UI-11 | Secondary - Profile, Settings, Appearance, Developer diagnostics | `profile`, `settings`, `appearance_theme`, `developer_options` | Implemented - awaiting developer visual/device verification and green flag |
 | 23 | `runtime_interactive_prototype` | RunTime — Interactive Prototype | Cross-cutting reference (not a shipping screen) |
 | 24 | `runtime_screen_condition_flowchart` | RunTime — Screen & Condition Flowchart | Cross-cutting reference |
-| 25 | `runtime_splash` | RunTime — Splash | UI-12 |
+| 25 | `runtime_splash` | RunTime — Splash | UI-12 | Secondary - Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | In progress - Privacy policy and Terms implemented; Splash, Welcome and Consent not started |
 | 26 | `search` | Search | UI-05 |
 | 27 | `search_results_available_buses` | Available buses | UI-06 |
-| 28 | `settings` | Settings | UI-11 |
-| 29 | `terms_and_conditions` | Terms and Conditions | UI-12 |
-| 30 | `welcome_to_runtime` | Welcome to RunTime | UI-12 |
+| 28 | `settings` | Settings | UI-11 | Secondary - Profile, Settings, Appearance, Developer diagnostics | `profile`, `settings`, `appearance_theme`, `developer_options` | Implemented - awaiting developer visual/device verification and green flag |
+| 29 | `terms_and_conditions` | Terms and Conditions | UI-12 | Secondary - Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | In progress - Privacy policy and Terms implemented; Splash, Welcome and Consent not started |
+| 30 | `welcome_to_runtime` | Welcome to RunTime | UI-12 | Secondary - Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | In progress - Privacy policy and Terms implemented; Splash, Welcome and Consent not started |
 
 ## Prompt sequence & status
 
@@ -74,12 +74,12 @@ Created by UI-00 setup. This plan tracks the approved UI phase only; implementat
 | UI-08 | Add/Edit Route | `add_edit_route` | Implemented - pending developer visual/device verification and green flag |
 | UI-09 | Add/Manage Bus | `add_bus_transport_info` | Implemented - pending developer visual/device verification and green flag |
 | UI-10 | Secondary — History & journey detail | `journey_history`, `journey_summary_detail` | Implemented - developer-approved and committed |
-| UI-11 | Secondary — Profile, Settings, Appearance, Developer diagnostics | `profile`, `settings`, `appearance_theme`, `developer_options` | In progress — Profile implemented; Settings/Appearance/Diagnostics pending |
-| UI-12 | Secondary — Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | Not started |
+| UI-11 | Secondary - Profile, Settings, Appearance, Developer diagnostics | `profile`, `settings`, `appearance_theme`, `developer_options` | Implemented - awaiting developer visual/device verification and green flag |
+| UI-12 | Secondary - Splash, Welcome, Consent, Privacy policy, Terms | `runtime_splash`, `welcome_to_runtime`, `consent_local_data`, `privacy_policy`, `terms_and_conditions` | In progress - Privacy policy and Terms implemented; Splash, Welcome and Consent not started |
 | UI-13 | Secondary — Permissions/GPS, notifications, offline/empty/error states, prompt sheets | `location_permissions_gps`, `offline_connection_states`, `not_found_empty_states`, `live_tracking_notification`, `contextual_prompts_bottom_sheets`, `live_tracking_edge_cases` | Not started |
 | UI-14 | Final QA & visual review across all 30 references | all screens + `runtime_screen_condition_flowchart`, `runtime_interactive_prototype` | Not started |
 
-*UI-00 is the setup task. UI-01, UI-05, UI-06 and UI-10 are implemented, developer-approved and committed; UI-02, UI-03, UI-04, UI-07, UI-08 and UI-09 are implemented and awaiting developer on-device/visual verification and green flag; the UI-11 Local Profile screen is implemented and awaiting developer verification, while the remaining UI-11 screens (Settings, Appearance/Theme, Developer diagnostics) and UI-12 onward remain "Not started".*
+*UI-00 is the setup task. UI-01, UI-05, UI-06 and UI-10 are implemented, developer-approved and committed; UI-02, UI-03, UI-04, UI-07, UI-08, UI-09 and UI-11 (Profile, Settings, Appearance, Developer diagnostics) are implemented and awaiting developer on-device/visual verification and green flag; UI-12 Privacy policy and Terms are implemented and awaiting developer verification, while Splash, Welcome to RunTime, Consent and UI-13 onward remain "Not started".*
 
 ## UI-01 implementation notes (completed; developer-approved)
 
@@ -183,6 +183,15 @@ Created by UI-00 setup. This plan tracks the approved UI phase only; implementat
 - **Accessibility & preservation:** Back, edit and rows have descriptive content descriptions/labels; avatar and decorative icons are hidden from accessibility; edit and dialog actions meet 48dp touch targets and rows meet 64dp; long names ellipsize on one line per design and dialog content scrolls. Pure Java 17 + XML/ViewBinding; Room 2.8.5 schema 8 with no migration or schema change; app still starts empty; version stays `0.3.10-alpha` / `versionCode 18`; no design sample data, hardcoded version string, cloud/auth/analytics SDK or prototype control was added.
 - **Verification:** Added `ProfileIdentityTest` (4 cases: blank/default, trim/collapse/cap, design initials, long-name initials) and `ProfileUiResourceTest` (5 cases: layout landmarks/geometry/icons/accessibility, edit dialog contract, exact profile copy/plurals, local persistence/live queries/navigation wiring, privacy page + appearance shortcut). Agent ran `.\gradlew.bat assembleDebug testDebugUnitTest`: **510 tests across 75 suites, 0 failures/errors/skipped**. No on-device/light-dark visual verification was run by the agent; developer visual/device verification and green flag remain pending (no commit/push/release; version stays `0.3.10-alpha` / `versionCode 18`).
 
+## UI-12 implementation notes (Prompt 12: Settings, Appearance, Developer diagnostics, Privacy policy and Terms; awaiting developer verification)
+
+- **Settings:** Rebuilt `fragment_settings.xml` and `SettingsFragment` to `design_ref/final/final_ui/settings/code.html`: shared back top bar, feedback banner, Appearance card with Light/Dark/System inline radio buttons and state label, Alerts card with three `RunTimeSwitch` controls (confirmed traffic alerts, unexpected halt alerts, detailed ongoing notification), Journey suggestions card with real opt-in permission flow and confirmation modal, Privacy & local data card with live saved-route/confirmed-journey counts, Privacy disclosure link and confirmed Delete detection data action, About card with OpenStreetMap attribution, dynamic `BuildConfig.VERSION_NAME` version row, 7-tap developer unlock (no visible dev-mode switch), and a Developer options row that is hidden until unlocked. All switches write the existing `AppPreferences` keys; thresholds/sensitivity/custom Overpass were moved out of Settings into Developer diagnostics.
+- **Appearance:** Added `AppearanceActivity` (`activity_appearance.xml`, registered in the manifest) matching `appearance_theme/code.html`: shared back top bar, live mini preview card (real first saved route or `No saved routes yet`, current time, fixed Light/Dark preview tokens and selected mode label) and three radio rows (Light/Dark/System only, no extra palettes). Selecting a mode persists through `AppPreferences.setThemeMode`, applies AppCompat night mode immediately and survives restart. Profile's Appearance row now opens this dedicated screen.
+- **Developer diagnostics:** Rebuilt `activity_diagnostics.xml` and `DiagnosticsActivity` to `developer_options/code.html`, gated by `prefs.isDevModeEnabled()` (finishes when not unlocked): real refreshed timestamp and Refresh button, feedback banner, GPS & permissions, route progress/stop matching, active trip & recovery, local database counts (including mapped-only stops, confirmed non-synthetic journeys, synthetic trips, Room DB version and real local DB file size), automatic journey suggestion evaluation, Test preferences (20-500 m stop radius, 1-30 min stationary warning with validation and save, Low/Standard/High sensitivity, custom Overpass URL, verbose logging), and Route simulation with real saved-route spinner, live status box, Start/Stop using existing `LiveTrackingService` simulation/stop intents and confirmed Delete synthetic trips via `TripDao.deleteSyntheticDebugTrips`. Prototype-only trigger buttons (`Active-trip conflict`, `Start failure`, `Completed`) were not shipped; state comes from real tracking/session data. Unavailable provider/satellite/bearing fields are shown as `Not available` instead of invented values.
+- **Privacy policy & Terms:** Updated the privacy policy copy and structure to be truthful: local Room/SharedPreferences storage with no cloud account or sync and no analytics, precise foreground location only while the user records a live trip, optional background/activity permissions only for opt-in automatic suggestions, external OpenStreetMap services (Nominatim, Overpass, OSRM) used when online for place/corridor lookups, local-only SAF exports, and accurate OpenStreetMap contributor/ODbL attribution. Added `TermsActivity` (`activity_terms.xml`, registered in the manifest) matching `terms_and_conditions/code.html` with shared back top bar and local personal-commute, timing-estimate and OpenStreetMap map-data wording; Privacy links to Terms. No consent screen exists yet; onboarding remains the existing MainActivity dialog.
+- **Shared UI & accessibility:** Added reusable `RunTimeSwitch` (48dp touch target, 48x28dp track, 20dp thumb, 140ms shared easing, real Switch/checkable semantics and On/Off state descriptions), `RunTimeConfirmDialog` bottom-aligned confirmation modal matching the 24dp/380dp design, shared feedback/theme/input/sensitivity/status drawables, and `RunTimeTypography`-applied text metrics. Switches have labels/descriptions and rows expose real control states; decorative icons are hidden from accessibility.
+- **Reused modules & preservation:** Reused `SettingsActivity`/`SettingsFragment`, `AppPreferences`, `DiagnosticsActivity`, `JourneyDetectionManager`, `TrackingSessionStore`, `TrackingRecoveryStore`, `LiveTrackingService`, existing repositories/DAOs and `PrivacyPolicyActivity`; added only sync read helpers (`TripDao.countCompletedJourneysSync`, `StopDao.countMappedSync`) and made `AppDatabase.DB_NAME` public for real DB size display. No Room schema change (remains 8), no new preferences keys, no sample/dummy data, no WebView/Kotlin/Compose/cloud/auth/analytics; app still starts empty and version stays `0.3.10-alpha` / `versionCode 18`.
+- **Verification:** Agent ran `.\gradlew.bat assembleDebug` and `.\gradlew.bat testDebugUnitTest`: **515 tests across 76 suites, 0 failures/errors/skipped**, including new `SettingsUiResourceTest` (5 cases) and updated `ProfileUiResourceTest`. Developer on-device light/dark visual verification, persistence/restart, permission flows, diagnostics simulation/synthetic deletion and green flag remain pending; no commit/push/release performed.
 ## Existing modules to reuse
 
 Do not create parallel data models, storage or tracking engines. Extend these existing pieces if a screen needs data exposure:

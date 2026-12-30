@@ -33,6 +33,7 @@ import com.titandev.runtime.databinding.DialogEditDisplayNameBinding;
 import com.titandev.runtime.domain.ProfileIdentity;
 import com.titandev.runtime.ui.RunTimeTypography;
 import com.titandev.runtime.ui.privacy.PrivacyPolicyActivity;
+import com.titandev.runtime.ui.settings.AppearanceActivity;
 import com.titandev.runtime.ui.settings.SettingsActivity;
 
 /**
@@ -81,7 +82,7 @@ public class ProfileActivity extends AppCompatActivity {
         binding.rowJourneyHistory.setOnClickListener(v ->
                 startActivity(MainActivity.createTabIntent(this, R.id.nav_history)));
         binding.rowAppearance.setOnClickListener(v ->
-                startActivity(SettingsActivity.createAppearanceIntent(this)));
+                startActivity(AppearanceActivity.createIntent(this)));
         binding.rowSettings.setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         binding.rowPrivacy.setOnClickListener(v ->

@@ -119,6 +119,10 @@ public interface TripDao {
             + "AND actualCompletionMillis IS NOT NULL AND isSyntheticDebugData = 0")
     LiveData<Integer> observeCompletedJourneyCount();
 
+    @Query("SELECT COUNT(*) FROM trips WHERE journeyStatus = 'COMPLETED' "
+            + "AND actualCompletionMillis IS NOT NULL AND isSyntheticDebugData = 0")
+    int countCompletedJourneysSync();
+
     @Query("SELECT COUNT(*) FROM trips WHERE startStopId = :stopId OR endStopId = :stopId "
             + "OR routeOriginStopId = :stopId OR boardingStopId = :stopId "
             + "OR alightingStopId = :stopId")

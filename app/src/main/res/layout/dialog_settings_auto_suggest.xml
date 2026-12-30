@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/rt_space_lg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_settings_auto_sheet"
+        android:elevation="@dimen/rt_sheet_elevation"
+        android:orientation="vertical"
+        android:padding="@dimen/rt_space_lg">
+
+        <TextView
+            android:id="@+id/tvAutoDialogTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans_medium"
+            android:letterSpacing="-0.011"
+            android:lineHeight="24sp"
+            android:text="@string/settings_auto_suggest_dialog_title"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="18sp"
+            android:textStyle="normal"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/tvAutoDialogBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_regular"
+            android:letterSpacing="0"
+            android:lineHeight="18sp"
+            android:text="@string/settings_auto_suggest_dialog_body"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="13sp"
+            android:textStyle="normal"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/btnAutoContinue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:background="@drawable/bg_action_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:minHeight="48dp"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_space_lg"
+            android:text="@string/settings_auto_suggest_continue"
+            android:textColor="@color/rt_on_primary"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/btnAutoKeepOff"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_xs"
+            android:background="@drawable/bg_history_text_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="16sp"
+            android:minHeight="44dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/settings_auto_suggest_keep_off"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+</LinearLayout>

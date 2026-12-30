@@ -132,7 +132,7 @@ public class ProfileUiResourceTest {
         assertTrue(activity.contains("prefs.setProfileDisplayName(entered)"));
         assertTrue(activity.contains("MainActivity.createTabIntent(this, R.id.nav_routes)"));
         assertTrue(activity.contains("MainActivity.createTabIntent(this, R.id.nav_history)"));
-        assertTrue(activity.contains("SettingsActivity.createAppearanceIntent(this)"));
+        assertTrue(activity.contains("AppearanceActivity.createIntent(this)"));
         assertTrue(activity.contains("new Intent(this, SettingsActivity.class)"));
         assertTrue(activity.contains("new Intent(this, PrivacyPolicyActivity.class)"));
         assertTrue(activity.contains("setContentDescription"));
@@ -195,20 +195,16 @@ public class ProfileUiResourceTest {
         assertTrue(privacyActivity.contains("binding.topBar.btnBack.setOnClickListener"));
         assertTrue(privacyActivity.contains("privacy_title"));
 
+        assertTrue(manifest.contains(".ui.settings.AppearanceActivity"));
+        assertTrue(manifest.contains(".ui.privacy.TermsActivity"));
+
         String strings = read("app/src/main/res/values/strings.xml");
-        assertTrue(strings.contains(
-                "<string name=\"privacy_section_data_body\">Saved routes, buses, stop timings, "
-                        + "and journey history are stored locally on your device. RunTime does not "
-                        + "use cloud accounts, remote sync, or analytics.</string>"));
-        assertTrue(strings.contains(
-                "<string name=\"privacy_section_location_body\">Precise foreground location is "
-                        + "used only during active live trip tracking. Optional notifications and "
-                        + "automatic journey suggestions are off by default and controlled "
-                        + "separately in Settings.</string>"));
-        assertTrue(strings.contains(
-                "<string name=\"privacy_section_osm_body\">Stop and corridor map lookups use "
-                        + "OpenStreetMap data (© OpenStreetMap contributors) when you search or "
-                        + "load route corridors.</string>"));
+        assertTrue(strings.contains("stored locally on your device"));
+        assertTrue(strings.contains("no cloud account, remote sync, or analytics"));
+        assertTrue(strings.contains("Precise foreground location is used only while you record a live trip"));
+        assertTrue(strings.contains("Nominatim, Overpass and OSRM"));
+        assertTrue(strings.contains("OpenStreetMap contributors"));
+        assertTrue(strings.contains("Open Database License (ODbL)"));
     }
 
     private static String read(String relativePath) throws IOException {

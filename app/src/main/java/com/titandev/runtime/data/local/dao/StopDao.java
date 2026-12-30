@@ -36,4 +36,7 @@ public interface StopDao {
 
     @Query("SELECT COUNT(*) FROM stops")
     int countSync();
+
+    @Query("SELECT COUNT(*) FROM stops WHERE hasCoordinates = 1")
+    int countMappedSync();
 }

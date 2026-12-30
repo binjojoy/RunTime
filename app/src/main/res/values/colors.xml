@@ -36,4 +36,15 @@
     <color name="rt_primary_container_30">#4D7FB069</color>
     <!-- Active session banner: primaryContainer/35 over surface. -->
     <color name="rt_session_banner_surface">#CDDEBF</color>
+    <!-- Fixed preview colors for the Appearance screen (never theme-overridden by night mode). -->
+    <color name="rt_preview_light_surface">#EFECE0</color>
+    <color name="rt_preview_light_text">#1D1A05</color>
+    <color name="rt_preview_light_track">#D9D4C3</color>
+    <color name="rt_preview_light_accent">#386626</color>
+    <color name="rt_preview_light_on_accent">#FFFFFF</color>
+    <color name="rt_preview_dark_surface">#2C2810</color>
+    <color name="rt_preview_dark_text">#F2F0E2</color>
+    <color name="rt_preview_dark_track">#363218</color>
+    <color name="rt_preview_dark_accent">#7FB069</color>
+    <color name="rt_preview_dark_on_accent">#1D1A05</color>
 </resources>

@@ -11,9 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="@dimen/rt_screen_gutter"
+        android:paddingStart="@dimen/rt_screen_gutter"
         android:paddingTop="@dimen/rt_space_md"
-        android:paddingBottom="@dimen/rt_space_2xl">
+        android:paddingEnd="@dimen/rt_screen_gutter"
+        android:paddingBottom="@dimen/rt_space_xl">
 
         <include
             android:id="@+id/topBar"
@@ -21,247 +22,1216 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:lineSpacingMultiplier="1.2"
-            android:text="@string/diagnostics_subtitle"
-            android:textAppearance="@style/TextAppearance.RunTime.BodyMd"
-            android:textColor="@color/rt_on_surface_variant" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDiagnosticsRefresh"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/rt_button_height"
-            android:layout_marginTop="@dimen/rt_space_md"
-            android:fontFamily="@font/dm_sans_medium"
-            android:text="@string/diagnostics_btn_refresh"
-            android:textAllCaps="false"
-            app:cornerRadius="@dimen/rt_radius_control" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xl"
-            android:layout_marginStart="@dimen/rt_space_xs"
-            android:text="@string/diagnostics_section_gps"
-            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
-            android:textColor="@color/rt_primary" />
-
-        <com.google.android.material.card.MaterialCardView
+        <!-- Diagnostic header & refresh row -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
-            app:cardCornerRadius="@dimen/rt_radius_card"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
-
-            <TextView
-                android:id="@+id/tvGpsSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.25"
-                android:padding="@dimen/rt_space_lg"
-                android:text="@string/diagnostics_loading"
-                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
-                android:textColor="@color/rt_on_surface" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xl"
-            android:layout_marginStart="@dimen/rt_space_xs"
-            android:text="@string/diagnostics_section_progress"
-            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
-            android:textColor="@color/rt_primary" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
-            app:cardCornerRadius="@dimen/rt_radius_card"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
-
-            <TextView
-                android:id="@+id/tvProgressSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.25"
-                android:padding="@dimen/rt_space_lg"
-                android:text="@string/diagnostics_loading"
-                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
-                android:textColor="@color/rt_on_surface" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xl"
-            android:layout_marginStart="@dimen/rt_space_xs"
-            android:text="@string/diagnostics_section_database"
-            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
-            android:textColor="@color/rt_primary" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
-            app:cardCornerRadius="@dimen/rt_radius_card"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
-
-            <TextView
-                android:id="@+id/tvDatabaseSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.25"
-                android:padding="@dimen/rt_space_lg"
-                android:text="@string/diagnostics_loading"
-                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
-                android:textColor="@color/rt_on_surface" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xl"
-            android:layout_marginStart="@dimen/rt_space_xs"
-            android:text="@string/diagnostics_section_detection"
-            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
-            android:textColor="@color/rt_primary" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
-            app:cardCornerRadius="@dimen/rt_radius_card"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
-
-            <TextView
-                android:id="@+id/tvDetectionSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.25"
-                android:padding="@dimen/rt_space_lg"
-                android:text="@string/diagnostics_loading"
-                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
-                android:textColor="@color/rt_on_surface" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xl"
-            android:layout_marginStart="@dimen/rt_space_xs"
-            android:text="@string/diagnostics_section_test_state"
-            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
-            android:textColor="@color/rt_on_surface" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
-            app:cardCornerRadius="@dimen/rt_radius_card"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
-
-            <TextView
-                android:id="@+id/tvTestStateSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingMultiplier="1.25"
-                android:padding="@dimen/rt_space_lg"
-                android:text="@string/diagnostics_loading"
-                android:textAppearance="@style/TextAppearance.RunTime.BodySm"
-                android:textColor="@color/rt_on_surface" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_xl"
-            android:layout_marginStart="@dimen/rt_space_xs"
-            android:text="@string/diagnostics_section_controls"
-            android:textAppearance="@style/TextAppearance.RunTime.LabelMd"
-            android:textColor="@color/rt_primary" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/rt_space_sm"
-            app:cardBackgroundColor="@color/rt_surface_container"
-            app:cardCornerRadius="@dimen/rt_radius_card"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/rt_outline_variant"
-            app:strokeWidth="1dp">
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:background="@drawable/bg_control_surface_low"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingTop="@dimen/rt_space_sm"
+            android:paddingEnd="@dimen/rt_space_sm"
+            android:paddingBottom="@dimen/rt_space_sm">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/rt_space_lg">
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/diagnostics_route_label"
-                    android:textAppearance="@style/TextAppearance.RunTime.TitleSm"
-                    android:textColor="@color/rt_on_surface" />
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="14sp"
+                    android:text="@string/diagnostics_header_title"
+                    android:textColor="@color/rt_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
 
-                <Spinner
-                    android:id="@+id/spinnerSimRoute"
+                <TextView
+                    android:id="@+id/tvDiagUpdated"
+                    style="@style/RunTimeText.DiagNumSmall"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/diagnostics_value_updated_placeholder" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnDiagnosticsRefresh"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:background="@drawable/bg_action_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minHeight="40dp"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_md">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_refresh"
+                    android:tint="@color/rt_on_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0"
+                    android:lineHeight="14sp"
+                    android:text="@string/diagnostics_refresh"
+                    android:textColor="@color/rt_on_primary"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Feedback banner -->
+        <LinearLayout
+            android:id="@+id/feedbackBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:background="@drawable/bg_feedback_banner"
+            android:elevation="@dimen/rt_card_elevation"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/rt_touch_target_min"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingTop="@dimen/rt_space_sm"
+            android:paddingEnd="@dimen/rt_space_xs"
+            android:paddingBottom="@dimen/rt_space_sm"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivDiagFeedbackIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_check_circle_filled"
+                android:tint="@color/rt_primary" />
+
+            <TextView
+                android:id="@+id/tvDiagFeedbackText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:layout_weight="1"
+                android:fontFamily="@font/dm_sans_regular"
+                android:includeFontPadding="false"
+                android:letterSpacing="0"
+                android:lineHeight="18sp"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="13sp"
+                android:textStyle="normal" />
+
+            <ImageButton
+                android:id="@+id/btnDiagFeedbackClose"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/diagnostics_feedback_dismiss"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_close"
+                android:tint="@color/rt_on_surface_variant" />
+        </LinearLayout>
+
+        <!-- 2. GPS & permissions -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/RunTimeText.DiagSection"
+                android:text="@string/diagnostics_section_gps_permissions" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/rt_space_xs"
-                    android:minHeight="@dimen/rt_touch_target_min" />
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnStartSimulation"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/rt_button_height"
-                    android:layout_marginTop="@dimen/rt_space_md"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:text="@string/diagnostics_btn_start_simulation"
-                    android:textAllCaps="false"
-                    app:cornerRadius="@dimen/rt_radius_control" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnStopSimulationTrip"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/rt_button_height"
-                    android:layout_marginTop="@dimen/rt_space_sm"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:text="@string/diagnostics_btn_stop_simulation"
-                    android:textAllCaps="false"
-                    app:cornerRadius="@dimen/rt_radius_control" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnDeleteSyntheticTrips"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_location_access" />
+
+                            <TextView
+                                android:id="@+id/tvLocationAccess"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_background_access" />
+
+                            <TextView
+                                android:id="@+id/tvBackgroundAccess"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_gps_fix" />
+
+                            <TextView
+                                android:id="@+id/tvGpsFix"
+                                style="@style/RunTimeText.DiagNum" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_last_fix_age" />
+
+                            <TextView
+                                android:id="@+id/tvFixAge"
+                                style="@style/RunTimeText.DiagNum" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:background="@color/rt_outline_variant" />
+
+                    <TextView
+                        android:id="@+id/btnGpsDetails"
+                        style="@style/RunTimeText.DiagDetailsToggle"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:text="@string/diagnostics_details" />
+
+                    <LinearLayout
+                        android:id="@+id/detailsGps"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvGpsDetailProvider"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:id="@+id/tvGpsDetailSats"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvGpsDetailBearing"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:id="@+id/tvGpsDetailRawSpeed"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 3. Route progress & stop matching -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/RunTimeText.DiagSection"
+                android:text="@string/diagnostics_section_route_progress" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/rt_button_height"
-                    android:layout_marginTop="@dimen/rt_space_sm"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:text="@string/diagnostics_btn_delete_synthetic"
-                    android:textAllCaps="false"
-                    app:cornerRadius="@dimen/rt_radius_control" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_matched_route" />
+
+                            <TextView
+                                android:id="@+id/tvMatchedRoute"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_matching_state" />
+
+                            <TextView
+                                android:id="@+id/tvMatchingState"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_current_stop" />
+
+                            <TextView
+                                android:id="@+id/tvCurrentStop"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_next_stop" />
+
+                            <TextView
+                                android:id="@+id/tvNextStop"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:background="@color/rt_outline_variant" />
+
+                    <TextView
+                        android:id="@+id/btnProgressDetails"
+                        style="@style/RunTimeText.DiagDetailsToggle"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:text="@string/diagnostics_details" />
+
+                    <LinearLayout
+                        android:id="@+id/detailsProgress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvCorridorOffset"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:id="@+id/tvStopIndex"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvDwellTimer"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:id="@+id/tvConfidence"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_width="0dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 4. Active trip & recovery -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/RunTimeText.DiagSection"
+                android:text="@string/diagnostics_section_active_trip" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_trip_service" />
+
+                            <TextView
+                                android:id="@+id/tvTripService"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_recovery_checkpoint" />
+
+                            <TextView
+                                android:id="@+id/tvRecoveryCheckpoint"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:background="@color/rt_outline_variant" />
+
+                    <TextView
+                        android:id="@+id/btnActiveDetails"
+                        style="@style/RunTimeText.DiagDetailsToggle"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:text="@string/diagnostics_details" />
+
+                    <LinearLayout
+                        android:id="@+id/detailsActive"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvForegroundService"
+                            style="@style/RunTimeText.DiagNumSmall"
+                            android:layout_width="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvLastCheckpoint"
+                            style="@style/RunTimeText.DiagNumSmall"
+                            android:layout_width="0dp"
+                            android:layout_weight="1" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 5. Local database -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/RunTimeText.DiagSection"
+                android:text="@string/diagnostics_section_database" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_saved_routes" />
+
+                            <TextView
+                                android:id="@+id/tvDbRoutes"
+                                style="@style/RunTimeText.DiagNum" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_mapped_stops" />
+
+                            <TextView
+                                android:id="@+id/tvDbStops"
+                                style="@style/RunTimeText.DiagNum" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_confirmed_journeys" />
+
+                            <TextView
+                                android:id="@+id/tvDbConfirmedJourneys"
+                                style="@style/RunTimeText.DiagNum" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_synthetic_trips" />
+
+                            <TextView
+                                android:id="@+id/tvDbSyntheticTrips"
+                                style="@style/RunTimeText.DiagNum" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@color/rt_outline_variant" />
+
+                    <TextView
+                        style="@style/RunTimeText.DiagLabel"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:text="@string/diagnostics_label_schema_storage" />
+
+                    <TextView
+                        android:id="@+id/tvDbSchemaStorage"
+                        style="@style/RunTimeText.DiagNumSmall"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 6. Automatic journey suggestions -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/RunTimeText.DiagSection"
+                android:text="@string/diagnostics_section_auto_suggestions" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_evaluation_state" />
+
+                            <TextView
+                                android:id="@+id/tvEvaluationState"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_activity_permission" />
+
+                            <TextView
+                                android:id="@+id/tvActivityPermission"
+                                style="@style/RunTimeText.DiagValue" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:background="@color/rt_outline_variant" />
+
+                    <TextView
+                        android:id="@+id/btnAutoDetails"
+                        style="@style/RunTimeText.DiagDetailsToggle"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:text="@string/diagnostics_details" />
+
+                    <LinearLayout
+                        android:id="@+id/detailsAuto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvLastCheck"
+                            style="@style/RunTimeText.DiagNumSmall"
+                            android:layout_width="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvWindowGate"
+                            style="@style/RunTimeText.DiagNumSmall"
+                            android:layout_width="0dp"
+                            android:layout_weight="1" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 7. Test preferences -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/RunTimeText.DiagSection"
+                android:text="@string/diagnostics_section_test_preferences" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_stop_radius" />
+
+                            <EditText
+                                android:id="@+id/inputStopRadius"
+                                style="@style/RunTimeText.DiagInput"
+                                android:autofillHints="none"
+                                android:importantForAutofill="no"
+                                android:contentDescription="@string/diagnostics_label_stop_radius" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/diagnostics_label_stationary_warn" />
+
+                            <EditText
+                                android:id="@+id/inputStationaryWarning"
+                                style="@style/RunTimeText.DiagInput"
+                                android:autofillHints="none"
+                                android:importantForAutofill="no"
+                                android:contentDescription="@string/diagnostics_label_stationary_warn" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvThresholdStatus"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/diagnostics_threshold_valid_range"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/btnSaveThresholds"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:background="@drawable/bg_action_primary"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:minHeight="40dp"
+                            android:paddingStart="@dimen/rt_space_lg"
+                            android:paddingEnd="@dimen/rt_space_lg"
+                            android:text="@string/diagnostics_save"
+                            android:textColor="@color/rt_on_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@color/rt_outline_variant" />
+
+                    <TextView
+                        style="@style/RunTimeText.DiagLabel"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:text="@string/diagnostics_label_sensitivity" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:background="@drawable/bg_control_surface_low"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/rt_space_xs">
+
+                        <TextView
+                            android:id="@+id/btnSensitivityLow"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_sensitivity_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:minHeight="40dp"
+                            android:text="@string/diagnostics_sensitivity_low"
+                            android:textColor="@color/rt_sensitivity_text"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/btnSensitivityStandard"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_sensitivity_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:minHeight="40dp"
+                            android:text="@string/diagnostics_sensitivity_standard"
+                            android:textColor="@color/rt_sensitivity_text"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/btnSensitivityHigh"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_sensitivity_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:minHeight="40dp"
+                            android:text="@string/diagnostics_sensitivity_high"
+                            android:textColor="@color/rt_sensitivity_text"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/RunTimeText.DiagLabel"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:text="@string/diagnostics_label_custom_overpass" />
+
+                    <EditText
+                        android:id="@+id/inputOverpassUrl"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:background="@drawable/bg_settings_input"
+                        android:contentDescription="@string/diagnostics_label_custom_overpass"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:includeFontPadding="false"
+                        android:inputType="textUri"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:textColor="@color/rt_on_surface"
+                        android:textColorHint="@color/rt_on_surface_variant"
+                        android:textSize="14sp"
+                        android:textStyle="normal" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@color/rt_outline_variant" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/RunTimeText.DiagValue"
+                                android:layout_marginTop="0dp"
+                                android:text="@string/diagnostics_label_verbose_logging" />
+
+                            <TextView
+                                style="@style/RunTimeText.DiagLabel"
+                                android:text="@string/settings_dev_verbose_summary" />
+                        </LinearLayout>
+
+                        <com.titandev.runtime.ui.widget.RunTimeSwitch
+                            android:id="@+id/switchDevVerboseLogging"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:contentDescription="@string/diagnostics_label_verbose_logging" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 8. Route simulation -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_lg"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/RunTimeText.DiagSection"
+                    android:layout_marginStart="0dp"
+                    android:text="@string/diagnostics_section_route_simulation" />
+
+                <TextView
+                    style="@style/RunTimeText.DiagLabel"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:text="@string/diagnostics_simulation_marker" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/diagnostics_simulation_note"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        style="@style/RunTimeText.DiagLabel"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:text="@string/diagnostics_label_saved_route" />
+
+                    <Spinner
+                        android:id="@+id/spinnerSimRoute"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:background="@drawable/bg_settings_input"
+                        android:contentDescription="@string/diagnostics_label_saved_route"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:spinnerMode="dropdown" />
+
+                    <LinearLayout
+                        android:id="@+id/simStatusBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_control_surface_low"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_md">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvSimStatusLabel"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:includeFontPadding="false"
+                                android:letterSpacing="0"
+                                android:lineHeight="16sp"
+                                android:text="@string/diagnostics_status_ready"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="12sp"
+                                android:textStyle="normal" />
+
+                            <TextView
+                                android:id="@+id/tvSimStatusBadge"
+                                style="@style/RunTimeText.DiagNumSmall"
+                                android:layout_marginStart="@dimen/rt_space_sm"
+                                android:text="@string/diagnostics_status_idle" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvSimStatusDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/diagnostics_status_ready_desc"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnStartSimulation"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_action_primary"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:minHeight="48dp"
+                            android:text="@string/diagnostics_start_simulation"
+                            android:textColor="@color/rt_on_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/btnStopSimulationTrip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_control_surface_low"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:minHeight="48dp"
+                            android:text="@string/diagnostics_stop_simulation"
+                            android:textColor="@color/rt_on_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnDeleteSyntheticTrips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_action_danger"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:minHeight="44dp"
+                        android:text="@string/diagnostics_delete_synthetic_trips"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -1,31 +1,39 @@
 package com.titandev.runtime.ui.settings;
 
 import android.Manifest;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 import com.titandev.runtime.BuildConfig;
 import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.AppPreferences;
+import com.titandev.runtime.databinding.DialogSettingsAutoSuggestBinding;
 import com.titandev.runtime.databinding.FragmentSettingsBinding;
-import com.titandev.runtime.domain.StopDetectionSensitivity;
 import com.titandev.runtime.permission.OemGuidanceProfile;
 import com.titandev.runtime.permission.SettingsGuidance;
 import com.titandev.runtime.permission.SettingsHandoffLauncher;
@@ -34,6 +42,9 @@ import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
 import com.titandev.runtime.ui.diagnostics.DiagnosticsActivity;
+import com.titandev.runtime.ui.privacy.PrivacyPolicyActivity;
+import com.titandev.runtime.ui.widget.RunTimeConfirmDialog;
+import com.titandev.runtime.ui.widget.RunTimeSwitch;
 
 public class SettingsFragment extends Fragment {
 
@@ -50,6 +61,7 @@ public class SettingsFragment extends Fragment {
     private boolean updatingAutoSwitch = false;
     private boolean enableFlowPending = false;
     private boolean awaitingBackgroundSettings = false;
+    private int versionTapCount = 0;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -139,98 +151,26 @@ public class SettingsFragment extends Fragment {
         } else {
             binding.topBar.btnBack.setVisibility(View.GONE);
         }
+        binding.btnFeedbackClose.setOnClickListener(v -> hideFeedback());
 
-        binding.txtVersion.setText(getString(R.string.settings_version_format, BuildConfig.VERSION_NAME));
-
-        int currentTheme = prefs.getThemeMode();
-        if (currentTheme == AppPreferences.THEME_LIGHT) {
-            binding.toggleTheme.check(R.id.btn_theme_light);
-        } else if (currentTheme == AppPreferences.THEME_DARK) {
-            binding.toggleTheme.check(R.id.btn_theme_dark);
-        } else {
-            binding.toggleTheme.check(R.id.btn_theme_system);
-        }
-        updateThemeSummary(currentTheme);
-
-        binding.toggleTheme.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) {
-                return;
-            }
-            int selectedTheme;
-            if (checkedId == R.id.btn_theme_light) {
-                selectedTheme = AppPreferences.THEME_LIGHT;
-            } else if (checkedId == R.id.btn_theme_dark) {
-                selectedTheme = AppPreferences.THEME_DARK;
-            } else {
-                selectedTheme = AppPreferences.THEME_SYSTEM;
-            }
-            prefs.setThemeMode(selectedTheme);
-            updateThemeSummary(selectedTheme);
-        });
-
-        binding.inputStopRadius.setText(String.valueOf(prefs.getStopRadiusMeters()));
-        binding.inputStationaryWarning.setText(String.valueOf(prefs.getStationaryWarningSec()));
-        binding.inputOverpassUrl.setText(prefs.getOverpassMirrorUrl());
-
-        binding.btnSaveThresholds.setOnClickListener(v -> {
-            String radiusStr = binding.inputStopRadius.getText() != null
-                    ? binding.inputStopRadius.getText().toString().trim() : "";
-            String warningStr = binding.inputStationaryWarning.getText() != null
-                    ? binding.inputStationaryWarning.getText().toString().trim() : "";
-            String overpassUrl = binding.inputOverpassUrl.getText() != null
-                    ? binding.inputOverpassUrl.getText().toString().trim() : "";
-
-            try {
-                if (!radiusStr.isEmpty()) {
-                    prefs.setStopRadiusMeters(Integer.parseInt(radiusStr));
-                }
-                if (!warningStr.isEmpty()) {
-                    prefs.setStationaryWarningSec(Integer.parseInt(warningStr));
-                }
-            } catch (NumberFormatException ignored) {
-                // Keep existing values if input is malformed
-            }
-
-            prefs.setOverpassMirrorUrl(overpassUrl);
-            binding.inputStopRadius.setText(String.valueOf(prefs.getStopRadiusMeters()));
-            binding.inputStationaryWarning.setText(String.valueOf(prefs.getStationaryWarningSec()));
-            binding.inputOverpassUrl.setText(prefs.getOverpassMirrorUrl());
-            updateSensitivitySummary();
-
-            Snackbar.make(binding.getRoot(), R.string.settings_thresholds_saved, Snackbar.LENGTH_SHORT).show();
-        });
-
-        binding.toggleSensitivity.check(sensitivityButtonId(prefs.getStopDetectionSensitivity()));
-        updateSensitivitySummary();
-        binding.toggleSensitivity.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) {
-                return;
-            }
-            StopDetectionSensitivity selected;
-            if (checkedId == R.id.btn_sensitivity_low) {
-                selected = StopDetectionSensitivity.LOW;
-            } else if (checkedId == R.id.btn_sensitivity_high) {
-                selected = StopDetectionSensitivity.HIGH;
-            } else {
-                selected = StopDetectionSensitivity.STANDARD;
-            }
-            prefs.setStopDetectionSensitivity(selected);
-            updateSensitivitySummary();
-        });
+        binding.btnThemeLight.setOnClickListener(v -> applyTheme(AppPreferences.THEME_LIGHT));
+        binding.btnThemeDark.setOnClickListener(v -> applyTheme(AppPreferences.THEME_DARK));
+        binding.btnThemeSystem.setOnClickListener(v -> applyTheme(AppPreferences.THEME_SYSTEM));
+        renderThemeState();
 
         binding.switchTrafficAlerts.setChecked(prefs.areTrafficAlertsEnabled());
         binding.switchHaltAlerts.setChecked(prefs.areHaltAlertsEnabled());
         binding.switchDetailedNotification.setChecked(prefs.isDetailedTrackingNotificationEnabled());
-        binding.switchTrafficAlerts.setOnCheckedChangeListener((buttonView, isChecked) ->
+        binding.switchTrafficAlerts.setOnCheckedChangeListener((v, isChecked) ->
                 prefs.setTrafficAlertsEnabled(isChecked));
-        binding.switchHaltAlerts.setOnCheckedChangeListener((buttonView, isChecked) ->
+        binding.switchHaltAlerts.setOnCheckedChangeListener((v, isChecked) ->
                 prefs.setHaltAlertsEnabled(isChecked));
-        binding.switchDetailedNotification.setOnCheckedChangeListener((buttonView, isChecked) ->
+        binding.switchDetailedNotification.setOnCheckedChangeListener((v, isChecked) ->
                 prefs.setDetailedTrackingNotificationEnabled(isChecked));
 
         binding.switchAutoDetection.setChecked(prefs.isAutoDetectionEnabled());
         updateAutoDetectionSummary();
-        binding.switchAutoDetection.setOnCheckedChangeListener((buttonView, isChecked) -> {
+        binding.switchAutoDetection.setOnCheckedChangeListener((v, isChecked) -> {
             if (updatingAutoSwitch) {
                 return;
             }
@@ -238,28 +178,92 @@ public class SettingsFragment extends Fragment {
                 showEnableAutoDetectionDialog();
             } else {
                 JourneyDetectionManager.setFeatureEnabled(requireContext(), false);
+                syncAutoSwitch(false);
                 updateAutoDetectionSummary();
-                Snackbar.make(binding.getRoot(), R.string.settings_auto_detection_disabled,
-                        Snackbar.LENGTH_SHORT).show();
+                showFeedback(R.string.settings_auto_detection_disabled, false);
             }
         });
+
         binding.btnDeleteDetectionData.setOnClickListener(v -> confirmDeleteDetectionData());
+        binding.btnPrivacyDisclosure.setOnClickListener(v -> startActivity(
+                new Intent(requireContext(), PrivacyPolicyActivity.class)));
 
-        boolean devMode = prefs.isDevModeEnabled();
-        binding.switchDevMode.setChecked(devMode);
-        binding.switchDevVerboseLogging.setChecked(prefs.isDevVerboseLogging());
-        binding.devOptionsContainer.setVisibility(devMode ? View.VISIBLE : View.GONE);
-
-        binding.switchDevMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            prefs.setDevModeEnabled(isChecked);
-            binding.devOptionsContainer.setVisibility(isChecked ? View.VISIBLE : View.GONE);
-        });
-        binding.switchDevVerboseLogging.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.setDevVerboseLogging(isChecked));
-        binding.btnOpenDiagnostics.setOnClickListener(v ->
+        binding.rowVersionTap.setOnClickListener(v -> onVersionRowTapped());
+        binding.rowDevOptions.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), DiagnosticsActivity.class)));
+
+        renderVersionState();
+        renderDevMode(prefs.isDevModeEnabled());
         loadLocalDataCounts();
         focusAppearanceIfRequested();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding == null) {
+            return;
+        }
+        loadLocalDataCounts();
+        renderThemeState();
+        updateAutoDetectionSummary();
+        renderDevMode(prefs.isDevModeEnabled());
+        if (awaitingBackgroundSettings) {
+            awaitingBackgroundSettings = false;
+            if (enableFlowPending) {
+                if (JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
+                    finishEnablingAutoDetection();
+                } else {
+                    abortEnableFlow();
+                }
+            }
+        }
+    }
+
+    private void applyTheme(int selectedTheme) {
+        if (binding == null) {
+            return;
+        }
+        prefs.setThemeMode(selectedTheme);
+        renderThemeState();
+        int labelRes;
+        if (selectedTheme == AppPreferences.THEME_LIGHT) {
+            labelRes = R.string.settings_theme_state_light;
+        } else if (selectedTheme == AppPreferences.THEME_DARK) {
+            labelRes = R.string.settings_theme_state_dark;
+        } else {
+            labelRes = R.string.settings_theme_state_system;
+        }
+        showFeedback(getString(R.string.settings_theme_set_feedback, getString(labelRes)), false);
+    }
+
+    private void renderThemeState() {
+        if (binding == null) {
+            return;
+        }
+        int mode = prefs.getThemeMode();
+        boolean light = mode == AppPreferences.THEME_LIGHT;
+        boolean dark = mode == AppPreferences.THEME_DARK;
+        boolean system = !light && !dark;
+        renderThemeButton(binding.btnThemeLight, light);
+        renderThemeButton(binding.btnThemeDark, dark);
+        renderThemeButton(binding.btnThemeSystem, system);
+        int labelRes;
+        if (light) {
+            labelRes = R.string.settings_theme_state_light;
+        } else if (dark) {
+            labelRes = R.string.settings_theme_state_dark;
+        } else {
+            labelRes = R.string.settings_theme_state_system;
+        }
+        binding.tvThemeStateLabel.setText(labelRes);
+    }
+
+    private void renderThemeButton(@NonNull View button, boolean selected) {
+        button.setSelected(selected);
+        ViewCompat.setStateDescription(button, getString(selected
+                ? R.string.appearance_selected_state
+                : R.string.appearance_not_selected_state));
     }
 
     private void focusAppearanceIfRequested() {
@@ -278,125 +282,124 @@ public class SettingsFragment extends Fragment {
         });
     }
 
-    private int sensitivityButtonId(@NonNull StopDetectionSensitivity sensitivity) {
-        if (sensitivity == StopDetectionSensitivity.LOW) {
-            return R.id.btn_sensitivity_low;
-        }
-        if (sensitivity == StopDetectionSensitivity.HIGH) {
-            return R.id.btn_sensitivity_high;
-        }
-        return R.id.btn_sensitivity_standard;
-    }
-
-    private void updateSensitivitySummary() {
-        if (binding == null) {
-            return;
-        }
-        StopDetectionSensitivity sensitivity = prefs.getStopDetectionSensitivity();
-        int labelRes;
-        if (sensitivity == StopDetectionSensitivity.LOW) {
-            labelRes = R.string.settings_sensitivity_low;
-        } else if (sensitivity == StopDetectionSensitivity.HIGH) {
-            labelRes = R.string.settings_sensitivity_high;
-        } else {
-            labelRes = R.string.settings_sensitivity_standard;
-        }
-        binding.tvSensitivitySummary.setText(getString(
-                R.string.settings_sensitivity_summary_format,
-                prefs.getEffectiveStopRadiusMeters(),
-                getString(labelRes),
-                prefs.getStopRadiusMeters()));
-    }
-
     private void loadLocalDataCounts() {
         if (binding == null || db == null || executors == null) {
             return;
         }
         executors.diskIO().execute(() -> {
-            int dbVersion;
-            try {
-                dbVersion = db.getOpenHelper().getReadableDatabase().getVersion();
-            } catch (RuntimeException e) {
-                dbVersion = 0;
-            }
             final int routes = db.routeDao().countRoutesSync();
-            final int stops = db.stopDao().countSync();
-            final int buses = db.busDao().countSync();
-            final int trips = db.tripDao().countSync();
-            final int syntheticTrips = db.tripDao().countSyntheticDebugTripsSync();
-            final int suggestions = db.journeySuggestionDao().countSync();
-            final int stopLogs = db.stopTimeLogDao().countAllSync();
-            final int telemetry = db.tripTelemetryDao().countAllSync();
-            final int version = dbVersion;
+            final int journeys = db.tripDao().countCompletedJourneysSync();
             executors.mainThread().execute(() -> {
-                if (binding == null) {
+                if (binding == null || !isAdded()) {
                     return;
                 }
-                binding.tvLocalDataSummary.setText(getString(
-                        R.string.settings_local_data_summary_format,
-                        version, routes, stops, buses, trips));
-                binding.tvLocalDataDetails.setText(getString(
-                        R.string.settings_local_data_counts_format,
-                        stopLogs, telemetry, suggestions, syntheticTrips));
+                binding.tvLocalDataCounts.setText(getString(
+                        R.string.settings_local_counts_format, routes, journeys));
             });
         });
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        loadLocalDataCounts();
-        if (awaitingBackgroundSettings) {
-            awaitingBackgroundSettings = false;
-            if (enableFlowPending) {
-                if (JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
-                    finishEnablingAutoDetection();
-                } else {
-                    abortEnableFlow();
-                }
-            }
+    private void renderVersionState() {
+        if (binding == null) {
+            return;
+        }
+        String buildLabel = getString(R.string.settings_version_build, BuildConfig.VERSION_NAME);
+        binding.tvVersionTapHint.setText(R.string.settings_version_tap_hint);
+        if (prefs.isDevModeEnabled()) {
+            binding.txtVersion.setText(getString(
+                    R.string.settings_version_dev_enabled_format, buildLabel));
+        } else if (versionTapCount >= 3) {
+            binding.txtVersion.setText(getString(
+                    R.string.settings_version_hint_format,
+                    buildLabel,
+                    7 - versionTapCount));
+        } else {
+            binding.txtVersion.setText(buildLabel);
         }
     }
 
-    private void updateThemeSummary(int themeMode) {
-        int labelRes;
-        if (themeMode == AppPreferences.THEME_LIGHT) {
-            labelRes = R.string.settings_theme_light;
-        } else if (themeMode == AppPreferences.THEME_DARK) {
-            labelRes = R.string.settings_theme_dark;
-        } else {
-            labelRes = R.string.settings_theme_system;
+    private void renderDevMode(boolean enabled) {
+        if (binding == null) {
+            return;
         }
-        binding.tvThemeSummary.setText(getString(
-                R.string.settings_theme_summary_format,
-                getString(labelRes)));
+        binding.rowDevOptions.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        binding.dividerDevOptions.setVisibility(enabled ? View.VISIBLE : View.GONE);
+    }
+
+    private void onVersionRowTapped() {
+        if (binding == null) {
+            return;
+        }
+        if (prefs.isDevModeEnabled()) {
+            renderVersionState();
+            return;
+        }
+        versionTapCount++;
+        if (versionTapCount >= 7) {
+            prefs.setDevModeEnabled(true);
+            renderVersionState();
+            renderDevMode(true);
+            showFeedback(R.string.settings_version_developer_enabled_feedback, false);
+        } else {
+            renderVersionState();
+        }
     }
 
     private void updateAutoDetectionSummary() {
         if (binding == null) {
             return;
         }
+        int stateRes;
         if (!prefs.isAutoDetectionEnabled()) {
-            binding.tvAutoDetectionSummary.setText(R.string.settings_auto_detection_summary_off);
+            stateRes = R.string.settings_auto_detection_state_off;
         } else if (!JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
-            binding.tvAutoDetectionSummary.setText(
-                    R.string.settings_auto_detection_summary_missing_permissions);
+            stateRes = R.string.settings_auto_detection_state_missing;
         } else {
-            binding.tvAutoDetectionSummary.setText(R.string.settings_auto_detection_summary_on);
+            stateRes = R.string.settings_auto_detection_state_on;
         }
+        binding.tvAutoDetectionState.setText(stateRes);
     }
 
     private void showEnableAutoDetectionDialog() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.settings_auto_detection_enable_title)
-                .setMessage(R.string.settings_auto_detection_enable_body)
-                .setPositiveButton(R.string.permission_continue, (dialog, which) -> {
-                    enableFlowPending = true;
-                    continueAutoDetectionPermissionFlow();
-                })
-                .setNegativeButton(R.string.permission_not_now, (dialog, which) -> revertAutoSwitch())
-                .setOnCancelListener(dialog -> revertAutoSwitch())
-                .show();
+        if (binding == null || !isAdded()) {
+            return;
+        }
+        DialogSettingsAutoSuggestBinding dialogBinding =
+                DialogSettingsAutoSuggestBinding.inflate(getLayoutInflater());
+        Dialog dialog = new Dialog(requireContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(dialogBinding.getRoot());
+        dialog.setCanceledOnTouchOutside(true);
+
+        final boolean[] continueToPermissions = {false};
+        dialogBinding.btnAutoContinue.setOnClickListener(v -> {
+            continueToPermissions[0] = true;
+            dialog.dismiss();
+            enableFlowPending = true;
+            continueAutoDetectionPermissionFlow();
+        });
+        dialogBinding.btnAutoKeepOff.setOnClickListener(v -> dialog.dismiss());
+        dialog.setOnDismissListener(d -> {
+            if (!continueToPermissions[0]) {
+                revertAutoSwitch();
+            }
+        });
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            DisplayMetrics metrics = getResources().getDisplayMetrics();
+            int outerPadding = Math.round(16f * metrics.density) * 2;
+            int maxWidth = Math.round(380f * metrics.density) + outerPadding;
+            window.setLayout(
+                    Math.min(metrics.widthPixels, maxWidth),
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.4f;
+            window.setAttributes(params);
+        }
     }
 
     private void continueAutoDetectionPermissionFlow() {
@@ -472,14 +475,13 @@ public class SettingsFragment extends Fragment {
         enableFlowPending = false;
         awaitingBackgroundSettings = false;
         boolean enabled = JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
-        updatingAutoSwitch = true;
-        binding.switchAutoDetection.setChecked(enabled);
-        updatingAutoSwitch = false;
+        syncAutoSwitch(enabled);
         updateAutoDetectionSummary();
-        Snackbar.make(binding.getRoot(),
-                enabled ? R.string.settings_auto_detection_enabled
-                        : R.string.settings_auto_detection_permission_denied,
-                Snackbar.LENGTH_SHORT).show();
+        if (enabled) {
+            showFeedback(R.string.settings_auto_detection_enabled, false);
+        } else {
+            showFeedback(R.string.settings_auto_permission_declined_feedback, true);
+        }
     }
 
     private void abortEnableFlow() {
@@ -488,12 +490,9 @@ public class SettingsFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        updatingAutoSwitch = true;
-        binding.switchAutoDetection.setChecked(false);
-        updatingAutoSwitch = false;
+        syncAutoSwitch(false);
         updateAutoDetectionSummary();
-        Snackbar.make(binding.getRoot(), R.string.settings_auto_detection_permission_denied,
-                Snackbar.LENGTH_SHORT).show();
+        showFeedback(R.string.settings_auto_permission_declined_feedback, true);
     }
 
     private void revertAutoSwitch() {
@@ -502,20 +501,31 @@ public class SettingsFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        updatingAutoSwitch = true;
-        binding.switchAutoDetection.setChecked(false);
-        updatingAutoSwitch = false;
+        syncAutoSwitch(false);
         updateAutoDetectionSummary();
     }
 
+    private void syncAutoSwitch(boolean checked) {
+        if (binding == null) {
+            return;
+        }
+        updatingAutoSwitch = true;
+        RunTimeSwitch autoSwitch = binding.switchAutoDetection;
+        autoSwitch.setChecked(checked);
+        updatingAutoSwitch = false;
+    }
+
     private void confirmDeleteDetectionData() {
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.settings_auto_detection_delete_title)
-                .setMessage(R.string.settings_auto_detection_delete_body)
-                .setPositiveButton(R.string.settings_auto_detection_delete_confirm,
-                        (dialog, which) -> deleteDetectionData())
-                .setNegativeButton(R.string.manual_stop_cancel, null)
-                .show();
+        if (!isAdded()) {
+            return;
+        }
+        RunTimeConfirmDialog.show(
+                requireContext(),
+                getString(R.string.settings_auto_detection_delete_title),
+                getString(R.string.settings_auto_detection_delete_body_v2),
+                getString(R.string.manual_stop_cancel),
+                getString(R.string.settings_auto_detection_delete_confirm_v2),
+                this::deleteDetectionData);
     }
 
     private void deleteDetectionData() {
@@ -527,12 +537,42 @@ public class SettingsFragment extends Fragment {
         app.getExecutors().diskIO().execute(() -> {
             JourneyDetectionRepository.deleteAllSuggestions(appContext);
             app.getExecutors().mainThread().execute(() -> {
-                if (binding != null) {
-                    Snackbar.make(binding.getRoot(), R.string.settings_auto_detection_deleted,
-                            Snackbar.LENGTH_SHORT).show();
+                if (binding != null && isAdded()) {
+                    showFeedback(R.string.settings_delete_detection_deleted_feedback, false);
                 }
             });
         });
+    }
+
+    private void showFeedback(int messageRes, boolean isError) {
+        if (!isAdded()) {
+            return;
+        }
+        showFeedback(getString(messageRes), isError);
+    }
+
+    private void showFeedback(@NonNull String message, boolean isError) {
+        if (binding == null) {
+            return;
+        }
+        binding.feedbackBanner.setVisibility(View.VISIBLE);
+        binding.feedbackBanner.setBackgroundResource(isError
+                ? R.drawable.bg_feedback_banner_error
+                : R.drawable.bg_feedback_banner);
+        binding.ivFeedbackIcon.setImageResource(isError
+                ? R.drawable.ic_warning_filled
+                : R.drawable.ic_check_circle_filled);
+        binding.ivFeedbackIcon.setImageTintList(android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(),
+                        isError ? R.color.rt_error : R.color.rt_primary)));
+        binding.tvFeedbackText.setText(message);
+        binding.feedbackBanner.announceForAccessibility(message);
+    }
+
+    private void hideFeedback() {
+        if (binding != null) {
+            binding.feedbackBanner.setVisibility(View.GONE);
+        }
     }
 
     @Override

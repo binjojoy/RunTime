@@ -48,7 +48,7 @@ import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 @TypeConverters({RoomConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
 
-    private static final String DB_NAME = "runtime_local.db";
+    public static final String DB_NAME = "runtime_local.db";
     private static volatile AppDatabase instance;
 
     public abstract StopDao stopDao();

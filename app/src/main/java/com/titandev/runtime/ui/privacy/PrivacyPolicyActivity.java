@@ -1,5 +1,6 @@
 package com.titandev.runtime.ui.privacy;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -14,8 +15,9 @@ import com.titandev.runtime.databinding.ActivityPrivacyPolicyBinding;
 import com.titandev.runtime.ui.RunTimeTypography;
 
 /**
- * Local privacy policy and OpenStreetMap attribution destination opened from the Profile
- * screen's "Privacy & app information" row.
+ * Local privacy policy and OpenStreetMap attribution destination opened from Profile, Settings
+ * and the Terms link. Copy reflects real local storage, permissions, optional network map lookups
+ * and local SAF exports.
  */
 public class PrivacyPolicyActivity extends AppCompatActivity {
 
@@ -36,6 +38,8 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
 
         binding.topBar.tvHeaderTitle.setText(R.string.privacy_title);
         binding.topBar.btnBack.setOnClickListener(v -> finish());
+        binding.btnPrivacyOpenTerms.setOnClickListener(v ->
+                startActivity(new Intent(this, TermsActivity.class)));
 
         applyTypography();
     }
@@ -57,5 +61,7 @@ public class PrivacyPolicyActivity extends AppCompatActivity {
                 R.font.dm_sans_medium, 16f, 22f, 0f, false);
         RunTimeTypography.apply(binding.tvPrivacyOsmBody,
                 R.font.dm_sans_regular, 14f, 20f, 0f, false);
+        RunTimeTypography.apply(binding.btnPrivacyOpenTerms,
+                R.font.dm_sans_medium, 12f, 16f, 0f, false);
     }
 }

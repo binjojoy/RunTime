@@ -55,6 +55,9 @@
             android:name=".ui.settings.SettingsActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.settings.AppearanceActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.diagnostics.DiagnosticsActivity"
             android:exported="false" />
         <activity
@@ -69,6 +72,9 @@
             android:exported="false" />
         <activity
             android:name=".ui.privacy.PrivacyPolicyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.privacy.TermsActivity"
             android:exported="false" />
         <service
             android:name=".tracking.LiveTrackingService"
