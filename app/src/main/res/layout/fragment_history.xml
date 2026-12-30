@@ -28,135 +28,126 @@
             android:id="@+id/chipGroupHistoryFilter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="@dimen/rt_space_sm"
             app:selectionRequired="true"
             app:singleLine="true"
             app:singleSelection="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_filter_all"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.RunTime.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
+                android:checked="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:letterSpacing="0"
+                android:lineHeight="16sp"
                 android:text="@string/history_filter_all_count"
                 android:textAllCaps="false"
-                app:checkedIconVisible="false" />
+                android:textSize="12sp"
+                android:textStyle="normal"
+                app:chipMinHeight="40dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_filter_on_time"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.RunTime.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
+                android:fontFamily="@font/dm_sans_medium"
+                android:letterSpacing="0"
+                android:lineHeight="16sp"
                 android:text="@string/history_filter_on_time"
                 android:textAllCaps="false"
-                app:checkedIconVisible="false" />
+                android:textSize="12sp"
+                android:textStyle="normal"
+                app:chipMinHeight="40dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_filter_delayed"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.RunTime.FilterChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minHeight="40dp"
+                android:fontFamily="@font/dm_sans_medium"
+                android:letterSpacing="0"
+                android:lineHeight="16sp"
                 android:text="@string/history_filter_delayed"
                 android:textAllCaps="false"
-                app:checkedIconVisible="false" />
+                android:textSize="12sp"
+                android:textStyle="normal"
+                app:chipMinHeight="40dp" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
     <com.google.android.material.card.MaterialCardView
-        android:id="@+id/historySummaryCard"
+        android:id="@+id/filterEmptyCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/rt_space_md"
+        android:layout_marginTop="@dimen/rt_space_lg"
         android:visibility="gone"
         app:cardBackgroundColor="@color/rt_surface_container"
         app:cardCornerRadius="@dimen/rt_radius_card"
         app:cardElevation="0dp"
-        app:strokeColor="@color/rt_outline_variant"
-        app:strokeWidth="1dp">
+        app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:orientation="horizontal"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
             android:padding="@dimen/rt_space_lg">
 
-            <LinearLayout
-                android:layout_width="0dp"
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_filter_list_off"
+                android:tint="@color/rt_on_surface_variant" />
+
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="22sp"
+                android:text="@string/history_filter_empty_title"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="16sp"
+                android:textStyle="normal" />
 
-                <TextView
-                    android:id="@+id/tvSummaryTripCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/ibm_plex_sans_medium"
-                    android:fontFeatureSettings="tnum"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:fontFamily="@font/dm_sans_regular"
-                    android:text="@string/history_summary_trips"
-                    android:textColor="@color/rt_on_surface_variant"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:fontFamily="@font/dm_sans_regular"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="18sp"
+                android:text="@string/history_filter_empty_body"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="13sp"
+                android:textStyle="normal" />
 
-                <TextView
-                    android:id="@+id/tvSummaryMoving"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/ibm_plex_sans_medium"
-                    android:fontFeatureSettings="tnum"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:fontFamily="@font/dm_sans_regular"
-                    android:text="@string/history_summary_moving"
-                    android:textColor="@color/rt_on_surface_variant"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
+            <TextView
+                android:id="@+id/btnResetFilter"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvSummaryAvgSpeed"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/ibm_plex_sans_medium"
-                    android:fontFeatureSettings="tnum"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="18sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:fontFamily="@font/dm_sans_regular"
-                    android:text="@string/history_summary_avg_speed"
-                    android:textColor="@color/rt_on_surface_variant"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:background="@drawable/bg_history_text_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:minHeight="44dp"
+                android:paddingStart="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_md"
+                android:text="@string/history_filter_reset"
+                android:textColor="@color/rt_primary"
+                android:textSize="14sp"
+                android:textStyle="normal" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -167,55 +158,111 @@
         android:layout_marginTop="@dimen/rt_space_lg"
         android:visibility="gone"
         app:cardBackgroundColor="@color/rt_surface_container"
-        app:cardCornerRadius="@dimen/rt_radius_card"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/rt_outline_variant"
-        app:strokeWidth="1dp">
+        app:cardCornerRadius="@dimen/rt_radius_card_featured"
+        app:cardElevation="@dimen/rt_card_elevation"
+        app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/rt_space_xl">
 
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_history"
-                android:tint="@color/rt_primary" />
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_history_icon_tile">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_history"
+                    android:tint="@color/rt_on_surface_variant" />
+            </FrameLayout>
 
             <TextView
-                android:id="@+id/tvHistoryEmptyTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_md"
                 android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="22sp"
                 android:text="@string/history_empty_title"
                 android:textColor="@color/rt_on_surface"
-                android:textSize="18sp" />
+                android:textSize="16sp"
+                android:textStyle="normal" />
 
             <TextView
-                android:id="@+id/tvHistoryEmptyBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/rt_space_sm"
+                android:layout_marginTop="@dimen/rt_space_xs"
                 android:fontFamily="@font/dm_sans_regular"
-                android:lineSpacingMultiplier="1.25"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="18sp"
                 android:text="@string/history_empty_body"
                 android:textColor="@color/rt_on_surface_variant"
-                android:textSize="14sp" />
+                android:textSize="13sp"
+                android:textStyle="normal" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChooseRoute"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/rt_space_md"
+                android:fontFamily="@font/dm_sans_medium"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:minHeight="48dp"
+                android:paddingStart="@dimen/rt_space_lg"
+                android:paddingEnd="@dimen/rt_space_lg"
+                android:text="@string/history_empty_cta"
+                android:textAllCaps="false"
+                android:textColor="@color/rt_on_primary"
+                android:textSize="14sp"
+                android:textStyle="normal"
+                app:backgroundTint="@color/rt_primary"
+                app:cornerRadius="@dimen/rt_radius_control"
+                app:icon="@drawable/ic_sensors"
+                app:iconGravity="textStart"
+                app:iconPadding="@dimen/rt_space_xs"
+                app:iconSize="18dp"
+                app:iconTint="@color/rt_on_primary" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvTrips"
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/historyListScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/rt_space_md"
+        android:layout_marginTop="@dimen/rt_space_lg"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="@dimen/rt_space_lg"
-        android:visibility="gone" />
+        android:fillViewport="false"
+        android:visibility="gone">
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/historyListCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardBackgroundColor="@color/rt_surface_container_low"
+            app:cardCornerRadius="@dimen/rt_radius_card"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvTrips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:nestedScrollingEnabled="false" />
+        </com.google.android.material.card.MaterialCardView>
+    </androidx.core.widget.NestedScrollView>
 
 </LinearLayout>

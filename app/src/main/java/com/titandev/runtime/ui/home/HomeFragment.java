@@ -55,7 +55,7 @@ import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.tracking.TrackingRecoveryStore;
 import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
-import com.titandev.runtime.ui.history.TripDetailBottomSheet;
+import com.titandev.runtime.ui.history.TripDetailActivity;
 import com.titandev.runtime.ui.profile.ProfileActivity;
 import com.titandev.runtime.ui.routes.RouteScheduleFormatter;
 import com.titandev.runtime.ui.search.SearchActivity;
@@ -516,8 +516,8 @@ public class HomeFragment extends Fragment {
         rowBinding.tvRecentStatus.setTextColor(
                 ContextCompat.getColor(requireContext(), colorRes));
         rowBinding.getRoot().setOnClickListener(v ->
-                TripDetailBottomSheet.newInstance(content.tripId)
-                        .show(getParentFragmentManager(), "trip_detail_home_" + index));
+                startActivity(TripDetailActivity.createIntent(
+                        requireContext(), content.tripId)));
     }
 
     private void renderSuggestion() {

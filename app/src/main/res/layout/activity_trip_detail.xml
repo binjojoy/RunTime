@@ -1,0 +1,943 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tripDetailRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/tripDetailScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingTop="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_lg"
+            android:paddingBottom="@dimen/rt_space_xl">
+
+            <include
+                android:id="@+id/topBar"
+                layout="@layout/view_top_bar_back"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/tvDetailMissing"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:fontFamily="@font/dm_sans_regular"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:text="@string/history_detail_missing_trip"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="14sp"
+                android:textStyle="normal"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/detailContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- Feedback banner -->
+                <LinearLayout
+                    android:id="@+id/feedbackBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    android:background="@drawable/bg_history_feedback_success"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingTop="@dimen/rt_space_sm"
+                    android:paddingEnd="@dimen/rt_space_xs"
+                    android:paddingBottom="@dimen/rt_space_sm"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/ivFeedbackIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_check_circle"
+                        android:tint="@color/rt_primary" />
+
+                    <TextView
+                        android:id="@+id/tvFeedbackText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+
+                    <ImageButton
+                        android:id="@+id/btnFeedbackClose"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/history_feedback_dismiss"
+                        android:padding="13dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_close"
+                        android:tint="@color/rt_on_surface_variant" />
+                </LinearLayout>
+
+                <!-- Main commuter summary -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvDetailCorridor"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="-0.018"
+                            android:lineHeight="28sp"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="22sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvDetailMeta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:fontFamily="@font/ibm_plex_sans_regular"
+                            android:fontFeatureSettings="tnum"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/partialNoticeContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:background="@drawable/bg_history_notice_secondary"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingTop="@dimen/rt_space_sm"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:paddingBottom="@dimen/rt_space_sm"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginTop="1dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_info"
+                            android:tint="@color/rt_on_secondary_container" />
+
+                        <TextView
+                            android:id="@+id/tvDetailPartialNotice"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:textColor="@color/rt_on_secondary_container"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/routeFallbackNotice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:background="@drawable/bg_history_notice_surface"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingTop="@dimen/rt_space_sm"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:paddingBottom="@dimen/rt_space_sm"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginTop="1dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_route"
+                            android:tint="@color/rt_on_surface_variant" />
+
+                        <TextView
+                            android:id="@+id/tvDetailRouteFallbackText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/history_detail_route_fallback_notice"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:orientation="vertical"
+                        android:paddingTop="@dimen/rt_space_xs">
+
+                        <TextView
+                            android:id="@+id/tvDetailDurationHeadline"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/ibm_plex_sans_medium"
+                            android:fontFeatureSettings="tnum"
+                            android:letterSpacing="-0.015"
+                            android:lineHeight="38sp"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="32sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvDetailArrivalStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_xs"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="14sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Trip time breakdown card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/detailBreakdownCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    app:cardBackgroundColor="@color/rt_surface_container"
+                    app:cardCornerRadius="@dimen/rt_radius_card"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_lg">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvBreakdownHeading"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="20sp"
+                                android:text="@string/history_detail_breakdown_heading"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="14sp"
+                                android:textStyle="normal" />
+
+                            <TextView
+                                android:id="@+id/tvBreakdownUnavailableLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_sm"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:letterSpacing="0"
+                                android:lineHeight="18sp"
+                                android:text="@string/history_detail_breakdown_unavailable"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="13sp"
+                                android:textStyle="normal"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/detailBreakdownBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:id="@+id/viewBreakdownMoving"
+                                android:layout_width="0dp"
+                                android:layout_height="16dp"
+                                android:layout_marginEnd="@dimen/rt_space_xs"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_breakdown_moving" />
+
+                            <View
+                                android:id="@+id/viewBreakdownHalt"
+                                android:layout_width="0dp"
+                                android:layout_height="16dp"
+                                android:layout_marginEnd="@dimen/rt_space_xs"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_breakdown_dwell" />
+
+                            <View
+                                android:id="@+id/viewBreakdownTraffic"
+                                android:layout_width="0dp"
+                                android:layout_height="16dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_breakdown_traffic" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/detailBreakdownValues"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal"
+                            android:paddingTop="@dimen/rt_space_xs">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="@dimen/rt_space_xs"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvBreakdownMovingLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_breakdown_moving"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailMovingValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="20sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_xs"
+                                android:layout_marginEnd="@dimen/rt_space_xs"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvBreakdownHaltLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_breakdown_halt"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailHaltValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="20sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_xs"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvBreakdownTrafficLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_breakdown_traffic"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailTrafficValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="20sp"
+                                    android:textColor="@color/rt_error_text"
+                                    android:textSize="14sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvDetailBreakdownUnavailableMsg"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/history_detail_breakdown_unavailable_msg"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Detailed metrics grid -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/rt_space_xs">
+
+                    <TextView
+                        android:id="@+id/tvDetailMetricsHeading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="22sp"
+                        android:text="@string/history_detail_metrics_heading"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="16sp"
+                        android:textStyle="normal" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@color/rt_outline_variant" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingTop="@dimen/rt_space_md"
+                        android:paddingBottom="@dimen/rt_space_md">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="@dimen/rt_space_sm"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDetailAvgSpeedLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_avg_speed"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailAvgSpeedValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="24sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="18sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_sm"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDetailMaxSpeedLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_max_speed"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailMaxSpeedValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="24sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="18sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="@dimen/rt_space_sm"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDetailTrafficDelayLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_confirmed_traffic_delay"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailTrafficDelayValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="24sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="18sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_sm"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDetailUnexpectedHaltLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_unexpected_halt"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailUnexpectedHaltValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="24sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="18sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="@dimen/rt_space_sm"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDetailStopWaitLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_waiting_at_stops"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailStopWaitValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="24sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="18sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_sm"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvDetailDestinationArrivalLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/history_detail_destination_arrival"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailDestinationArrivalValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/ibm_plex_sans_medium"
+                                    android:fontFeatureSettings="tnum"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="24sp"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="18sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/rt_outline_variant" />
+                </LinearLayout>
+
+                <!-- Speed profile card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/detailSpeedProfileCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    app:cardBackgroundColor="@color/rt_surface_container"
+                    app:cardCornerRadius="@dimen/rt_radius_card"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_lg">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvSpeedProfileTitle"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/dm_sans_medium"
+                                android:letterSpacing="0"
+                                android:lineHeight="20sp"
+                                android:text="@string/history_detail_speed_profile_title"
+                                android:textColor="@color/rt_on_surface"
+                                android:textSize="14sp"
+                                android:textStyle="normal" />
+
+                            <TextView
+                                android:id="@+id/tvSpeedProfileUnavailableLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_sm"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:letterSpacing="0"
+                                android:lineHeight="18sp"
+                                android:text="@string/history_detail_speed_profile_unavailable_label"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="13sp"
+                                android:textStyle="normal"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <com.titandev.runtime.ui.history.SpeedProfileView
+                            android:id="@+id/speedProfileChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md" />
+
+                        <TextView
+                            android:id="@+id/tvSpeedProfileUnavailable"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_md"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/history_detail_speed_profile_empty"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Stop log -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvStopLogTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="22sp"
+                            android:text="@string/history_detail_stop_logs"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvStopLogHint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/history_detail_stop_log_hint"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/stopLogCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        app:cardBackgroundColor="@color/rt_surface_container_low"
+                        app:cardCornerRadius="@dimen/rt_radius_card"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rvStopLogs"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:nestedScrollingEnabled="false" />
+
+                            <TextView
+                                android:id="@+id/tvDetailEmptyLogs"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/dm_sans_regular"
+                                android:gravity="center"
+                                android:letterSpacing="0"
+                                android:lineHeight="18sp"
+                                android:paddingStart="@dimen/rt_space_md"
+                                android:paddingTop="@dimen/rt_space_lg"
+                                android:paddingEnd="@dimen/rt_space_md"
+                                android:paddingBottom="@dimen/rt_space_lg"
+                                android:text="@string/history_detail_empty_logs"
+                                android:textColor="@color/rt_on_surface_variant"
+                                android:textSize="13sp"
+                                android:textStyle="normal"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <!-- Export and delete actions -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_lg"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="@dimen/rt_space_xs">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDetailExport"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:minHeight="48dp"
+                        android:paddingStart="@dimen/rt_space_lg"
+                        android:paddingEnd="@dimen/rt_space_lg"
+                        android:text="@string/history_action_export"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="14sp"
+                        android:textStyle="normal"
+                        app:backgroundTint="@color/rt_surface_container"
+                        app:cornerRadius="@dimen/rt_radius_control"
+                        app:icon="@drawable/ic_ios_share"
+                        app:iconGravity="textStart"
+                        app:iconPadding="@dimen/rt_space_xs"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/rt_on_surface" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="@dimen/rt_space_md"
+                        android:layout_marginEnd="@dimen/rt_space_md"
+                        android:layout_weight="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDetailDelete"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:minHeight="48dp"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:text="@string/history_action_delete"
+                        android:textAllCaps="false"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="14sp"
+                        android:textStyle="normal"
+                        app:backgroundTint="@android:color/transparent"
+                        app:cornerRadius="@dimen/rt_radius_control"
+                        app:icon="@drawable/ic_delete_outline"
+                        app:iconGravity="textStart"
+                        app:iconPadding="@dimen/rt_space_xs"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/rt_error_text" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include
+        android:id="@+id/bottomNav"
+        layout="@layout/view_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>

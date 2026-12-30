@@ -28,4 +28,5 @@
     <dimen name="rt_sheet_elevation">6dp</dimen>
     <!-- 76dp gauge + 12dp bottom gap + 8dp breathing room above the gauge -->
     <dimen name="rt_timeline_speedometer_clearance">96dp</dimen>
+    <dimen name="rt_card_elevation">2dp</dimen>
 </resources>

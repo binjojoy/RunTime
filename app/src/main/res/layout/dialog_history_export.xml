@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/historyExportDialogRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_history_modal_export"
+    android:elevation="6dp"
+    android:orientation="vertical"
+    android:padding="@dimen/rt_space_lg">
+
+    <TextView
+        android:id="@+id/tvExportTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/dm_sans_medium"
+        android:letterSpacing="-0.011"
+        android:lineHeight="24sp"
+        android:text="@string/history_export_dialog_title"
+        android:textColor="@color/rt_on_surface"
+        android:textSize="18sp"
+        android:textStyle="normal" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_xs"
+        android:fontFamily="@font/dm_sans_regular"
+        android:letterSpacing="0"
+        android:lineHeight="18sp"
+        android:text="@string/history_export_dialog_body"
+        android:textColor="@color/rt_on_surface_variant"
+        android:textSize="13sp"
+        android:textStyle="normal" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_md"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvExportFormatCsv"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_history_format_selected"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="14sp"
+            android:minHeight="44dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/history_export_format_csv"
+            android:textColor="@color/rt_on_primary_container"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/tvExportFormatJson"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_history_format_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="14sp"
+            android:minHeight="44dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/history_export_format_json"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_xs"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvExportFormatTxt"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_history_format_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="14sp"
+            android:minHeight="44dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/history_export_format_text"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/tvExportFormatZip"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="2dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_history_format_unselected"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="14sp"
+            android:minHeight="44dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/history_export_format_zip"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="12sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/rt_space_md"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/rt_space_xs">
+
+        <TextView
+            android:id="@+id/btnExportCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_history_text_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:minHeight="48dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/history_export_cancel"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+
+        <TextView
+            android:id="@+id/btnExportConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/rt_space_sm"
+            android:background="@drawable/bg_history_primary_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:minHeight="48dp"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_space_lg"
+            android:text="@string/history_export_confirm"
+            android:textColor="@color/rt_on_primary"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+</LinearLayout>

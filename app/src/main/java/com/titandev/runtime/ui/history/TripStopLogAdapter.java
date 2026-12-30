@@ -18,15 +18,17 @@ import com.titandev.runtime.data.local.model.StopTimeLogRow;
 import com.titandev.runtime.databinding.ItemTripStopLogBinding;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.domain.TripArrivalStatus;
+import com.titandev.runtime.ui.RunTimeTypography;
 
 import java.util.Objects;
 
 /**
  * RecyclerView adapter for per-stop {@link StopTimeLogEntity} rows inside the trip detail sheet.
  *
- * <p>Each row shows whether its timing came from GPS observation, inferred passage or a manual
- * edit, plus the halt reason and segment counters. Tapping Edit opens the manual stop-time and
- * location correction sheet.</p>
+ * <p>Each row shows the stop name (with a stand/hub code tag where applicable), actual reach and
+ * leave time, halt reason or alighting note, a manual-edited suffix and a secondary line with
+ * timing provenance and recorded segment counters.</p>
  */
 public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogAdapter.LogViewHolder> {
 
@@ -37,9 +39,28 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
     @Nullable
     private final OnStopLogClickListener listener;
 
+    @Nullable
+    private String alightingStopId;
+
+    @Nullable
+    private String destinationStopId;
+
+    @Nullable
+    private TripArrivalStatus destinationArrival;
+
     public TripStopLogAdapter(@Nullable OnStopLogClickListener listener) {
         super(DIFF_CALLBACK);
         this.listener = listener;
+    }
+
+    public void setAlightingStopId(@Nullable String alightingStopId) {
+        this.alightingStopId = alightingStopId != null ? alightingStopId.trim() : null;
+    }
+
+    public void setDestinationSummary(@Nullable String destinationStopId,
+                                      @Nullable TripArrivalStatus arrival) {
+        this.destinationStopId = destinationStopId != null ? destinationStopId.trim() : null;
+        this.destinationArrival = arrival;
     }
 
     private static final DiffUtil.ItemCallback<StopTimeLogRow> DIFF_CALLBACK =
@@ -98,7 +119,7 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
 
     @Override
     public void onBindViewHolder(@NonNull LogViewHolder holder, int position) {
-        holder.bind(getItem(position));
+        holder.bind(getItem(position), position);
     }
 
     final class LogViewHolder extends RecyclerView.ViewHolder {
@@ -107,9 +128,13 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
         LogViewHolder(ItemTripStopLogBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
+            RunTimeTypography.apply(binding.tvLogStopName,
+                    R.font.dm_sans_medium, 14f, 20f, 0f, false);
+            RunTimeTypography.apply(binding.tvLogTimes,
+                    R.font.ibm_plex_sans_regular, 13f, 18f, 0f, true);
         }
 
-        void bind(@NonNull StopTimeLogRow row) {
+        void bind(@NonNull StopTimeLogRow row, int position) {
             Context ctx = binding.getRoot().getContext();
             StopTimeLogEntity log = row.log;
             if (log == null) {
@@ -121,59 +146,8 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                     : log.stopId;
             binding.tvLogStopName.setText(name);
 
-            boolean showCode = row.stopType != StopType.PASSING_STOP
-                    && row.stopCode != null
-                    && !row.stopCode.trim().isEmpty();
-            if (showCode) {
-                binding.tvLogStopCode.setVisibility(View.VISIBLE);
-                binding.tvLogStopCode.setText(row.stopCode.trim());
-            } else {
-                binding.tvLogStopCode.setVisibility(View.GONE);
-            }
-
             boolean manuallyEdited = log.isManuallyEdited
                     || StopTimeEditRulesSource.MANUAL.equalsIgnoreCase(log.timingSource);
-            boolean inferredPassage = !manuallyEdited
-                    && (log.isPassageInferred
-                    || StopTimeEditRulesSource.INFERRED_PASSAGE.equalsIgnoreCase(log.timingSource));
-            if (manuallyEdited) {
-                binding.tvLogTimingSource.setText(R.string.history_stop_source_manual);
-                binding.tvLogTimingSource.setBackgroundResource(R.drawable.bg_tag_warning);
-                binding.tvLogTimingSource.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_on_warning));
-            } else if (inferredPassage) {
-                binding.tvLogTimingSource.setText(R.string.history_stop_source_inferred);
-                binding.tvLogTimingSource.setBackgroundResource(R.drawable.bg_tag_neutral);
-                binding.tvLogTimingSource.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_on_surface_variant));
-            } else {
-                binding.tvLogTimingSource.setText(R.string.history_stop_source_observed);
-                binding.tvLogTimingSource.setBackgroundResource(R.drawable.bg_tag_primary);
-                binding.tvLogTimingSource.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_on_primary_container));
-            }
-
-            if (log.haltReason == HaltReason.BOARDING_DWELL) {
-                binding.tvLogHaltTag.setVisibility(View.VISIBLE);
-                binding.tvLogHaltTag.setText(R.string.timeline_halt_boarding);
-                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_warning);
-                binding.tvLogHaltTag.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_on_warning));
-            } else if (log.haltReason == HaltReason.TRAFFIC_BLOCK) {
-                binding.tvLogHaltTag.setVisibility(View.VISIBLE);
-                binding.tvLogHaltTag.setText(R.string.timeline_halt_traffic);
-                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
-                binding.tvLogHaltTag.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_on_error));
-            } else if (log.haltReason == HaltReason.UNEXPECTED_HALT) {
-                binding.tvLogHaltTag.setVisibility(View.VISIBLE);
-                binding.tvLogHaltTag.setText(R.string.timeline_halt_unexpected);
-                binding.tvLogHaltTag.setBackgroundResource(R.drawable.bg_tag_alert);
-                binding.tvLogHaltTag.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.rt_on_error));
-            } else {
-                binding.tvLogHaltTag.setVisibility(View.GONE);
-            }
 
             long reachMillis = log.actualReachMillis > 0L
                     ? log.actualReachMillis
@@ -184,13 +158,21 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                     ? log.actualLeaveMillis
                     : (log.livePredictedLeaveMillis != null
                             ? log.livePredictedLeaveMillis : log.predictedLeaveMillis);
-            String leaveLabel = leaveMillis > 0L
-                    ? HistoryFormats.time(leaveMillis)
-                    : ctx.getString(R.string.history_log_leave_pending);
-            binding.tvLogTimes.setText(ctx.getString(
-                    R.string.history_log_reach_leave_format,
-                    reachLabel,
-                    leaveLabel));
+            String timeText;
+            if (leaveMillis <= 0L) {
+                timeText = ctx.getString(R.string.history_log_reach_leave_format,
+                        reachLabel, ctx.getString(R.string.history_log_leave_pending));
+            } else {
+                String leaveLabel = HistoryFormats.time(leaveMillis);
+                if (reachLabel.equals(leaveLabel)) {
+                    timeText = reachLabel;
+                } else {
+                    timeText = ctx.getString(
+                            R.string.history_log_time_range_format,
+                            reachLabel,
+                            leaveLabel);
+                }
+            }
 
             long dwellSec = log.dwellSec > 0L
                     ? log.dwellSec
@@ -198,26 +180,58 @@ public class TripStopLogAdapter extends ListAdapter<StopTimeLogRow, TripStopLogA
                             && log.actualReachMillis > 0L
                             ? (log.actualLeaveMillis - log.actualReachMillis) / 1000L
                             : 0L);
-            String segmentText = ctx.getString(
-                    R.string.history_log_segment_v2_format,
-                    HistoryFormats.duration(Math.max(0L, log.segmentMovingSec)),
-                    HistoryFormats.duration(dwellSec),
-                    HistoryFormats.duration(Math.max(0L, log.segmentUnexpectedHaltSec)),
-                    HistoryFormats.duration(Math.max(0L, log.segmentTrafficDelaySec)));
-            if (log.segmentDelayEstimateSec > 0L) {
-                segmentText += ctx.getString(
-                        R.string.history_log_segment_estimate_suffix,
-                        HistoryFormats.duration(log.segmentDelayEstimateSec));
-            }
-            binding.tvLogSegment.setText(segmentText);
 
-            View.OnClickListener editClick = v -> {
+            int toneRes = R.color.rt_on_surface_variant;
+            String note = null;
+            String stopId = log.stopId != null ? log.stopId.trim() : "";
+            boolean isAlightingStop = alightingStopId != null
+                    && !alightingStopId.isEmpty()
+                    && alightingStopId.equals(stopId);
+            boolean isDestinationStop = destinationStopId != null
+                    && !destinationStopId.isEmpty()
+                    && destinationStopId.equals(stopId);
+            if (isAlightingStop) {
+                note = ctx.getString(R.string.history_log_note_alighted_here);
+                toneRes = R.color.rt_on_surface_variant;
+            } else if (isDestinationStop && destinationArrival != null
+                    && !destinationArrival.isUnavailable()) {
+                note = TripHistoryAdapter.statusLabel(ctx, destinationArrival);
+                toneRes = destinationArrival.kind == TripArrivalStatus.Kind.LATE
+                        ? R.color.rt_error_text : R.color.rt_primary;
+            } else if (log.haltReason == HaltReason.BOARDING_DWELL) {
+                note = ctx.getString(position == 0
+                                ? R.string.history_log_note_halt_format
+                                : R.string.history_log_note_waiting_at_stop_format,
+                        HistoryFormats.metricDuration(dwellSec));
+                toneRes = R.color.rt_on_surface_variant;
+            } else if (log.haltReason == HaltReason.TRAFFIC_BLOCK) {
+                note = ctx.getString(R.string.history_log_note_halt_traffic_format,
+                        HistoryFormats.metricDuration(dwellSec));
+                toneRes = R.color.rt_error_text;
+            } else if (log.haltReason == HaltReason.UNEXPECTED_HALT) {
+                note = ctx.getString(R.string.history_log_note_halt_unexpected_format,
+                        HistoryFormats.metricDuration(dwellSec));
+                toneRes = R.color.rt_error_text;
+            } else if (dwellSec > 0L) {
+                note = ctx.getString(R.string.history_log_note_halt_generic_format,
+                        HistoryFormats.metricDuration(dwellSec));
+            }
+
+            StringBuilder subline = new StringBuilder(timeText);
+            if (note != null && !note.isEmpty()) {
+                subline.append(" \u00b7 ").append(note);
+            }
+            if (manuallyEdited) {
+                subline.append(" \u00b7 ").append(ctx.getString(R.string.history_log_note_edited));
+            }
+            binding.tvLogTimes.setText(subline.toString());
+            binding.tvLogTimes.setTextColor(ContextCompat.getColor(ctx, toneRes));
+
+            binding.getRoot().setOnClickListener(v -> {
                 if (listener != null) {
                     listener.onStopLogClick(row);
                 }
-            };
-            binding.btnLogEdit.setOnClickListener(editClick);
-            binding.getRoot().setOnClickListener(editClick);
+            });
         }
     }
 

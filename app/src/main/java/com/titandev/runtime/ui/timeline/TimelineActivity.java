@@ -59,6 +59,7 @@ import com.titandev.runtime.permission.SettingsHandoffTarget;
 import com.titandev.runtime.tracking.LiveTrackingService;
 import com.titandev.runtime.ui.compass.CompassActivity;
 import com.titandev.runtime.ui.history.HistoryFormats;
+import com.titandev.runtime.ui.history.TripDetailActivity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -157,6 +158,7 @@ public class TimelineActivity extends AppCompatActivity {
     @Nullable
     private ValueAnimator busFrameTicker;
     private long lastBusFrameMillis = 0L;
+    private long lastSummaryTripId = -1L;
     /** TimelineContainer-space Y of the marker centre currently drawn on screen. */
     private float busDisplayedCenterY = Float.NaN;
     /** TimelineContainer-space Y the marker is easing toward. */
@@ -271,8 +273,14 @@ public class TimelineActivity extends AppCompatActivity {
         binding.btnPauseResume.setOnClickListener(v -> viewModel.pauseOrResumeTrip());
         binding.btnConfirmDeparture.setOnClickListener(v -> viewModel.confirmDeparture());
         binding.btnConfirmArrival.setOnClickListener(v -> viewModel.confirmArrival());
-        binding.btnViewSummary.setOnClickListener(v -> Snackbar.make(
-                binding.getRoot(), R.string.timeline_summary_unavailable, Snackbar.LENGTH_SHORT).show());
+        binding.btnViewSummary.setOnClickListener(v -> {
+            if (lastSummaryTripId <= 0L) {
+                Snackbar.make(binding.getRoot(),
+                        R.string.timeline_summary_unavailable, Snackbar.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(TripDetailActivity.createIntent(this, lastSummaryTripId));
+        });
         binding.speedometerDock.setClickable(false);
         binding.speedometerDock.setFocusable(false);
         binding.speedometerDock.setSpeed(false, 0.0);
@@ -1649,6 +1657,7 @@ public class TimelineActivity extends AppCompatActivity {
         boolean showConfirmArrival = state.arrivalConfirmationPending;
         boolean showPauseResume = tracking && !showConfirmArrival;
         boolean showSummary = completed;
+        lastSummaryTripId = showSummary ? state.tripId : -1L;
         boolean showStop = tracking || verifying || state.journeyStatus == JourneyStatus.INTERRUPTED;
         if (showConfirmDeparture) {
             showStop = true;

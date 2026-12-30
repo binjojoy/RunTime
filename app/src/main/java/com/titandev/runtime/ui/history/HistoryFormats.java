@@ -168,6 +168,27 @@ public final class HistoryFormats {
         return duration(totalSec);
     }
 
+    /**
+     * Formats a breakdown or metric duration in whole minutes ("51 min", "0 min") or hours and
+     * minutes ("1h 20m"); sub-minute non-zero values remain explicit seconds.
+     */
+    @NonNull
+    public static String metricDuration(long totalSec) {
+        long safeSec = Math.max(0L, totalSec);
+        if (safeSec == 0L) {
+            return "0 min";
+        }
+        if (safeSec < 60L) {
+            return String.format(Locale.US, "%ds", safeSec);
+        }
+        long hours = safeSec / 3600L;
+        long minutes = (safeSec % 3600L) / 60L;
+        if (hours > 0L) {
+            return String.format(Locale.US, "%dh %02dm", hours, minutes);
+        }
+        return String.format(Locale.US, "%d min", minutes);
+    }
+
     private static String formatClock(ZonedDateTime dateTime) {
         int hour = dateTime.getHour();
         int hour12 = hour % 12;

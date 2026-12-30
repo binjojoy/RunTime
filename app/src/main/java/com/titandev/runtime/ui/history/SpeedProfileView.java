@@ -22,18 +22,44 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Minimal line chart that plots only the accepted stored telemetry samples supplied by
- * {@link SpeedProfileBuilder}. It never interpolates, smooths, extends or synthesizes points;
- * when no valid profile exists the view draws nothing and callers show an unavailable message.
+ * Telemetry-backed speed profile chart matching the Journey Summary design tokens. It plots only
+ * the accepted stored telemetry samples supplied by {@link SpeedProfileBuilder}; it never
+ * interpolates, smooths, extends or synthesizes points. When no valid profile exists the view
+ * draws nothing and callers show an unavailable message.
  */
 public class SpeedProfileView extends View {
 
+    private static final float VIEW_WIDTH = 340f;
+    private static final float VIEW_HEIGHT = 120f;
+    private static final float AXIS_LEFT = 28f;
+    private static final float AXIS_RIGHT = 332f;
+    private static final float AXIS_TOP = 14f;
+    private static final float AXIS_MIDDLE = 54f;
+    private static final float AXIS_BOTTOM = 94f;
+    private static final float LABEL_START_X = 36f;
+    private static final float LABEL_END_X = 324f;
+
+    /** One categorical stop marker rendered below the chart. */
+    public static final class StopMarker {
+        public final String label;
+        public final boolean highlighted;
+
+        public StopMarker(@NonNull String label, boolean highlighted) {
+            this.label = label;
+            this.highlighted = highlighted;
+        }
+    }
+
     private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint baselinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pointPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint axisLabelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint stopLabelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint stopHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final List<SpeedProfileBuilder.Point> points = new ArrayList<>();
+    private final List<StopMarker> stopMarkers = new ArrayList<>();
     private boolean hasProfile = false;
 
     public SpeedProfileView(@NonNull Context context) {
@@ -55,26 +81,50 @@ public class SpeedProfileView extends View {
     }
 
     private void init(@NonNull Context context) {
+        int track = ContextCompat.getColor(context, R.color.rt_track_muted);
+        int variant = ContextCompat.getColor(context, R.color.rt_on_surface_variant);
+
         gridPaint.setStyle(Paint.Style.STROKE);
-        gridPaint.setStrokeWidth(dp(1f));
-        gridPaint.setColor(ContextCompat.getColor(context, R.color.rt_track_muted));
-        gridPaint.setPathEffect(new DashPathEffect(new float[]{dp(4f), dp(4f)}, 0f));
+        gridPaint.setStrokeWidth(1f);
+        gridPaint.setColor(track);
+        gridPaint.setPathEffect(new DashPathEffect(new float[]{3f, 3f}, 0f));
+
+        baselinePaint.setStyle(Paint.Style.STROKE);
+        baselinePaint.setStrokeWidth(1f);
+        baselinePaint.setColor(track);
+        baselinePaint.setPathEffect(null);
 
         linePaint.setStyle(Paint.Style.STROKE);
-        linePaint.setStrokeWidth(dp(2f));
+        linePaint.setStrokeWidth(2f);
         linePaint.setStrokeCap(Paint.Cap.ROUND);
         linePaint.setStrokeJoin(Paint.Join.ROUND);
         linePaint.setColor(ContextCompat.getColor(context, R.color.rt_primary));
         linePaint.setPathEffect(null);
 
         pointPaint.setStyle(Paint.Style.FILL);
-        pointPaint.setColor(ContextCompat.getColor(context, R.color.rt_primary));
+        pointPaint.setColor(ContextCompat.getColor(context, R.color.rt_error));
 
-        labelPaint.setColor(ContextCompat.getColor(context, R.color.rt_on_surface_variant));
-        labelPaint.setTextSize(sp(10f));
-        Typeface typeface = ResourcesCompat.getFont(context, R.font.ibm_plex_sans_regular);
-        if (typeface != null) {
-            labelPaint.setTypeface(typeface);
+        Typeface regular = ResourcesCompat.getFont(context, R.font.ibm_plex_sans_regular);
+        Typeface medium = ResourcesCompat.getFont(context, R.font.ibm_plex_sans_medium);
+
+        axisLabelPaint.setColor(variant);
+        axisLabelPaint.setTextSize(10f);
+        if (regular != null) {
+            axisLabelPaint.setTypeface(regular);
+        }
+
+        stopLabelPaint.setColor(variant);
+        stopLabelPaint.setTextSize(11f);
+        stopLabelPaint.setTextAlign(Paint.Align.CENTER);
+        if (regular != null) {
+            stopLabelPaint.setTypeface(regular);
+        }
+
+        stopHighlightPaint.setColor(ContextCompat.getColor(context, R.color.rt_error_text));
+        stopHighlightPaint.setTextSize(11f);
+        stopHighlightPaint.setTextAlign(Paint.Align.CENTER);
+        if (medium != null) {
+            stopHighlightPaint.setTypeface(medium);
         }
     }
 
@@ -82,18 +132,50 @@ public class SpeedProfileView extends View {
      * Supply an accepted profile. Empty or unavailable profiles clear the chart.
      */
     public void setProfile(@Nullable SpeedProfileBuilder.Profile profile) {
+        setProfile(profile, null);
+    }
+
+    /**
+     * Supply an accepted profile and the categorical stop markers for the x-axis.
+     */
+    public void setProfile(@Nullable SpeedProfileBuilder.Profile profile,
+                           @Nullable List<StopMarker> markers) {
         points.clear();
+        stopMarkers.clear();
         hasProfile = false;
         if (profile != null && profile.isAvailable()) {
             points.addAll(profile.points);
             hasProfile = !points.isEmpty();
+            if (markers != null) {
+                for (StopMarker marker : markers) {
+                    if (marker != null && marker.label != null && !marker.label.trim().isEmpty()) {
+                        stopMarkers.add(marker);
+                    }
+                }
+            }
             setContentDescription(getContext().getString(
                     R.string.history_detail_speed_profile_content_desc, points.size()));
         } else {
             setContentDescription(getContext().getString(
                     R.string.history_detail_speed_profile_empty));
         }
+        requestLayout();
         invalidate();
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+        int width;
+        if (widthMode == MeasureSpec.UNSPECIFIED) {
+            width = Math.round(dp(VIEW_WIDTH));
+        } else {
+            width = widthSize;
+        }
+        int desiredHeight = Math.max(1, Math.round(width * VIEW_HEIGHT / VIEW_WIDTH));
+        int height = resolveSize(desiredHeight, heightMeasureSpec);
+        setMeasuredDimension(width, height);
     }
 
     @Override
@@ -102,13 +184,12 @@ public class SpeedProfileView extends View {
         if (!hasProfile || points.isEmpty()) {
             return;
         }
-        float left = dp(32f);
-        float right = getWidth() - dp(10f);
-        float top = dp(12f);
-        float bottom = getHeight() - dp(20f);
-        if (right <= left || bottom <= top) {
+        float scale = Math.min(getWidth() / VIEW_WIDTH, getHeight() / VIEW_HEIGHT);
+        if (scale <= 0f) {
             return;
         }
+        float offsetX = (getWidth() - VIEW_WIDTH * scale) / 2f;
+        float offsetY = (getHeight() - VIEW_HEIGHT * scale) / 2f;
 
         double maxSpeed = 0.0;
         for (SpeedProfileBuilder.Point point : points) {
@@ -116,56 +197,82 @@ public class SpeedProfileView extends View {
                 maxSpeed = point.speedKmh;
             }
         }
-        double maxY = Math.max(60.0, Math.ceil(maxSpeed / 30.0) * 30.0);
-        if (!Double.isFinite(maxY) || maxY <= 0.0) {
+        double axisMax = Math.max(60.0, Math.ceil(maxSpeed / 30.0) * 30.0);
+        if (!Double.isFinite(axisMax) || axisMax <= 0.0) {
             return;
         }
 
-        // Horizontal reference lines and labels at 0, half scale and full scale.
-        drawGridLine(canvas, left, right, top, bottom, 0.0, maxY, top);
-        drawGridLine(canvas, left, right, top, bottom, maxY / 2.0, maxY, top);
-        drawGridLine(canvas, left, right, top, bottom, maxY, maxY, top);
+        canvas.save();
+        canvas.translate(offsetX, offsetY);
+        canvas.scale(scale, scale);
 
-        // X-axis progress indicators (0% and 100% of the route progress column).
-        float baseline = getHeight() - dp(5f);
-        labelPaint.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText("0%", left, baseline, labelPaint);
-        labelPaint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText("100%", right, baseline, labelPaint);
+        // Horizontal grid: top and middle dashed, zero baseline solid.
+        canvas.drawLine(AXIS_LEFT, AXIS_TOP, AXIS_RIGHT, AXIS_TOP, gridPaint);
+        canvas.drawLine(AXIS_LEFT, AXIS_MIDDLE, AXIS_RIGHT, AXIS_MIDDLE, gridPaint);
+        canvas.drawLine(AXIS_LEFT, AXIS_BOTTOM, AXIS_RIGHT, AXIS_BOTTOM, baselinePaint);
 
-        // Plot only the accepted samples in their stored route-progress order.
+        // Speed axis labels matching the design's 60 / 30 / 0 column.
+        axisLabelPaint.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText(formatAxis(axisMax), 0f, 18f, axisLabelPaint);
+        canvas.drawText(formatAxis(axisMax / 2.0), 0f, 58f, axisLabelPaint);
+        canvas.drawText("0", 6f, 98f, axisLabelPaint);
+
+        // Plot only accepted samples in stored route-progress order.
         Path line = new Path();
+        SpeedProfileBuilder.Point minPoint = null;
+        float minX = 0f;
+        float minY = 0f;
         for (int i = 0; i < points.size(); i++) {
             SpeedProfileBuilder.Point point = points.get(i);
-            float x = left + (float) ((right - left) * clamp01(point.progressFraction));
-            double clampedSpeed = Math.max(0.0, Math.min(maxY, point.speedKmh));
-            float y = bottom - (float) ((bottom - top) * (clampedSpeed / maxY));
+            float x = AXIS_LEFT + (AXIS_RIGHT - AXIS_LEFT) * (float) clamp01(point.progressFraction);
+            double clampedSpeed = Math.max(0.0, Math.min(axisMax, point.speedKmh));
+            float y = AXIS_BOTTOM
+                    - (AXIS_BOTTOM - AXIS_TOP) * (float) (clampedSpeed / axisMax);
             if (i == 0) {
                 line.moveTo(x, y);
             } else {
                 line.lineTo(x, y);
             }
-            canvas.drawCircle(x, y, dp(3f), pointPaint);
+            if (minPoint == null || point.speedKmh < minPoint.speedKmh) {
+                minPoint = point;
+                minX = x;
+                minY = y;
+            }
         }
         canvas.drawPath(line, linePaint);
+
+        // Mark the slowest accepted sample in the error tone used by the design.
+        if (minPoint != null) {
+            canvas.drawCircle(minX, minY, 4f, pointPaint);
+        }
+
+        // Categorical stop-code markers along the x-axis.
+        drawStopLabels(canvas);
+
+        canvas.restore();
     }
 
-    private void drawGridLine(
-            @NonNull Canvas canvas,
-            float left,
-            float right,
-            float top,
-            float bottom,
-            double value,
-            double maxY,
-            float topBound) {
-        float y = bottom - (float) ((bottom - topBound) * (value / maxY));
-        canvas.drawLine(left, y, right, y, gridPaint);
-        labelPaint.setTextAlign(Paint.Align.RIGHT);
-        String label = Math.abs(value - Math.rint(value)) < 0.05
-                ? String.format(Locale.US, "%.0f", value)
-                : String.format(Locale.US, "%.1f", value);
-        canvas.drawText(label, left - dp(4f), y + dp(3f), labelPaint);
+    private void drawStopLabels(@NonNull Canvas canvas) {
+        int count = stopMarkers.size();
+        if (count == 0) {
+            return;
+        }
+        for (int i = 0; i < count; i++) {
+            StopMarker marker = stopMarkers.get(i);
+            float x = count == 1
+                    ? (LABEL_START_X + LABEL_END_X) / 2f
+                    : LABEL_START_X + (LABEL_END_X - LABEL_START_X) * i / (count - 1f);
+            Paint paint = marker.highlighted ? stopHighlightPaint : stopLabelPaint;
+            canvas.drawText(marker.label, x, 114f, paint);
+        }
+    }
+
+    @NonNull
+    private static String formatAxis(double value) {
+        if (Math.abs(value - Math.rint(value)) < 0.05) {
+            return String.format(Locale.US, "%.0f", value);
+        }
+        return String.format(Locale.US, "%.1f", value);
     }
 
     private static double clamp01(double value) {
@@ -177,9 +284,5 @@ public class SpeedProfileView extends View {
 
     private float dp(float value) {
         return value * getResources().getDisplayMetrics().density;
-    }
-
-    private float sp(float value) {
-        return value * getResources().getDisplayMetrics().scaledDensity;
     }
 }

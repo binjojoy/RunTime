@@ -4,4 +4,5 @@
     <dimen name="rt_gauge_elevation">0dp</dimen>
     <dimen name="rt_group_pill_elevation">0dp</dimen>
     <dimen name="rt_sheet_elevation">0dp</dimen>
+    <dimen name="rt_card_elevation">0dp</dimen>
 </resources>
