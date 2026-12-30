@@ -2,6 +2,7 @@ package com.titandev.runtime.ui.corridor;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.database.sqlite.SQLiteConstraintException;
 import android.graphics.Color;
@@ -27,6 +28,8 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -68,6 +71,9 @@ import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.StopType;
 import com.titandev.runtime.ui.RunTimeTypography;
+import com.titandev.runtime.ui.bus.BusFormContract;
+import com.titandev.runtime.ui.bus.BusFormHelper;
+import com.titandev.runtime.ui.bus.BusFormResult;
 import com.titandev.runtime.ui.routes.RouteScheduleFormatter;
 
 import java.io.IOException;
@@ -122,6 +128,17 @@ public class AddCorridorActivity extends AppCompatActivity {
     private String editRouteId;
     @Nullable
     private RouteEntity editingRoute;
+
+    private final ActivityResultLauncher<Intent> addBusLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != RESULT_OK) {
+                    return;
+                }
+                BusFormResult busResult = BusFormContract.readResult(result.getData());
+                if (busResult != null) {
+                    handleBusResult(busResult);
+                }
+            });
 
     @Nullable
     private Runnable lastFailedAction;
@@ -209,9 +226,6 @@ public class AddCorridorActivity extends AppCompatActivity {
 
         binding.topBar.tvHeaderTitle.setText(R.string.add_corridor_title);
         binding.topBar.btnBack.setOnClickListener(v -> finish());
-
-        getSupportFragmentManager().setFragmentResultListener(
-                AddBusBottomSheet.RESULT_KEY, this, (requestKey, result) -> handleBusResult(result));
 
         setupPickersAndPreview();
         setupListeners();
@@ -371,46 +385,23 @@ public class AddCorridorActivity extends AppCompatActivity {
         requestInFlight = activeRequests > 0;
     }
 
-    private void handleBusResult(@NonNull Bundle result) {
-        String name = result.getString(AddBusBottomSheet.KEY_DISPLAY_NAME);
-        if (name == null || name.trim().isEmpty()) {
+    private void handleBusResult(@NonNull BusFormResult result) {
+        if (result.deleted) {
+            pendingBus = null;
+            refreshUi();
             return;
         }
-        name = name.trim();
-        String fleet = result.getString(AddBusBottomSheet.KEY_FLEET);
-
-        Operator operator = Operator.KSRTC;
-        String operatorName = result.getString(AddBusBottomSheet.KEY_OPERATOR);
-        if (operatorName != null) {
-            try {
-                operator = Operator.valueOf(operatorName);
-            } catch (IllegalArgumentException ignored) {
-                // Fall back to KSRTC if a malformed persisted value arrives.
-            }
+        String name = BusFormHelper.trimToNull(result.displayName);
+        if (name == null) {
+            return;
         }
-
-        ServiceClass serviceClass = ServiceClass.ORD;
-        String serviceName = result.getString(AddBusBottomSheet.KEY_SERVICE_CLASS);
-        if (serviceName != null) {
-            try {
-                serviceClass = ServiceClass.valueOf(serviceName);
-            } catch (IllegalArgumentException ignored) {
-                // Fall back to ORD if a malformed persisted value arrives.
-            }
-        }
-
-        int departureValue = result.getInt(AddBusBottomSheet.KEY_DEPARTURE_MINUTE, -1);
-        Integer departureMinute = (departureValue >= 0 && departureValue < 24 * 60)
-                ? departureValue : null;
-        String notes = result.getString(AddBusBottomSheet.KEY_NOTES);
-
         pendingBus = new BusEntity(
                 name,
-                fleet,
-                operator,
-                serviceClass,
-                departureMinute,
-                notes);
+                BusFormHelper.trimToNull(result.fleetOrRegNumber),
+                result.operator,
+                result.serviceClass,
+                result.usualDepartureMinuteOfDay,
+                BusFormHelper.trimToNull(result.notes));
         refreshUi();
     }
 
@@ -1942,8 +1933,9 @@ public class AddCorridorActivity extends AppCompatActivity {
             corridorLabel = fetchedCorridor.origin.shortName + " \u2192 "
                     + fetchedCorridor.destination.shortName;
         }
-        AddBusBottomSheet.newInstance(pendingBus, corridorLabel)
-                .show(getSupportFragmentManager(), "add_bus_sheet");
+        String currentRouteId = isEditMode ? editRouteId : null;
+        addBusLauncher.launch(BusFormContract.pendingBusIntent(
+                this, pendingBus, currentRouteId, corridorLabel));
     }
 
     @NonNull

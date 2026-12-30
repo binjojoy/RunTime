@@ -1,16 +1,29 @@
 package com.titandev.runtime.ui.routes;
 
+import android.app.Dialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.util.DisplayMetrics;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -24,48 +37,55 @@ import com.titandev.runtime.data.local.entity.BusEntity;
 import com.titandev.runtime.data.local.entity.BusRouteEntity;
 import com.titandev.runtime.data.local.entity.RouteEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
-import com.titandev.runtime.data.local.entity.TripEntity;
+import com.titandev.runtime.databinding.DialogBusConfirmBinding;
 import com.titandev.runtime.databinding.SheetRouteBusesBinding;
-import com.titandev.runtime.domain.Operator;
-import com.titandev.runtime.domain.ScheduleEvidence;
-import com.titandev.runtime.domain.ServiceClass;
-import com.titandev.runtime.ui.corridor.AddBusBottomSheet;
+import com.titandev.runtime.ui.bus.BusFormContract;
+import com.titandev.runtime.ui.bus.BusFormHelper;
 
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Bottom sheet for discovering and managing saved buses from a route. Uses the existing
- * {@code buses} and {@code bus_routes} tables: a bus can stay linked to several routes, and
- * attach/detach actions only touch the current route link.
+ * UI-09 Buses manage sheet. Shows real Room buses attached to and detached from the managed
+ * route, lets the user switch routes, attach/detach only the selected route link, and opens the
+ * shared {@code AddBusActivity} for Add/Edit. Room observers keep the list live.
  */
 public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
 
     private static final String ARG_ROUTE_ID = "arg_route_id";
-    private static final String CHILD_BUS_SHEET_TAG = "route_bus_edit_sheet";
 
     private SheetRouteBusesBinding binding;
-    private RouteBusesAdapter adapter;
+    private RouteBusesAdapter attachedAdapter;
+    private RouteBusesAdapter unattachedAdapter;
+    private ArrayAdapter<String> routeAdapter;
     private AppDatabase database;
     private AppExecutors executors;
-    private String routeId = "";
+
+    private String selectedRouteId = "";
+    private final List<String> routeOptionIds = new ArrayList<>();
+    private final List<String> routeOptionLabels = new ArrayList<>();
+    private boolean updatingRouteSpinner;
+    private boolean linkOperationInFlight;
 
     private List<BusEntity> allBuses = Collections.emptyList();
     private List<BusRouteEntity> allLinks = Collections.emptyList();
     private List<RouteEntity> allRoutes = Collections.emptyList();
     private List<StopEntity> allStops = Collections.emptyList();
-    private List<TripEntity> completedTrips = Collections.emptyList();
 
-    public static RouteBusesBottomSheet newInstance(@NonNull String routeId) {
+    private final ActivityResultLauncher<Intent> addBusLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        // AddBusActivity persists directly; Room observers refresh this sheet.
+                    });
+
+    public static RouteBusesBottomSheet newInstance(@Nullable String routeId) {
         RouteBusesBottomSheet sheet = new RouteBusesBottomSheet();
         Bundle args = new Bundle();
-        args.putString(ARG_ROUTE_ID, routeId);
+        args.putString(ARG_ROUTE_ID, routeId != null ? routeId : "");
         sheet.setArguments(args);
         return sheet;
     }
@@ -83,10 +103,8 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
         super.onViewCreated(view, savedInstanceState);
 
         Bundle args = getArguments();
-        routeId = args != null ? args.getString(ARG_ROUTE_ID, "") : "";
-        if (routeId == null) {
-            routeId = "";
-        }
+        String initialRouteId = args != null ? args.getString(ARG_ROUTE_ID, "") : "";
+        selectedRouteId = initialRouteId != null ? initialRouteId.trim() : "";
 
         final int baseBottomPadding = binding.getRoot().getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
@@ -104,25 +122,36 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
         database = app.getDatabase();
         executors = app.getExecutors();
 
-        adapter = new RouteBusesAdapter(new RouteBusesAdapter.Listener() {
-            @Override
-            public void onToggleLink(@NonNull BusEntity bus, boolean linked) {
-                updateBusRouteLink(bus, linked);
-            }
-
+        RouteBusesAdapter.Listener listener = new RouteBusesAdapter.Listener() {
             @Override
             public void onEditBus(@NonNull BusEntity bus) {
-                showBusEditor(bus);
+                openBusEditor(bus);
             }
-        });
-        binding.rvRouteBuses.setLayoutManager(new LinearLayoutManager(requireContext()));
-        binding.rvRouteBuses.setAdapter(adapter);
-        binding.btnAddNewBus.setOnClickListener(v -> showBusEditor(null));
 
-        getChildFragmentManager().setFragmentResultListener(
-                AddBusBottomSheet.RESULT_KEY,
-                getViewLifecycleOwner(),
-                (requestKey, result) -> handleBusSheetResult(result));
+            @Override
+            public void onDetachBus(@NonNull BusEntity bus) {
+                showDetachConfirmDialog(bus);
+            }
+
+            @Override
+            public void onAttachBus(@NonNull BusEntity bus) {
+                attachBus(bus);
+            }
+        };
+        attachedAdapter = new RouteBusesAdapter(true, listener);
+        unattachedAdapter = new RouteBusesAdapter(false, listener);
+        binding.rvAttachedBuses.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.rvAttachedBuses.setAdapter(attachedAdapter);
+        binding.rvAttachedBuses.addItemDecoration(new VerticalSpacingDecoration(
+                getResources().getDimensionPixelSize(R.dimen.rt_space_sm)));
+        binding.rvUnattachedBuses.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.rvUnattachedBuses.setAdapter(unattachedAdapter);
+        binding.rvUnattachedBuses.addItemDecoration(new VerticalSpacingDecoration(
+                getResources().getDimensionPixelSize(R.dimen.rt_space_sm)));
+
+        setupRouteSpinner();
+        binding.btnCloseManageBuses.setOnClickListener(v -> dismiss());
+        binding.btnAddNewBus.setOnClickListener(v -> openNewBus());
 
         database.busDao().observeAllBuses().observe(getViewLifecycleOwner(), buses -> {
             allBuses = buses != null ? buses : Collections.emptyList();
@@ -140,11 +169,32 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
             allStops = stops != null ? stops : Collections.emptyList();
             render();
         });
-        database.tripDao().observeCompletedTripsForSchedule().observe(
-                getViewLifecycleOwner(), trips -> {
-                    completedTrips = trips != null ? trips : Collections.emptyList();
-                    render();
-                });
+    }
+
+    private void setupRouteSpinner() {
+        routeAdapter = new ArrayAdapter<>(
+                requireContext(),
+                R.layout.item_bus_sheet_spinner_selected,
+                new ArrayList<>());
+        routeAdapter.setDropDownViewResource(R.layout.item_bus_sheet_spinner_dropdown);
+        binding.spManageRoute.setAdapter(routeAdapter);
+        binding.spManageRoute.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (updatingRouteSpinner || position < 0 || position >= routeOptionIds.size()) {
+                    return;
+                }
+                String newRouteId = routeOptionIds.get(position);
+                if (!newRouteId.equals(selectedRouteId)) {
+                    selectedRouteId = newRouteId;
+                    renderManageContent();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
     }
 
     @Override
@@ -155,6 +205,9 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
                     com.google.android.material.R.id.design_bottom_sheet);
             if (sheet != null) {
                 BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(sheet);
+                int maxHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.85f);
+                behavior.setMaxHeight(maxHeight);
+                behavior.setFitToContents(true);
                 behavior.setSkipCollapsed(true);
                 behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
             }
@@ -165,221 +218,210 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
         if (binding == null || !isAdded()) {
             return;
         }
-        Map<String, RouteEntity> routesById = new HashMap<>();
-        for (RouteEntity route : allRoutes) {
-            if (route != null && route.routeId != null) {
-                routesById.put(route.routeId, route);
-            }
-        }
         Map<String, StopEntity> stopsById = new HashMap<>();
         for (StopEntity stop : allStops) {
             if (stop != null && stop.stopId != null) {
                 stopsById.put(stop.stopId, stop);
             }
         }
-        String currentRouteLabel = RouteScheduleFormatter.routeLabel(
-                routeId, routesById, stopsById);
-        binding.tvBusesRouteLabel.setText(currentRouteLabel);
 
-        Map<Long, Set<String>> routeIdsByBus = new HashMap<>();
-        for (BusRouteEntity link : allLinks) {
-            if (link == null || link.routeId == null) {
-                continue;
-            }
-            Set<String> routeIds = routeIdsByBus.get(link.busId);
-            if (routeIds == null) {
-                routeIds = new LinkedHashSet<>();
-                routeIdsByBus.put(link.busId, routeIds);
-            }
-            routeIds.add(link.routeId);
-        }
-
-        boolean empty = allBuses.isEmpty();
-        binding.emptyBusesState.setVisibility(empty ? View.VISIBLE : View.GONE);
-        binding.rvRouteBuses.setVisibility(empty ? View.GONE : View.VISIBLE);
-
-        List<ScheduleEvidence.TripObservation> observations = buildObservations();
-        ZoneId zoneId = ZoneId.systemDefault();
-        List<RouteBusesAdapter.Item> items = new ArrayList<>();
-        for (BusEntity bus : allBuses) {
-            if (bus == null) {
-                continue;
-            }
-            Set<String> linkedRouteIds = routeIdsByBus.get(bus.busId);
-            boolean linkedToCurrent = linkedRouteIds != null
-                    && linkedRouteIds.contains(routeId);
-            String routesLabel;
-            if (linkedRouteIds == null || linkedRouteIds.isEmpty()) {
-                routesLabel = getString(R.string.routes_buses_no_routes);
-            } else {
-                List<String> labels = new ArrayList<>();
-                for (String linkedRouteId : linkedRouteIds) {
-                    labels.add(RouteScheduleFormatter.routeLabel(
-                            linkedRouteId, routesById, stopsById));
-                }
-                routesLabel = getString(
-                        R.string.routes_buses_on_routes_format,
-                        android.text.TextUtils.join(", ", labels));
-            }
-
-            String scheduleSummary = null;
-            if (linkedToCurrent && !routeId.trim().isEmpty()) {
-                ScheduleEvidence.BusScheduleState state = ScheduleEvidence.evaluateBus(
-                        routeId,
-                        bus.busId,
-                        bus.serviceClass,
-                        bus.usualDepartureMinuteOfDay,
-                        observations,
-                        zoneId);
-                scheduleSummary = RouteScheduleFormatter.scheduleSummary(
-                        requireContext(), state);
-            }
-            items.add(new RouteBusesAdapter.Item(
-                    bus, linkedToCurrent, routesLabel, scheduleSummary));
-        }
-        adapter.submitItems(items);
-    }
-
-    @NonNull
-    private List<ScheduleEvidence.TripObservation> buildObservations() {
-        List<ScheduleEvidence.TripObservation> observations = new ArrayList<>();
-        for (TripEntity trip : completedTrips) {
-            if (trip == null) {
-                continue;
-            }
-            observations.add(new ScheduleEvidence.TripObservation(
-                    trip.routeId,
-                    trip.busId,
-                    trip.serviceClass,
-                    trip.journeyStatus,
-                    trip.getEffectiveOutcome(),
-                    trip.observedOriginDepartureMillis,
-                    trip.actualCompletionMillis,
-                    trip.isManualEntry,
-                    trip.isSyntheticDebugData));
-        }
-        return observations;
-    }
-
-    private void showBusEditor(@Nullable BusEntity existing) {
-        if (binding == null || !isAdded()) {
-            return;
-        }
-        Map<String, RouteEntity> routesById = new HashMap<>();
-        for (RouteEntity route : allRoutes) {
-            if (route != null && route.routeId != null) {
-                routesById.put(route.routeId, route);
-            }
-        }
-        Map<String, StopEntity> stopsById = new HashMap<>();
-        for (StopEntity stop : allStops) {
-            if (stop != null && stop.stopId != null) {
-                stopsById.put(stop.stopId, stop);
-            }
-        }
-        List<String> optionIds = new ArrayList<>();
-        List<String> optionLabels = new ArrayList<>();
+        List<String> newIds = new ArrayList<>();
+        List<String> newLabels = new ArrayList<>();
         for (RouteEntity route : allRoutes) {
             if (route == null || route.routeId == null || route.routeId.trim().isEmpty()) {
                 continue;
             }
-            optionIds.add(route.routeId);
-            optionLabels.add(RouteScheduleFormatter.routeLabel(
-                    route.routeId, routesById, stopsById));
+            newIds.add(route.routeId);
+            newLabels.add(RouteScheduleFormatter.routeLabel(
+                    route,
+                    stopsById.get(route.originStopId),
+                    stopsById.get(route.destinationStopId)));
         }
-
-        Set<String> selectedIds = new LinkedHashSet<>();
-        if (existing != null) {
-            for (BusRouteEntity link : allLinks) {
-                if (link != null && link.busId == existing.busId
-                        && link.routeId != null && !link.routeId.trim().isEmpty()) {
-                    selectedIds.add(link.routeId);
-                }
+        if (!newIds.equals(routeOptionIds) || !newLabels.equals(routeOptionLabels)) {
+            routeOptionIds.clear();
+            routeOptionIds.addAll(newIds);
+            routeOptionLabels.clear();
+            routeOptionLabels.addAll(newLabels);
+            updatingRouteSpinner = true;
+            routeAdapter.clear();
+            routeAdapter.addAll(routeOptionLabels);
+            routeAdapter.notifyDataSetChanged();
+            if (routeOptionIds.isEmpty()) {
+                selectedRouteId = "";
+            } else if (!routeOptionIds.contains(selectedRouteId)) {
+                selectedRouteId = routeOptionIds.get(0);
             }
-        } else if (!routeId.trim().isEmpty()) {
-            selectedIds.add(routeId);
+            int selectedIndex = routeOptionIds.indexOf(selectedRouteId);
+            if (selectedIndex >= 0) {
+                binding.spManageRoute.setSelection(selectedIndex, false);
+            }
+            binding.spManageRoute.setEnabled(!routeOptionIds.isEmpty());
+            binding.spManageRoute.setAlpha(routeOptionIds.isEmpty() ? 0.5f : 1f);
+            updatingRouteSpinner = false;
         }
-
-        String currentRouteLabel = RouteScheduleFormatter.routeLabel(
-                routeId, routesById, stopsById);
-        AddBusBottomSheet.newInstanceForRouteManagement(
-                        existing,
-                        currentRouteLabel,
-                        new ArrayList<>(selectedIds),
-                        optionIds,
-                        optionLabels)
-                .show(getChildFragmentManager(), CHILD_BUS_SHEET_TAG);
+        renderManageContent();
     }
 
-    private void updateBusRouteLink(@NonNull BusEntity bus, boolean linked) {
-        String targetRouteId = routeId;
-        executors.diskIO().execute(() -> {
-            try {
-                BusRouteRepository.setBusRouteLinked(
-                        database, bus.busId, targetRouteId, linked);
-                runOnUiIfActive(() -> showMessage(R.string.routes_bus_link_updated));
-            } catch (Exception e) {
-                runOnUiIfActive(() -> showMessage(R.string.routes_bus_link_failed));
-            }
-        });
-    }
-
-    private void handleBusSheetResult(@NonNull Bundle result) {
-        String name = result.getString(AddBusBottomSheet.KEY_DISPLAY_NAME);
-        if (name == null || name.trim().isEmpty()) {
+    private void renderManageContent() {
+        if (binding == null || !isAdded()) {
             return;
         }
-        final long existingBusId = result.getLong(AddBusBottomSheet.KEY_BUS_ID, 0L);
-        final String fleet = trimToNull(result.getString(AddBusBottomSheet.KEY_FLEET));
-        final String notes = trimToNull(result.getString(AddBusBottomSheet.KEY_NOTES));
-
-        Operator operator = Operator.KSRTC;
-        String operatorName = result.getString(AddBusBottomSheet.KEY_OPERATOR);
-        if (operatorName != null) {
-            try {
-                operator = Operator.valueOf(operatorName);
-            } catch (IllegalArgumentException ignored) {
-                // Fall back to KSRTC if a malformed value arrives.
+        Map<String, RouteEntity> routesById = new LinkedHashMap<>();
+        for (RouteEntity route : allRoutes) {
+            if (route != null && route.routeId != null && !route.routeId.trim().isEmpty()) {
+                routesById.put(route.routeId, route);
             }
         }
-        ServiceClass serviceClass = ServiceClass.ORD;
-        String serviceName = result.getString(AddBusBottomSheet.KEY_SERVICE_CLASS);
-        if (serviceName != null) {
-            try {
-                serviceClass = ServiceClass.valueOf(serviceName);
-            } catch (IllegalArgumentException ignored) {
-                // Fall back to ORD if a malformed value arrives.
+        Map<String, StopEntity> stopsById = new HashMap<>();
+        for (StopEntity stop : allStops) {
+            if (stop != null && stop.stopId != null) {
+                stopsById.put(stop.stopId, stop);
             }
         }
-        int departureValue = result.getInt(AddBusBottomSheet.KEY_DEPARTURE_MINUTE, -1);
-        Integer departureMinute = (departureValue >= 0 && departureValue < 24 * 60)
-                ? departureValue : null;
-        ArrayList<String> routeIds = result.getStringArrayList(AddBusBottomSheet.KEY_ROUTE_IDS);
+        String routeContext;
+        if (selectedRouteId.isEmpty() || !routesById.containsKey(selectedRouteId)) {
+            routeContext = getString(R.string.bus_manage_no_routes);
+        } else {
+            routeContext = currentRouteLabel(routesById, stopsById);
+        }
+        binding.tvManageRouteContext.setText(routeContext);
 
-        final BusEntity draft = new BusEntity(
-                name.trim(),
-                fleet,
-                operator,
-                serviceClass,
-                departureMinute,
-                notes);
-        executors.diskIO().execute(() -> {
-            try {
-                BusRouteRepository.saveBusWithRoutes(
-                        database, existingBusId, draft, routeIds);
-                runOnUiIfActive(() -> showMessage(R.string.routes_bus_saved));
-            } catch (Exception e) {
-                runOnUiIfActive(() -> showMessage(R.string.routes_bus_save_failed));
-            }
-        });
+        boolean noBusesInApp = allBuses.isEmpty();
+        List<BusEntity> attached = BusFormHelper.attachedBuses(
+                allBuses, allLinks, selectedRouteId);
+        List<BusEntity> unattached = BusFormHelper.unattachedBuses(
+                allBuses, allLinks, selectedRouteId);
+        boolean hasRoute = !selectedRouteId.isEmpty() && routesById.containsKey(selectedRouteId);
+        boolean showAttachSection = !noBusesInApp && hasRoute && !unattached.isEmpty();
+
+        binding.emptyNoBusesApp.setVisibility(noBusesInApp ? View.VISIBLE : View.GONE);
+
+        if (noBusesInApp) {
+            binding.rvAttachedBuses.setVisibility(View.GONE);
+            binding.emptyNoBusesRoute.setVisibility(View.GONE);
+            binding.attachExistingSection.setVisibility(View.GONE);
+            attachedAdapter.submitItems(Collections.emptyList());
+            unattachedAdapter.submitItems(Collections.emptyList());
+            return;
+        }
+
+        boolean showAttached = !attached.isEmpty();
+        binding.rvAttachedBuses.setVisibility(showAttached ? View.VISIBLE : View.GONE);
+        attachedAdapter.submitItems(attached);
+        binding.emptyNoBusesRoute.setVisibility(showAttached ? View.GONE : View.VISIBLE);
+
+        binding.attachExistingSection.setVisibility(
+                showAttachSection ? View.VISIBLE : View.GONE);
+        unattachedAdapter.submitItems(showAttachSection
+                ? unattached : Collections.emptyList());
     }
 
-    private void runOnUiIfActive(@NonNull Runnable action) {
-        executors.mainThread().execute(() -> {
-            if (binding == null || !isAdded()) {
-                return;
+    @NonNull
+    private String currentRouteLabel(@NonNull Map<String, RouteEntity> routesById,
+                                     @NonNull Map<String, StopEntity> stopsById) {
+        return RouteScheduleFormatter.routeLabel(
+                selectedRouteId, routesById, stopsById);
+    }
+
+    private void openBusEditor(@NonNull BusEntity bus) {
+        if (!isAdded()) {
+            return;
+        }
+        Intent intent = BusFormContract.manageBusIntent(
+                requireContext(), bus.busId, selectedRouteId);
+        dismissAllowingStateLoss();
+        addBusLauncher.launch(intent);
+    }
+
+    private void openNewBus() {
+        if (!isAdded()) {
+            return;
+        }
+        Intent intent = BusFormContract.newBusIntent(requireContext(), selectedRouteId);
+        dismissAllowingStateLoss();
+        addBusLauncher.launch(intent);
+    }
+
+    private void attachBus(@NonNull BusEntity bus) {
+        String routeId = selectedRouteId;
+        if (routeId.isEmpty() || linkOperationInFlight) {
+            return;
+        }
+        updateBusRouteLink(bus.busId, routeId, true);
+    }
+
+    private void showDetachConfirmDialog(@NonNull BusEntity bus) {
+        if (binding == null || !isAdded() || selectedRouteId.isEmpty()) {
+            return;
+        }
+        final String routeId = selectedRouteId;
+        Map<String, RouteEntity> routesById = new LinkedHashMap<>();
+        for (RouteEntity route : allRoutes) {
+            if (route != null && route.routeId != null && !route.routeId.trim().isEmpty()) {
+                routesById.put(route.routeId, route);
             }
-            action.run();
+        }
+        Map<String, StopEntity> stopsById = new HashMap<>();
+        for (StopEntity stop : allStops) {
+            if (stop != null && stop.stopId != null) {
+                stopsById.put(stop.stopId, stop);
+            }
+        }
+        String routeLabel = currentRouteLabel(routesById, stopsById);
+
+        DialogBusConfirmBinding dialogBinding =
+                DialogBusConfirmBinding.inflate(getLayoutInflater());
+        final Dialog dialog = new Dialog(requireContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(dialogBinding.getRoot());
+        dialog.setCanceledOnTouchOutside(true);
+
+        dialogBinding.tvConfirmTitle.setText(
+                BusFormHelper.detachConfirmTitle(bus.displayName));
+        dialogBinding.tvConfirmDesc.setText(BusFormHelper.detachConfirmDesc(routeLabel));
+        dialogBinding.btnConfirmProceed.setText(R.string.bus_confirm_detach);
+        dialogBinding.btnConfirmCancel.setOnClickListener(v -> dialog.dismiss());
+        dialogBinding.btnConfirmProceed.setOnClickListener(v -> {
+            dialog.dismiss();
+            updateBusRouteLink(bus.busId, routeId, false);
+        });
+
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            DisplayMetrics metrics = getResources().getDisplayMetrics();
+            int maxWidth = (int) (360f * metrics.density);
+            int screenWidth = metrics.widthPixels;
+            int margin = (int) (32f * metrics.density);
+            int width = Math.min(maxWidth, Math.max(0, screenWidth - margin));
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.CENTER);
+        }
+    }
+
+    private void updateBusRouteLink(long busId, @NonNull String routeId, boolean linked) {
+        if (routeId.isEmpty() || linkOperationInFlight) {
+            return;
+        }
+        linkOperationInFlight = true;
+        executors.diskIO().execute(() -> {
+            boolean succeeded = true;
+            try {
+                BusRouteRepository.setBusRouteLinked(database, busId, routeId, linked);
+            } catch (Exception exception) {
+                succeeded = false;
+            }
+            final boolean ok = succeeded;
+            executors.mainThread().execute(() -> {
+                linkOperationInFlight = false;
+                if (binding == null || !isAdded()) {
+                    return;
+                }
+                if (!ok) {
+                    showMessage(R.string.routes_bus_link_failed);
+                }
+            });
         });
     }
 
@@ -387,21 +429,35 @@ public class RouteBusesBottomSheet extends BottomSheetDialogFragment {
         if (binding == null) {
             return;
         }
-        Snackbar.make(binding.getRoot(), stringRes, Snackbar.LENGTH_SHORT).show();
-    }
-
-    @Nullable
-    private static String trimToNull(@Nullable String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
+        Snackbar.make(binding.getRoot(), stringRes, Snackbar.LENGTH_LONG).show();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    /**
+     * Applies the design's {@code gap-sm} only between bus cards so the last card never adds an
+     * extra gap before the sheet's next section.
+     */
+    private static final class VerticalSpacingDecoration extends RecyclerView.ItemDecoration {
+        private final int spacingPx;
+
+        VerticalSpacingDecoration(int spacingPx) {
+            this.spacingPx = spacingPx;
+        }
+
+        @Override
+        public void getItemOffsets(@NonNull Rect outRect,
+                                   @NonNull View view,
+                                   @NonNull RecyclerView parent,
+                                   @NonNull RecyclerView.State state) {
+            int position = parent.getChildAdapterPosition(view);
+            int itemCount = state.getItemCount();
+            outRect.top = position > 0 ? spacingPx : 0;
+            outRect.bottom = 0;
+        }
     }
 }

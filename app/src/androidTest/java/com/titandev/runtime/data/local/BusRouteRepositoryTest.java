@@ -28,6 +28,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -174,5 +175,60 @@ public class BusRouteRepositoryTest {
         assertEquals(1, links.size());
         assertEquals("routeA", links.get(0).routeId);
         assertTrue(database.busDao().getBusesByRouteSync("routeB").isEmpty());
+    }
+
+    @Test
+    public void deleteBusCascadesItsLinksAndLeavesOtherBusesAndRoutesUntouched() {
+        long busOneId = database.busDao().insert(new BusEntity(
+                "Bus One", "KL10AA1111", Operator.KSRTC, ServiceClass.ORD, 420, null));
+        long busTwoId = database.busDao().insert(new BusEntity(
+                "Bus Two", "KL10BB2222", Operator.PRIVATE, ServiceClass.FP, 600, "Keep"));
+        assertTrue(BusRouteRepository.setBusRouteLinked(database, busOneId, "routeA", true));
+        assertTrue(BusRouteRepository.setBusRouteLinked(database, busOneId, "routeB", true));
+        assertTrue(BusRouteRepository.setBusRouteLinked(database, busTwoId, "routeA", true));
+
+        assertTrue(BusRouteRepository.deleteBus(database, busOneId));
+
+        assertNull(database.busDao().getByIdSync(busOneId));
+        assertTrue(database.busDao().getRouteLinksForBusSync(busOneId).isEmpty());
+        assertEquals(1, database.busDao().countSync());
+
+        BusEntity remainingBus = database.busDao().getByIdSync(busTwoId);
+        assertNotNull(remainingBus);
+        assertEquals("Bus Two", remainingBus.displayName);
+        assertEquals("KL10BB2222", remainingBus.fleetOrRegNumber);
+        assertEquals(Operator.PRIVATE, remainingBus.operator);
+        assertEquals(ServiceClass.FP, remainingBus.serviceClass);
+        assertEquals(Integer.valueOf(600), remainingBus.usualDepartureMinuteOfDay);
+        assertEquals("Keep", remainingBus.notes);
+
+        List<BusEntity> routeABuses = database.busDao().getBusesByRouteSync("routeA");
+        assertEquals(1, routeABuses.size());
+        assertEquals(busTwoId, routeABuses.get(0).busId);
+        assertTrue(database.busDao().getBusesByRouteSync("routeB").isEmpty());
+        assertNotNull(database.routeDao().getRouteByIdSync("routeA"));
+        assertNotNull(database.routeDao().getRouteByIdSync("routeB"));
+        assertNotNull(database.routeDao().getRouteByIdSync("routeC"));
+    }
+
+    @Test
+    public void deleteBusHandlesUnlinkedAlreadyMissingAndInvalidIdsSafely() {
+        long unlinkedBusId = database.busDao().insert(new BusEntity(
+                "Unlinked Bus", null, Operator.OTHER, ServiceClass.TT, null, null));
+        assertTrue(BusRouteRepository.deleteBus(database, unlinkedBusId));
+        assertNull(database.busDao().getByIdSync(unlinkedBusId));
+        assertEquals(0, database.busDao().countSync());
+
+        long keptBusId = database.busDao().insert(new BusEntity(
+                "Kept Bus", "KL11CC3333", Operator.KSRTC, ServiceClass.LS, 60, null));
+        assertTrue(BusRouteRepository.setBusRouteLinked(database, keptBusId, "routeC", true));
+
+        assertFalse(BusRouteRepository.deleteBus(database, keptBusId + 1000L));
+        assertFalse(BusRouteRepository.deleteBus(database, 0L));
+        assertFalse(BusRouteRepository.deleteBus(database, -7L));
+
+        assertNotNull(database.busDao().getByIdSync(keptBusId));
+        assertEquals(1, database.busDao().getRouteLinksForBusSync(keptBusId).size());
+        assertEquals(1, database.busDao().getBusesByRouteSync("routeC").size());
     }
 }

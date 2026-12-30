@@ -535,20 +535,6 @@
     <string name="manual_stop_close_cd">Close stop editor</string>
     <string name="add_corridor_route_saved_snackbar">Route saved</string>
 
-    <string name="add_bus_dialog_title">Add bus to route</string>
-    <string name="add_bus_sheet_title">Add bus &amp; transport</string>
-    <string name="add_bus_sheet_subtitle">Save a bus or operator to this route</string>
-    <string name="add_bus_name_hint">Bus or service name</string>
-    <string name="add_bus_reg_hint">Fleet or registration number (optional)</string>
-    <string name="add_bus_departure_hint">Usual departure time (optional)</string>
-    <string name="add_bus_departure_invalid">Enter a valid 24-hour time in HH:mm format.</string>
-    <string name="add_bus_operator_label">Operator</string>
-    <string name="add_bus_service_class_label">Service class</string>
-    <string name="add_bus_primary_corridor_label">Primary route</string>
-    <string name="add_bus_primary_corridor_unspecified">Saved with this route</string>
-    <string name="add_bus_notes_hint">Transport notes (optional)</string>
-    <string name="add_bus_save_button">Save bus to route</string>
-    <string name="add_bus_name_required">Enter a bus or service name.</string>
     <string name="add_bus_operator_ksrtc">KSRTC</string>
     <string name="add_bus_operator_private">Private</string>
     <string name="add_bus_operator_other">Other</string>
@@ -558,8 +544,6 @@
     <string name="add_bus_service_fp">Fast passenger</string>
     <string name="add_bus_service_tt">Town to town</string>
     <string name="add_bus_service_sf">Super fast</string>
-    <string name="add_bus_attached_format">Bus attached: %1$s (%2$s · %3$s)</string>
-    <string name="add_bus_attached_departure_format">Bus attached: %1$s (%2$s · %3$s · usual departure %4$s)</string>
 
     <string name="timeline_title">Route timeline</string>
     <string name="timeline_stub_body">Route ID: %1$s</string>
@@ -778,30 +762,8 @@
     <string name="routes_schedule_no_prediction">No predicted departure</string>
     <string name="routes_schedule_verified_unavailable">Verified timetable unavailable</string>
 
-    <string name="routes_buses_sheet_title">Buses</string>
-    <string name="routes_buses_sheet_subtitle">Attach saved buses to this route, edit details, or manage every route a bus serves. A bus can serve multiple routes.</string>
-    <string name="routes_buses_add_action">Add new bus</string>
-    <string name="routes_buses_empty_title">No saved buses yet</string>
-    <string name="routes_buses_empty_body">Add a bus to record operator, service class and an optional user-entered usual departure.</string>
-    <string name="routes_buses_on_routes_format">Routes: %1$s</string>
-    <string name="routes_buses_no_routes">Not linked to any route</string>
-    <string name="routes_bus_attach_action">Attach to route</string>
-    <string name="routes_bus_detach_action">Remove from route</string>
-    <string name="routes_bus_edit_action">Edit bus &amp; routes</string>
-    <string name="routes_bus_saved">Bus saved</string>
-    <string name="routes_bus_link_updated">Bus route links updated</string>
-    <string name="routes_bus_save_failed">Could not save this bus. Please try again.</string>
     <string name="routes_bus_link_failed">Could not update this bus route link. Please try again.</string>
     <string name="routes_bus_meta_format">%1$s · %2$s</string>
-    <string name="routes_bus_fleet_format">%1$s (%2$s)</string>
-    <string name="routes_bus_sheet_routes_label">Routes served</string>
-    <string name="routes_bus_sheet_routes_hint">Choose every route this bus serves.</string>
-    <string name="routes_bus_sheet_no_routes_available">No saved routes yet. Save a route before linking buses to multiple routes.</string>
-    <string name="routes_buses_route_label">Route</string>
-    <string name="edit_bus_sheet_title">Edit bus &amp; transport</string>
-    <string name="edit_bus_sheet_subtitle">Update saved details and choose which routes this bus serves.</string>
-    <string name="edit_bus_save_button">Save changes</string>
-    <string name="routes_new_bus_sheet_subtitle">Save a bus and choose which routes it serves.</string>
 
     <!-- Fix 8: opt-in automatic bus-journey suggestions -->
     <string name="settings_auto_detection_section">Automatic journey suggestions</string>
@@ -1119,4 +1081,50 @@
     <string name="timeline_slow_movement_near_fmt">Slow movement near %1$s</string>
     <string name="timeline_journey_completed">Journey completed</string>
     <string name="timeline_distance_unavailable">Distance unavailable</string>
+
+    <!-- UI-09 Add/Edit Bus full-page form and Buses manage sheet -->
+    <string name="bus_title_add">Add bus</string>
+    <string name="bus_title_edit">Edit bus</string>
+    <string name="bus_view_buses">View buses</string>
+    <string name="bus_name_label">Bus or service name</string>
+    <string name="bus_name_asterisk">*</string>
+    <string name="bus_name_hint">e.g., St. Mary\'s or KSRTC Fast Passenger</string>
+    <string name="bus_name_required">Enter a bus or service name.</string>
+    <string name="bus_reg_label">Fleet / registration number (optional)</string>
+    <string name="bus_reg_hint">e.g., KL-17-M-4821 or A7501</string>
+    <string name="bus_operator_label">Operator</string>
+    <string name="bus_service_class_label">Service class</string>
+    <string name="bus_time_label">Usual departure time (optional)</string>
+    <string name="bus_time_clear">Clear</string>
+    <string name="bus_time_hint">hh:mm (e.g., 03:40)</string>
+    <string name="bus_time_error">Enter a 12-hour time as hh:mm (e.g., 03:40).</string>
+    <string name="bus_time_honesty">User-entered or locally learned reference; not verified public timetable data.</string>
+    <string name="bus_ampm_am">am</string>
+    <string name="bus_ampm_pm">pm</string>
+    <string name="bus_notes_label">Notes (optional)</string>
+    <string name="bus_notes_hint">e.g., Skips minor stops after Perumbavoor</string>
+    <string name="bus_routes_served_title">Routes served</string>
+    <string name="bus_routes_served_desc">A bus can serve more than one route. Unchecking a route detaches it without deleting the bus from your app.</string>
+    <string name="bus_routes_empty">No saved routes yet.</string>
+    <string name="bus_delete_from_app">Delete bus from app</string>
+    <string name="bus_cancel">Cancel</string>
+    <string name="bus_save">Save bus</string>
+    <string name="bus_save_changes">Save changes</string>
+    <string name="bus_saving">Saving.</string>
+    <string name="bus_confirm_cancel">Cancel</string>
+    <string name="bus_confirm_detach">Detach</string>
+    <string name="bus_confirm_delete">Delete</string>
+    <string name="bus_manage_title">Buses</string>
+    <string name="bus_manage_close_cd">Close buses sheet</string>
+    <string name="bus_manage_route_label">Route</string>
+    <string name="bus_manage_no_routes">No saved routes yet</string>
+    <string name="bus_manage_empty_app_title">No buses saved in app</string>
+    <string name="bus_manage_empty_app_desc">You haven\'t saved any buses yet. Add a bus to your local app to attach it to routes.</string>
+    <string name="bus_manage_empty_route_title">No buses attached to this route</string>
+    <string name="bus_manage_empty_route_desc">Attach an existing saved bus below or add a new bus.</string>
+    <string name="bus_manage_attach_section">Attach existing saved bus</string>
+    <string name="bus_manage_add_cta">Add new bus</string>
+    <string name="bus_manage_edit">Edit</string>
+    <string name="bus_manage_detach">Detach</string>
+    <string name="bus_manage_attach">Attach</string>
 </resources>

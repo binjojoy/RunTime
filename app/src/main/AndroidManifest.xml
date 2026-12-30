@@ -39,6 +39,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".ui.bus.AddBusActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.timeline.TimelineActivity"
             android:exported="false" />
         <activity

@@ -101,6 +101,29 @@ public final class BusRouteRepository {
     }
 
     /**
+     * Deletes one saved bus from the local app. The {@code bus_routes} foreign key cascades, so
+     * every route association for this bus is detached without touching any route or other bus.
+     *
+     * @return {@code true} when a bus row was deleted, {@code false} when it no longer exists
+     */
+    public static boolean deleteBus(@NonNull AppDatabase database, long busId) {
+        if (busId <= 0L) {
+            return false;
+        }
+        final boolean[] deleted = new boolean[1];
+        database.runInTransaction(() -> {
+            BusEntity existing = database.busDao().getByIdSync(busId);
+            if (existing == null) {
+                deleted[0] = false;
+                return;
+            }
+            database.busDao().delete(existing);
+            deleted[0] = true;
+        });
+        return deleted[0];
+    }
+
+    /**
      * Replaces the bus's links with exactly the normalized desired route IDs.
      */
     public static void syncBusRouteLinks(@NonNull AppDatabase database,

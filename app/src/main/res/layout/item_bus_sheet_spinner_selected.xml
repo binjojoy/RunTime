@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tvBusSpinnerSelected"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:ellipsize="end"
+    android:fontFamily="@font/dm_sans_regular"
+    android:gravity="center_vertical"
+    android:letterSpacing="0"
+    android:lineHeight="18sp"
+    android:maxLines="1"
+    android:paddingStart="@dimen/rt_space_md"
+    android:paddingEnd="36dp"
+    android:singleLine="true"
+    android:textColor="@color/rt_on_surface"
+    android:textSize="13sp"
+    android:textStyle="normal" />

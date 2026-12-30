@@ -1,0 +1,702 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/addBusRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollAddBus"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingTop="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_space_lg"
+            android:paddingBottom="104dp">
+
+            <include
+                android:id="@+id/topBar"
+                layout="@layout/view_top_bar_back"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <!-- Save Status / Validation Feedback Banner -->
+            <LinearLayout
+                android:id="@+id/formFeedbackBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:background="@drawable/bg_bus_feedback_banner"
+                android:gravity="top"
+                android:orientation="horizontal"
+                android:padding="@dimen/rt_space_lg"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/ivFeedbackIcon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_check_circle_filled"
+                    android:tint="@color/rt_primary" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_md"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvFeedbackTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvFeedbackDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnFeedbackViewBuses"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_md"
+                    android:background="@drawable/bg_bus_banner_action"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:minHeight="40dp"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:text="@string/bus_view_buses"
+                    android:textColor="@color/rt_primary"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+            </LinearLayout>
+
+            <!-- Bus or service name -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBusNameLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/bus_name_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvBusNameAsterisk"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/bus_name_asterisk"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/etBusName"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:background="@drawable/bg_bus_input"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:hint="@string/bus_name_hint"
+                    android:imeOptions="actionNext"
+                    android:inputType="textCapSentences"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:singleLine="true"
+                    android:textColor="@color/rt_on_surface"
+                    android:textColorHint="@color/rt_on_surface_variant"
+                    android:textSize="14sp"
+                    android:textStyle="normal" />
+
+                <TextView
+                    android:id="@+id/tvBusNameError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:text="@string/bus_name_required"
+                    android:textColor="@color/rt_error_text"
+                    android:textSize="13sp"
+                    android:textStyle="normal"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Fleet / registration number -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:text="@string/bus_reg_label"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+
+                <EditText
+                    android:id="@+id/etBusReg"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:background="@drawable/bg_bus_input"
+                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:fontFeatureSettings="tnum"
+                    android:hint="@string/bus_reg_hint"
+                    android:imeOptions="actionNext"
+                    android:inputType="textCapCharacters"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:singleLine="true"
+                    android:textColor="@color/rt_on_surface"
+                    android:textColorHint="@color/rt_on_surface_variant"
+                    android:textSize="14sp"
+                    android:textStyle="normal" />
+            </LinearLayout>
+
+            <!-- Operator & Service class -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/bus_operator_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="@dimen/rt_space_xs">
+
+                        <androidx.appcompat.widget.AppCompatSpinner
+                            android:id="@+id/spOperator"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_bus_select"
+                            android:spinnerMode="dropdown" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="end|center_vertical"
+                            android:layout_marginEnd="@dimen/rt_space_md"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_keyboard_arrow_down"
+                            android:tint="@color/rt_on_surface" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/rt_space_md"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/bus_service_class_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="@dimen/rt_space_xs">
+
+                        <androidx.appcompat.widget.AppCompatSpinner
+                            android:id="@+id/spServiceClass"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_bus_select"
+                            android:spinnerMode="dropdown" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="end|center_vertical"
+                            android:layout_marginEnd="@dimen/rt_space_md"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_keyboard_arrow_down"
+                            android:tint="@color/rt_on_surface" />
+                    </FrameLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Usual departure time -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/bus_time_label"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/btnClearTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:gravity="center"
+                        android:letterSpacing="0"
+                        android:lineHeight="14sp"
+                        android:text="@string/bus_time_clear"
+                        android:textColor="@color/rt_primary"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etBusTime"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_bus_input"
+                        android:digits="0123456789:"
+                        android:fontFamily="@font/ibm_plex_sans_medium"
+                        android:fontFeatureSettings="tnum"
+                        android:hint="@string/bus_time_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="text"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:maxLength="5"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:singleLine="true"
+                        android:textColor="@color/rt_on_surface"
+                        android:textColorHint="@color/rt_on_surface_variant"
+                        android:textSize="14sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:background="@drawable/bg_bus_input"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/rt_space_xs">
+
+                        <TextView
+                            android:id="@+id/btnAmPmAm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_bus_ampm_active"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingEnd="@dimen/rt_space_md"
+                            android:text="@string/bus_ampm_am"
+                            android:textColor="@color/rt_on_primary_container"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/btnAmPmPm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="@dimen/rt_space_xs"
+                            android:background="@drawable/bg_bus_ampm_inactive"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:gravity="center"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingEnd="@dimen/rt_space_md"
+                            android:text="@string/bus_ampm_pm"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvBusTimeError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:text="@string/bus_time_error"
+                    android:textColor="@color/rt_error_text"
+                    android:textSize="13sp"
+                    android:textStyle="normal"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:text="@string/bus_time_honesty"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="normal" />
+            </LinearLayout>
+
+            <!-- Notes -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:text="@string/bus_notes_label"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="12sp"
+                    android:textStyle="normal" />
+
+                <EditText
+                    android:id="@+id/etBusNotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="@dimen/rt_space_xs"
+                    android:background="@drawable/bg_bus_input"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:hint="@string/bus_notes_hint"
+                    android:imeOptions="actionDone"
+                    android:inputType="textCapSentences"
+                    android:letterSpacing="0"
+                    android:lineHeight="20sp"
+                    android:maxLines="1"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:singleLine="true"
+                    android:textColor="@color/rt_on_surface"
+                    android:textColorHint="@color/rt_on_surface_variant"
+                    android:textSize="14sp"
+                    android:textStyle="normal" />
+            </LinearLayout>
+
+            <!-- Routes served -->
+            <LinearLayout
+                android:id="@+id/routesServedSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/bus_routes_served_title"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:text="@string/bus_routes_served_desc"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvRoutesEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:letterSpacing="0"
+                    android:lineHeight="18sp"
+                    android:text="@string/bus_routes_empty"
+                    android:textColor="@color/rt_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="normal"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/llRoutesServed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:orientation="vertical" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_sm"
+                    android:background="@drawable/bg_bus_info_card"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingTop="@dimen/rt_space_sm"
+                    android:paddingEnd="@dimen/rt_space_md"
+                    android:paddingBottom="@dimen/rt_space_sm">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_info"
+                        android:tint="@color/rt_on_surface_variant" />
+
+                    <TextView
+                        android:id="@+id/tvBusScopeStatus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_sm"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Delete bus action -->
+            <LinearLayout
+                android:id="@+id/deleteBusSection"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical"
+                android:paddingTop="@dimen/rt_space_xs"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/rowDeleteBus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_bus_delete_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="44dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/rt_space_md"
+                    android:paddingEnd="@dimen/rt_space_md">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_delete"
+                        android:tint="@color/rt_error_text" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:text="@string/bus_delete_from_app"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Sticky bottom action bar -->
+    <LinearLayout
+        android:id="@+id/bottomActionBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_bus_bottom_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/rt_space_lg"
+        android:paddingTop="@dimen/rt_space_md"
+        android:paddingEnd="@dimen/rt_space_lg"
+        android:paddingBottom="@dimen/rt_space_md">
+
+        <TextView
+            android:id="@+id/btnCancelBus"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_bus_cancel_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_space_lg"
+            android:text="@string/bus_cancel"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+
+        <LinearLayout
+            android:id="@+id/btnSaveBus"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/rt_space_sm"
+            android:layout_weight="1"
+            android:background="@drawable/bg_bus_primary_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_check"
+                android:tint="@color/rt_on_primary" />
+
+            <TextView
+                android:id="@+id/tvSaveBusLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:fontFamily="@font/dm_sans_medium"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:text="@string/bus_save"
+                android:textColor="@color/rt_on_primary"
+                android:textSize="14sp"
+                android:textStyle="normal" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
