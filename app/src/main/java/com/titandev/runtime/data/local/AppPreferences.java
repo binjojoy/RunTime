@@ -31,6 +31,9 @@ public final class AppPreferences {
     private static final String KEY_DEPARTURE_CONFIRM_SEC = "departure_confirm_sec";
     private static final String KEY_OVERPASS_MIRROR_URL = "overpass_mirror_url";
     private static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
+    private static final String KEY_PRIVACY_CONSENT_ACCEPTED = "privacy_consent_accepted";
+    private static final String KEY_AUTO_DETECTION_OPT_IN_REQUESTED =
+            "auto_detection_opt_in_requested";
     private static final String KEY_DEV_MODE_ENABLED = "dev_mode_enabled";
     private static final String KEY_DEV_VERBOSE_LOGGING = "dev_verbose_logging";
     private static final String KEY_AUTO_DETECTION_ENABLED = "auto_journey_detection_enabled";
@@ -110,6 +113,29 @@ public final class AppPreferences {
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, complete).apply();
     }
 
+    /**
+     * Local-only acknowledgement of the Privacy Policy and Terms and Conditions. Stored on this
+     * device in SharedPreferences; never linked to an account or synced remotely.
+     */
+    public boolean isPrivacyConsentAccepted() {
+        return prefs.getBoolean(KEY_PRIVACY_CONSENT_ACCEPTED, false);
+    }
+
+    public void setPrivacyConsentAccepted(boolean accepted) {
+        prefs.edit().putBoolean(KEY_PRIVACY_CONSENT_ACCEPTED, accepted).apply();
+    }
+
+    /**
+     * Marks the first-run walkthrough and explicit Privacy &amp; Terms acknowledgement complete.
+     * Existing installs that already have onboarding_complete keep their completed state.
+     */
+    public void setOnboardingAndConsentComplete() {
+        prefs.edit()
+                .putBoolean(KEY_ONBOARDING_COMPLETE, true)
+                .putBoolean(KEY_PRIVACY_CONSENT_ACCEPTED, true)
+                .apply();
+    }
+
     public boolean isDevModeEnabled() {
         return prefs.getBoolean(KEY_DEV_MODE_ENABLED, false);
     }
@@ -136,6 +162,19 @@ public final class AppPreferences {
 
     public void setAutoDetectionEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_AUTO_DETECTION_ENABLED, enabled).apply();
+    }
+
+    /**
+     * Explicit automatic-suggestions opt-in chosen during the first-run Welcome walkthrough,
+     * saved until Settings can request the required activity-recognition and background-location
+     * permissions. It never enables detection or prompts for permissions by itself.
+     */
+    public boolean isAutoDetectionOptInRequested() {
+        return prefs.getBoolean(KEY_AUTO_DETECTION_OPT_IN_REQUESTED, false);
+    }
+
+    public void setAutoDetectionOptInRequested(boolean requested) {
+        prefs.edit().putBoolean(KEY_AUTO_DETECTION_OPT_IN_REQUESTED, requested).apply();
     }
 
     /**

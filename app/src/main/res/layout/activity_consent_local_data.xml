@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/consentRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical"
+    android:padding="@dimen/rt_screen_gutter">
+
+    <include
+        android:id="@+id/topBar"
+        layout="@layout/view_top_bar_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <ScrollView
+        android:id="@+id/consentScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/rt_space_lg">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardConsent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card_featured"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/consentIconTile"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_consent_icon_tile">
+
+                            <ImageView
+                                android:id="@+id/ivConsentIcon"
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_verified_user_filled"
+                                android:tint="@color/rt_primary" />
+                        </FrameLayout>
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvFinalStep"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="14sp"
+                            android:text="@string/consent_final_step"
+                            android:textColor="@color/rt_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvConsentHeading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.011"
+                        android:lineHeight="24sp"
+                        android:text="@string/consent_heading"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="18sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvConsentBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:text="@string/consent_body"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="14sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:id="@+id/rowPrivacyPolicy"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_onboarding_doc_row"
+                            android:clickable="true"
+                            android:contentDescription="@string/consent_privacy_cd"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="56dp"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingTop="@dimen/rt_space_sm"
+                            android:paddingEnd="@dimen/rt_space_md"
+                            android:paddingBottom="@dimen/rt_space_sm">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_policy"
+                                android:tint="@color/rt_primary" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_md"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvPrivacyRowTitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_medium"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="20sp"
+                                    android:text="@string/consent_privacy_title"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="15sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvPrivacyRowSubtitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/consent_privacy_subtitle"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_marginStart="@dimen/rt_space_md"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_chevron_right"
+                                android:tint="@color/rt_on_surface_variant" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/rowTermsConditions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:background="@drawable/bg_onboarding_doc_row"
+                            android:clickable="true"
+                            android:contentDescription="@string/consent_terms_cd"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="56dp"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/rt_space_md"
+                            android:paddingTop="@dimen/rt_space_sm"
+                            android:paddingEnd="@dimen/rt_space_md"
+                            android:paddingBottom="@dimen/rt_space_sm">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_description"
+                                android:tint="@color/rt_primary" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_md"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvTermsRowTitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_medium"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="20sp"
+                                    android:text="@string/consent_terms_title"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="15sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvTermsRowSubtitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/consent_terms_subtitle"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_marginStart="@dimen/rt_space_md"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_chevron_right"
+                                android:tint="@color/rt_on_surface_variant" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/rowConsentCheck"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_onboarding_checkbox_row"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="top"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/rt_space_md">
+
+                        <CheckBox
+                            android:id="@+id/cbConsent"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginTop="1dp"
+                            android:background="@drawable/selector_rt_consent_checkbox"
+                            android:button="@null"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:gravity="center"
+                            android:importantForAccessibility="no"
+                            android:minHeight="0dp"
+                            android:minWidth="0dp"
+                            android:padding="0dp" />
+
+                        <TextView
+                            android:id="@+id/tvConsentCheckLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_md"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/consent_checkbox"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="14sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/consentFooter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/rt_space_lg">
+
+        <TextView
+            android:id="@+id/tvConsentHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:lineHeight="18sp"
+            android:text="@string/consent_hint_accept"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="13sp"
+            android:textStyle="normal" />
+
+        <LinearLayout
+            android:id="@+id/btnConsentContinue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_sm"
+            android:background="@drawable/bg_onboarding_primary_action"
+            android:clickable="true"
+            android:contentDescription="@string/consent_continue"
+            android:enabled="false"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvContinueLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:duplicateParentState="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:includeFontPadding="false"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:text="@string/consent_continue"
+                android:textColor="@color/rt_onboarding_action_content"
+                android:textSize="14sp"
+                android:textStyle="normal" />
+
+            <ImageView
+                android:id="@+id/ivContinueArrow"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:contentDescription="@null"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_forward"
+                android:tint="@color/rt_onboarding_action_content" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

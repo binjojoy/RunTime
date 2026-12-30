@@ -36,4 +36,7 @@
     <color name="rt_primary_container_30">#4D386626</color>
     <!-- Active session banner: primaryContainer/35 over surface. -->
     <color name="rt_session_banner_surface">#263511</color>
+    <!-- First-run onboarding icon tiles: primaryContainer/40 and /35 over surfaceContainer. -->
+    <color name="rt_onboarding_icon_tile">#66386626</color>
+    <color name="rt_consent_icon_tile">#59386626</color>
 </resources>

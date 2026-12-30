@@ -38,6 +38,7 @@ import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.corridor.AddCorridorActivity;
 import com.titandev.runtime.ui.history.HistoryFragment;
 import com.titandev.runtime.ui.home.HomeFragment;
+import com.titandev.runtime.ui.onboarding.WelcomeActivity;
 import com.titandev.runtime.ui.routes.RoutesFragment;
 import com.titandev.runtime.ui.timeline.TimelineActivity;
 
@@ -94,12 +95,18 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
+        prefs = new AppPreferences(this);
+        if (!prefs.isOnboardingComplete()) {
+            // Native splash hands off directly to the first-run walkthrough; no timed delay.
+            startActivity(new Intent(this, WelcomeActivity.class));
+            finish();
+            return;
+        }
         WindowCompat.enableEdgeToEdge(getWindow());
 
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        prefs = new AppPreferences(this);
         permissionHelper = new PermissionHelper(this, new PermissionHelper.Callback() {
             @Override
             public void onPermissionsReady() {
@@ -211,11 +218,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        if (!prefs.isOnboardingComplete()) {
-            showOnboardingDialog();
-        } else {
-            checkPendingRecovery();
-        }
+        checkPendingRecovery();
     }
 
     @Override
@@ -336,18 +339,6 @@ public class MainActivity extends AppCompatActivity {
                 .beginTransaction()
                 .replace(R.id.fragment_container, fragment)
                 .commit();
-    }
-
-    private void showOnboardingDialog() {
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.onboarding_title)
-                .setMessage(R.string.onboarding_body)
-                .setCancelable(false)
-                .setPositiveButton(R.string.onboarding_cta, (dialog, which) -> {
-                    prefs.setOnboardingComplete(true);
-                    checkPendingRecovery();
-                })
-                .show();
     }
 
     /**

@@ -47,4 +47,7 @@
     <color name="rt_preview_dark_track">#363218</color>
     <color name="rt_preview_dark_accent">#7FB069</color>
     <color name="rt_preview_dark_on_accent">#1D1A05</color>
+    <!-- First-run onboarding icon tiles: primaryContainer/40 and /35 over surfaceContainer. -->
+    <color name="rt_onboarding_icon_tile">#667FB069</color>
+    <color name="rt_consent_icon_tile">#597FB069</color>
 </resources>

@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/welcomeRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical"
+    android:padding="@dimen/rt_screen_gutter">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/ivBrandMark"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_runtime_bus_mark"
+            android:tint="@color/rt_primary" />
+
+        <TextView
+            android:id="@+id/tvBrandName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/rt_space_sm"
+            android:fontFamily="@font/dm_sans_medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.018"
+            android:lineHeight="28sp"
+            android:text="@string/app_name"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="22sp"
+            android:textStyle="normal" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btnSkip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:minHeight="44dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:text="@string/onboarding_skip"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="14sp"
+            android:textStyle="normal" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/welcomeScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/rt_space_md"
+            android:paddingBottom="@dimen/rt_space_md">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardStep"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/rt_surface_container"
+                app:cardCornerRadius="@dimen/rt_radius_card_featured"
+                app:cardElevation="@dimen/rt_card_elevation"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_lg">
+
+                    <FrameLayout
+                        android:id="@+id/iconTile"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_onboarding_icon_tile">
+
+                        <ImageView
+                            android:id="@+id/ivStepIcon"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_directions_bus_filled"
+                            android:tint="@color/rt_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStepLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:fontFamily="@font/ibm_plex_sans_regular"
+                        android:fontFeatureSettings="tnum"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:textColor="@color/rt_primary"
+                        android:textSize="12sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvStepTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.018"
+                        android:lineHeight="28sp"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="22sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvStepBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_sm"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="14sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:id="@+id/boxExample"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_control_surface_low"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/rt_space_md">
+
+                        <TextView
+                            android:id="@+id/tvExampleLeft"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="15sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvExampleRight"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/rt_space_sm"
+                            android:fontFamily="@font/ibm_plex_sans_regular"
+                            android:fontFeatureSettings="tnum"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:textColor="@color/rt_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/boxPersonalize"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_md"
+                        android:background="@drawable/bg_control_surface_low"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_md"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvAutoTitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:fontFamily="@font/dm_sans_medium"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="20sp"
+                                    android:text="@string/onboarding_auto_title"
+                                    android:textColor="@color/rt_on_surface"
+                                    android:textSize="15sp"
+                                    android:textStyle="normal" />
+
+                                <TextView
+                                    android:id="@+id/tvAutoStatus"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="@dimen/rt_space_xs"
+                                    android:fontFamily="@font/dm_sans_regular"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="0"
+                                    android:lineHeight="18sp"
+                                    android:text="@string/onboarding_auto_off"
+                                    android:textColor="@color/rt_on_surface_variant"
+                                    android:textSize="13sp"
+                                    android:textStyle="normal" />
+                            </LinearLayout>
+
+                            <com.titandev.runtime.ui.widget.RunTimeSwitch
+                                android:id="@+id/switchAutoSuggestions"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="@dimen/rt_space_md"
+                                android:contentDescription="@string/onboarding_auto_toggle_cd" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvAutoBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:text="@string/onboarding_auto_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:id="@+id/dotsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/dot1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="2dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="9dp">
+
+                    <View
+                        android:id="@+id/dotIndicator1"
+                        android:layout_width="16dp"
+                        android:layout_height="6dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_onboarding_dot" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/dot2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="2dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="9dp">
+
+                    <View
+                        android:id="@+id/dotIndicator2"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_onboarding_dot" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/dot3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="2dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="9dp">
+
+                    <View
+                        android:id="@+id/dotIndicator3"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_onboarding_dot" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/dot4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="2dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="9dp">
+
+                    <View
+                        android:id="@+id/dotIndicator4"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_onboarding_dot" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/dot5"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="2dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="2dp"
+                    android:paddingBottom="9dp">
+
+                    <View
+                        android:id="@+id/dotIndicator5"
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_onboarding_dot" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/dm_sans_medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:minHeight="48dp"
+            android:paddingStart="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_space_lg"
+            android:text="@string/onboarding_back"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="14sp"
+            android:textStyle="normal"
+            android:visibility="invisible" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
+            android:id="@+id/btnNext"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_onboarding_primary_action"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/rt_space_xl"
+            android:paddingEnd="@dimen/rt_space_xl">
+
+            <TextView
+                android:id="@+id/tvNextLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:duplicateParentState="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:includeFontPadding="false"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:text="@string/onboarding_next"
+                android:textColor="@color/rt_onboarding_action_content"
+                android:textSize="14sp"
+                android:textStyle="normal" />
+
+            <ImageView
+                android:id="@+id/ivNextArrow"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="@dimen/rt_space_xs"
+                android:contentDescription="@null"
+                android:duplicateParentState="true"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_forward"
+                android:tint="@color/rt_onboarding_action_content" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

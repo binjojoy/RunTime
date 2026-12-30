@@ -218,6 +218,40 @@ public class SettingsFragment extends Fragment {
                 }
             }
         }
+        if (prefs.isAutoDetectionOptInRequested()) {
+            binding.getRoot().post(this::maybeOfferPendingAutoDetectionOptIn);
+        }
+    }
+
+    /**
+     * If the user explicitly enabled automatic suggestions during the first-run Welcome
+     * walkthrough, offer the real permission flow here in Settings (never in Welcome itself).
+     * The pending request is consumed once so the dialog does not reappear unexpectedly.
+     */
+    private void maybeOfferPendingAutoDetectionOptIn() {
+        if (binding == null || !isAdded() || prefs == null
+                || enableFlowPending || awaitingBackgroundSettings) {
+            return;
+        }
+        if (!prefs.isAutoDetectionOptInRequested()) {
+            return;
+        }
+        if (prefs.isAutoDetectionEnabled()) {
+            prefs.setAutoDetectionOptInRequested(false);
+            return;
+        }
+        prefs.setAutoDetectionOptInRequested(false);
+        if (JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
+            boolean enabled = JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
+            syncAutoSwitch(enabled);
+            updateAutoDetectionSummary();
+            if (enabled) {
+                showFeedback(R.string.settings_auto_detection_enabled, false);
+            }
+            return;
+        }
+        syncAutoSwitch(false);
+        showEnableAutoDetectionDialog();
     }
 
     private void applyTheme(int selectedTheme) {

@@ -507,9 +507,52 @@
     <string name="settings_dev_verbose_summary">Keep detailed local tracking diagnostics</string>
     <string name="settings_back">Back</string>
 
-    <string name="onboarding_title">Welcome to RunTime</string>
-    <string name="onboarding_body">RunTime is local-first and starts empty, with no preloaded sample routes, buses, or trips. All routes, stops, preferences, and journey logs stay in this app on this device: there is no cloud sync, account, analytics, or automatic backup.\n\nLive trip tracking is started by you from a route timeline. It needs precise foreground location only while a trip is recording; background location is never requested for live tracking. On Android 13 and newer, notifications are optional: if you decline, tracking still works, but Android hides the ongoing notification with Pause, Resume, and Stop controls.\n\nAutomatic journey suggestions are off by default and only use extra permissions (activity recognition and background location) if you explicitly enable them in Settings. You can review alerts, notification detail, stop sensitivity, local data, and diagnostics in Settings at any time.</string>
-    <string name="onboarding_cta">Get started</string>
+    <!-- UI-13 First-run onboarding, consent and launch flow -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_step_label_fmt">Step %1$d of 5</string>
+    <string name="onboarding_step4_label">Step 4 of 5 · Optional</string>
+    <string name="onboarding_step1_title">Save routes and check local departure evidence.</string>
+    <string name="onboarding_step1_body">Keep your regular bus routes handy and inspect local departure evidence before you head to the stop.</string>
+    <string name="onboarding_step1_example_left">Saved route timeline</string>
+    <string name="onboarding_step1_example_right">Saved locally</string>
+    <string name="onboarding_step2_title">Track your journey live.</string>
+    <string name="onboarding_step2_body">Record actual reach and leave times at every stop and separate normal stand halts from traffic delays.</string>
+    <string name="onboarding_step2_example_left">Reach and leave times</string>
+    <string name="onboarding_step2_example_right">Stop by stop</string>
+    <string name="onboarding_step3_title">Review your commute history.</string>
+    <string name="onboarding_step3_body">Everything stays on your device. Look back at past trips to compare travel times and stop timings.</string>
+    <string name="onboarding_step3_example_left">Journey history</string>
+    <string name="onboarding_step3_example_right">Stored on this device</string>
+    <string name="onboarding_step4_title">Optional commute suggestions.</string>
+    <string name="onboarding_step4_body">You can skip this and start every trip manually. Enable automatic suggestions only if you want RunTime to notice when you board.</string>
+    <string name="onboarding_auto_title">Automatic journey suggestions</string>
+    <string name="onboarding_auto_off">Off by default · Manual tracking stays ready</string>
+    <string name="onboarding_auto_on">Enabled · Permissions requested later in Settings</string>
+    <string name="onboarding_auto_enabled">Enabled · Checking only during detected vehicle windows</string>
+    <string name="onboarding_auto_body">Separate from manual live tracking. No background location is requested during this walkthrough; activity recognition and background location permissions are requested only later in Settings if you enable this.</string>
+    <string name="onboarding_auto_toggle_cd">Automatic journey suggestions</string>
+    <string name="onboarding_dot_cd_fmt">Step %1$d</string>
+    <string name="onboarding_dot5_cd">Privacy and terms, step 5</string>
+
+    <string name="consent_title">Privacy &amp; terms</string>
+    <string name="consent_back_to_welcome">Back to Welcome</string>
+    <string name="consent_final_step">Final step</string>
+    <string name="consent_heading">Before you start RunTime</string>
+    <string name="consent_body">RunTime stores your saved routes, live trip logs, and commute history locally on this device. No account is required.</string>
+    <string name="consent_privacy_title">Privacy policy</string>
+    <string name="consent_privacy_subtitle">Local storage and permissions</string>
+    <string name="consent_terms_title">Terms and conditions</string>
+    <string name="consent_terms_subtitle">App usage and local timing notes</string>
+    <string name="consent_privacy_cd">Privacy policy, Local storage and permissions</string>
+    <string name="consent_terms_cd">Terms and conditions, App usage and local timing notes</string>
+    <string name="consent_checkbox">I have reviewed and agree to the Privacy Policy and Terms and Conditions.</string>
+    <string name="consent_checkbox_state_on">Agreed</string>
+    <string name="consent_checkbox_state_off">Not agreed</string>
+    <string name="consent_hint_accept">Accept the agreement above to start RunTime.</string>
+    <string name="consent_hint_ready">Ready to open RunTime on this device.</string>
+    <string name="consent_continue">Agree &amp; open RunTime</string>
 
     <!-- Phase 2B: Home & Route Creation -->
     <string name="home_search_from_hint">From stop or code</string>

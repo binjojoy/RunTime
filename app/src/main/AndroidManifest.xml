@@ -35,6 +35,12 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.onboarding.WelcomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.onboarding.ConsentActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.corridor.AddCorridorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
