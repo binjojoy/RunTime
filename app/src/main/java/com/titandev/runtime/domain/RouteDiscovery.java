@@ -20,6 +20,15 @@ public final class RouteDiscovery {
     public static final int DEFAULT_DEPARTURE_WINDOW_MINUTES = 60;
     public static final int MINUTES_PER_DAY = 24 * 60;
 
+    /** Usual-departure time buckets offered by the Routes tab filter sheet. */
+    public enum TimeBucket {
+        ANY,
+        MORNING,
+        AFTERNOON,
+        EVENING,
+        NIGHT
+    }
+
     private RouteDiscovery() {
     }
 
@@ -124,6 +133,71 @@ public final class RouteDiscovery {
         }
     }
 
+    /**
+     * Routes-tab filter state. Search matches route endpoints/name or any linked bus
+     * name/registration. Endpoint filters are substring matches on the route's origin and
+     * destination; time, operator and service-class filters match when <em>any</em> linked bus
+     * satisfies them (multi-select service classes are OR-combined). The active-filter count
+     * excludes the free-text search query, matching the UI badge semantics.
+     */
+    public static final class RoutesTabQuery {
+        @Nullable public final String searchText;
+        @Nullable public final String sourceText;
+        @Nullable public final String destinationText;
+        @NonNull public final TimeBucket timeBucket;
+        @Nullable public final Operator operator;
+        @NonNull public final java.util.Set<ServiceClass> serviceClasses;
+
+        public RoutesTabQuery(@Nullable String searchText,
+                              @Nullable String sourceText,
+                              @Nullable String destinationText,
+                              @Nullable TimeBucket timeBucket,
+                              @Nullable Operator operator,
+                              @Nullable java.util.Set<ServiceClass> serviceClasses) {
+            this.searchText = searchText;
+            this.sourceText = sourceText;
+            this.destinationText = destinationText;
+            this.timeBucket = timeBucket != null ? timeBucket : TimeBucket.ANY;
+            this.operator = operator;
+            java.util.Set<ServiceClass> copy = new java.util.LinkedHashSet<>();
+            if (serviceClasses != null) {
+                copy.addAll(serviceClasses);
+            }
+            this.serviceClasses = Collections.unmodifiableSet(copy);
+        }
+
+        @NonNull
+        public static RoutesTabQuery empty() {
+            return new RoutesTabQuery(null, null, null, TimeBucket.ANY, null, null);
+        }
+
+        public int activeFilterCount() {
+            int count = 0;
+            if (!isBlank(sourceText)) {
+                count++;
+            }
+            if (!isBlank(destinationText)) {
+                count++;
+            }
+            if (timeBucket != TimeBucket.ANY) {
+                count++;
+            }
+            if (operator != null) {
+                count++;
+            }
+            count += serviceClasses.size();
+            return count;
+        }
+
+        public boolean hasActiveFilters() {
+            return activeFilterCount() > 0;
+        }
+
+        public boolean hasAnyFilterOrSearch() {
+            return hasActiveFilters() || !isBlank(searchText);
+        }
+    }
+
     public static final class MatchedRoute {
         public final RouteSummary route;
         public final List<BusSummary> matchingBuses;
@@ -183,6 +257,122 @@ public final class RouteDiscovery {
             matchedRoutes.add(new MatchedRoute(route, matchingBuses));
         }
         return new Result(matchedRoutes, busFilterActive);
+    }
+
+    @NonNull
+    public static Result discoverTab(@Nullable List<RouteSummary> routes,
+                                     @Nullable RoutesTabQuery query) {
+        RoutesTabQuery safeQuery = query != null ? query : RoutesTabQuery.empty();
+        boolean busFilterActive = safeQuery.timeBucket != TimeBucket.ANY
+                || safeQuery.operator != null
+                || !safeQuery.serviceClasses.isEmpty();
+        List<MatchedRoute> matchedRoutes = new ArrayList<>();
+        if (routes == null) {
+            return new Result(matchedRoutes, busFilterActive);
+        }
+        String search = normalize(safeQuery.searchText);
+        String source = normalize(safeQuery.sourceText);
+        String destination = normalize(safeQuery.destinationText);
+        for (RouteSummary route : routes) {
+            if (route == null) {
+                continue;
+            }
+            if (!source.isEmpty() && !matchesStopContains(route.origin, source)) {
+                continue;
+            }
+            if (!destination.isEmpty() && !matchesStopContains(route.destination, destination)) {
+                continue;
+            }
+            if (!search.isEmpty() && !matchesTabSearch(route, search)) {
+                continue;
+            }
+            List<BusSummary> matchingBuses = matchingBusesTab(route.linkedBuses, safeQuery);
+            if (busFilterActive && matchingBuses.isEmpty()) {
+                continue;
+            }
+            matchedRoutes.add(new MatchedRoute(route,
+                    busFilterActive ? matchingBuses : new ArrayList<>(route.linkedBuses)));
+        }
+        return new Result(matchedRoutes, busFilterActive);
+    }
+
+    private static boolean matchesTabSearch(@NonNull RouteSummary route, @NonNull String query) {
+        if (matchesStopContains(route.origin, query)
+                || matchesStopContains(route.destination, query)
+                || normalize(route.routeName).contains(query)) {
+            return true;
+        }
+        for (BusSummary bus : route.linkedBuses) {
+            if (bus != null
+                    && (normalize(bus.displayName).contains(query)
+                    || normalize(bus.fleetOrRegNumber).contains(query))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean matchesStopContains(@NonNull StopSummary stop, @NonNull String query) {
+        return normalize(stop.stopName).contains(query)
+                || normalize(stop.stopCode).contains(query);
+    }
+
+    @NonNull
+    private static List<BusSummary> matchingBusesTab(@Nullable List<BusSummary> buses,
+                                                      @NonNull RoutesTabQuery query) {
+        List<BusSummary> matches = new ArrayList<>();
+        if (buses == null) {
+            return matches;
+        }
+        for (BusSummary bus : buses) {
+            if (bus != null && matchesBusTab(bus, query)) {
+                matches.add(bus);
+            }
+        }
+        return matches;
+    }
+
+    public static boolean matchesBusTab(@Nullable BusSummary bus,
+                                        @NonNull RoutesTabQuery query) {
+        if (bus == null) {
+            return false;
+        }
+        if (query.operator != null && bus.operator != query.operator) {
+            return false;
+        }
+        if (!query.serviceClasses.isEmpty()
+                && (bus.serviceClass == null || !query.serviceClasses.contains(bus.serviceClass))) {
+            return false;
+        }
+        if (query.timeBucket != TimeBucket.ANY
+                && !matchesTimeBucket(bus.usualDepartureMinuteOfDay, query.timeBucket)) {
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean matchesTimeBucket(@Nullable Integer minuteOfDay,
+                                            @NonNull TimeBucket bucket) {
+        if (bucket == TimeBucket.ANY) {
+            return true;
+        }
+        if (minuteOfDay == null) {
+            return false;
+        }
+        int minute = normalizeMinute(minuteOfDay);
+        switch (bucket) {
+            case MORNING:
+                return minute >= 5 * 60 && minute < 12 * 60;
+            case AFTERNOON:
+                return minute >= 12 * 60 && minute < 17 * 60;
+            case EVENING:
+                return minute >= 17 * 60 && minute < 21 * 60;
+            case NIGHT:
+                return minute >= 21 * 60 || minute < 5 * 60;
+            case ANY:
+            default:
+                return true;
+        }
     }
 
     public static boolean matchesEndpoints(@NonNull RouteSummary route, @Nullable Query query) {

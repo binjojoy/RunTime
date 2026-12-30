@@ -25,9 +25,14 @@
         android:layout_marginStart="@dimen/rt_space_xs"
         android:layout_weight="1"
         android:ellipsize="end"
+        android:fontFamily="@font/dm_sans_medium"
+        android:letterSpacing="-0.015"
+        android:lineHeight="26sp"
         android:maxLines="1"
         android:textAppearance="@style/TextAppearance.RunTime.HeadlineMd"
-        android:textColor="@color/rt_on_surface" />
+        android:textColor="@color/rt_on_surface"
+        android:textSize="20sp"
+        android:textStyle="normal" />
 
     <ImageButton
         android:id="@+id/btnHeaderAction"

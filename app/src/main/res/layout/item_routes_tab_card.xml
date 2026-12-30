@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/rt_space_md"
+        app:cardBackgroundColor="@color/rt_surface_container"
+        app:cardCornerRadius="@dimen/rt_radius_card"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/rt_space_lg">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/routeMainArea"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvRouteCardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:maxLines="1"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="15sp"
+                        android:letterSpacing="0"
+                        android:lineHeight="20sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/tvRouteCardMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/rt_space_xs"
+                        android:fontFamily="@font/ibm_plex_sans_regular"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/rt_on_surface_variant"
+                        android:textSize="13sp"
+                        android:letterSpacing="0"
+                        android:lineHeight="18sp"
+                        android:textStyle="normal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnViewBuses"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:gravity="center"
+                        android:paddingStart="@dimen/rt_space_sm"
+                        android:paddingEnd="@dimen/rt_space_sm"
+                        android:text="@string/routes_view_buses"
+                        android:textColor="@color/rt_primary"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:textStyle="normal" />
+
+                    <ImageButton
+                        android:id="@+id/btnRouteMenu"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/routes_route_actions_cd"
+                        android:padding="14dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_more_vert"
+                        android:tint="@color/rt_on_surface_variant" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvRouteCardEvidence"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_sm"
+                android:fontFamily="@font/dm_sans_regular"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="13sp"
+                android:letterSpacing="0"
+                android:lineHeight="18sp"
+                android:textStyle="normal" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/routeMenuCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_xs"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/rt_surface"
+                app:cardCornerRadius="@dimen/rt_radius_control"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/rt_space_xs">
+
+                    <TextView
+                        android:id="@+id/btnMenuTimeline"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_routes_menu_item"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:gravity="center_vertical"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:text="@string/routes_menu_timeline"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="12sp"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/btnMenuManageBuses"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_routes_menu_item"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:gravity="center_vertical"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:text="@string/routes_menu_manage_buses"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="12sp"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/btnMenuEdit"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_routes_menu_item"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:gravity="center_vertical"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:text="@string/routes_menu_edit"
+                        android:textColor="@color/rt_on_surface"
+                        android:textSize="12sp"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:textStyle="normal" />
+
+                    <TextView
+                        android:id="@+id/btnMenuDelete"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_routes_menu_item"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/dm_sans_medium"
+                        android:gravity="center_vertical"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:text="@string/routes_menu_delete"
+                        android:textColor="@color/rt_error_text"
+                        android:textSize="12sp"
+                        android:letterSpacing="0"
+                        android:lineHeight="16sp"
+                        android:textStyle="normal" />
+
+                    <LinearLayout
+                        android:id="@+id/menuDeleteDisabled"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="40dp"
+                        android:orientation="vertical"
+                        android:paddingStart="@dimen/rt_space_md"
+                        android:paddingTop="@dimen/rt_space_xs"
+                        android:paddingEnd="@dimen/rt_space_md"
+                        android:paddingBottom="@dimen/rt_space_xs"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.55"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:text="@string/routes_menu_delete"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="12sp"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:textStyle="normal" />
+
+                        <TextView
+                            android:id="@+id/tvMenuDeleteReason"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:alpha="0.55"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="13sp"
+                            android:letterSpacing="0"
+                            android:lineHeight="18sp"
+                            android:textStyle="normal" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

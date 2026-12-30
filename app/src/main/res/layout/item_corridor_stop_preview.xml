@@ -5,10 +5,9 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/rt_space_sm"
     app:cardBackgroundColor="@color/rt_surface_container"
-    app:cardCornerRadius="@dimen/rt_radius_control"
+    app:cardCornerRadius="@dimen/rt_radius_card"
     app:cardElevation="0dp"
-    app:strokeColor="@color/rt_outline_variant"
-    app:strokeWidth="1dp">
+    app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,140 +16,122 @@
         android:orientation="horizontal"
         android:padding="@dimen/rt_space_md">
 
+        <TextView
+            android:id="@+id/tvStopNumber"
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/ibm_plex_sans_medium"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_vertical"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="12sp"
+            android:letterSpacing="0"
+            android:lineHeight="16sp"
+            android:textStyle="normal" />
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/rt_space_sm"
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvStopName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvStopName"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:maxLines="2"
-                    android:textColor="@color/rt_on_surface"
-                    android:textSize="15sp" />
-
-                <ImageView
-                    android:id="@+id/ivDragHandle"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/stop_reorder_handle"
-                    android:padding="4dp"
-                    android:src="@drawable/ic_swap_vert"
-                    android:tint="@color/rt_on_surface_variant" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:fontFamily="@font/dm_sans_medium"
+                android:maxLines="1"
+                android:textColor="@color/rt_on_surface"
+                android:textSize="15sp"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:textStyle="normal" />
 
             <TextView
                 android:id="@+id/tvStopMeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:fontFamily="@font/ibm_plex_sans_regular"
-                android:fontFeatureSettings="tnum"
+                android:ellipsize="end"
+                android:fontFamily="@font/dm_sans_regular"
+                android:maxLines="1"
                 android:textColor="@color/rt_on_surface_variant"
-                android:textSize="12sp" />
+                android:textSize="13sp"
+                android:letterSpacing="0"
+                android:lineHeight="18sp"
+                android:textStyle="normal" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/statusChip"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/rt_space_xs"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:visibility="gone">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEditStop"
-                    style="@style/Widget.Material3.Button.TextButton"
+                <ImageView
+                    android:id="@+id/ivStopStatus"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_warning_filled"
+                    android:tint="@color/rt_warning" />
+
+                <TextView
+                    android:id="@+id/tvStopStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:minHeight="32dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="0dp"
-                    android:text="@string/manual_stop_edit"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnMoveUpStop"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:minHeight="32dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="0dp"
-                    android:text="@string/stop_move_up"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnMoveDownStop"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:minHeight="32dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="0dp"
-                    android:text="@string/stop_move_down"
-                    android:textAllCaps="false"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnDeleteStop"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/dm_sans_medium"
-                    android:minHeight="32dp"
-                    android:minWidth="0dp"
-                    android:paddingHorizontal="@dimen/rt_space_sm"
-                    android:paddingVertical="0dp"
-                    android:text="@string/stop_delete_action"
-                    android:textAllCaps="false"
-                    android:textColor="@color/rt_error"
-                    android:textSize="12sp" />
+                    android:layout_marginStart="@dimen/rt_space_xs"
+                    android:fontFamily="@font/dm_sans_regular"
+                    android:textSize="12sp"
+                    android:letterSpacing="0"
+                    android:lineHeight="16sp"
+                    android:textStyle="normal" />
             </LinearLayout>
         </LinearLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilStopCode"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-            android:layout_width="104dp"
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/rt_space_sm"
-            android:hint="@string/add_corridor_stop_code_hint"
-            app:boxCornerRadiusBottomEnd="@dimen/rt_radius_control_sm"
-            app:boxCornerRadiusBottomStart="@dimen/rt_radius_control_sm"
-            app:boxCornerRadiusTopEnd="@dimen/rt_radius_control_sm"
-            app:boxCornerRadiusTopStart="@dimen/rt_radius_control_sm">
+            android:layout_marginStart="@dimen/rt_space_xs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etStopCode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/ibm_plex_sans_medium"
-                android:fontFeatureSettings="tnum"
-                android:inputType="textCapCharacters"
-                android:maxLength="8"
-                android:maxLines="1"
-                android:textSize="13sp" />
-        </com.google.android.material.textfield.TextInputLayout>
+            <ImageButton
+                android:id="@+id/btnMoveUpStop"
+                android:layout_width="40dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/stop_move_up"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_upward"
+                android:tint="@color/rt_on_surface_variant" />
 
+            <ImageButton
+                android:id="@+id/btnMoveDownStop"
+                android:layout_width="40dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/stop_move_down"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_arrow_downward"
+                android:tint="@color/rt_on_surface_variant" />
+
+            <ImageButton
+                android:id="@+id/btnEditStop"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/manual_stop_edit"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_edit"
+                android:tint="@color/rt_on_surface_variant" />
+        </LinearLayout>
     </LinearLayout>
-
 </com.google.android.material.card.MaterialCardView>

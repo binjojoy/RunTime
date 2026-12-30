@@ -125,6 +125,23 @@ public final class RouteScheduleFormatter {
         return ServiceClassProfile.of(serviceClass).getDisplayLabel();
     }
 
+    /**
+     * Formats a minute-of-day as a 12-hour clock label without a space before am/pm, e.g.
+     * {@code 03:28 pm}. Used only for user-entered usual departure evidence.
+     */
+    @NonNull
+    public static String formatDeparture12Hour(int minuteOfDay) {
+        int normalized = ((minuteOfDay % (24 * 60)) + (24 * 60)) % (24 * 60);
+        int hour24 = normalized / 60;
+        int minute = normalized % 60;
+        String suffix = hour24 < 12 ? "am" : "pm";
+        int hour12 = hour24 % 12;
+        if (hour12 == 0) {
+            hour12 = 12;
+        }
+        return String.format(java.util.Locale.US, "%02d:%02d %s", hour12, minute, suffix);
+    }
+
     @NonNull
     public static String busMeta(@NonNull Context context,
                                  @Nullable Operator operator,

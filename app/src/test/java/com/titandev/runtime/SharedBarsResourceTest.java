@@ -198,8 +198,15 @@ public class SharedBarsResourceTest {
                 .contains("@layout/view_top_bar_brand"));
         assertTrue(read(layout.resolve("fragment_history.xml"))
                 .contains("@layout/view_top_bar_root"));
-        assertTrue(read(layout.resolve("fragment_routes.xml"))
-                .contains("@layout/view_top_bar_root"));
+        String routesHeader = read(layout.resolve("fragment_routes.xml"));
+        assertTrue("Routes keeps the final custom header (title + subtitle) instead of a "
+                        + "shared bar",
+                routesHeader.contains("@+id/tvRoutesTitle")
+                        && routesHeader.contains("@+id/tvRoutesSubtitle")
+                        && routesHeader.contains(
+                        "@style/TextAppearance.RunTime.HeadlineLg")
+                        && routesHeader.contains(
+                        "@style/TextAppearance.RunTime.BodyMd"));
         assertTrue(read(layout.resolve("activity_timeline.xml"))
                 .contains("@layout/view_top_bar_live_timeline"));
         assertTrue(read(layout.resolve("activity_add_corridor.xml"))

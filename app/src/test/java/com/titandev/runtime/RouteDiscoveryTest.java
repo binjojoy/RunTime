@@ -149,4 +149,92 @@ public class RouteDiscoveryTest {
         assertEquals(15, RouteDiscovery.minuteDistance(23 * 60 + 55, 10));
         assertEquals(30, RouteDiscovery.minuteDistance(5, 35));
     }
+
+    @Test
+    public void routesTabSearchMatchesEndpointsAndBusNameOrRegistration() {
+        RouteDiscovery.BusSummary bus = bus(
+                1L, "Green Express", "KL-07-CQ-4412",
+                Operator.KSRTC, ServiceClass.FP, 9 * 60);
+        RouteDiscovery.RouteSummary route = route(
+                "r1", "Saved Corridor", "Alpha Stand", "ALP", "Beta Town", "BET", bus);
+        List<RouteDiscovery.RouteSummary> routes = Collections.singletonList(route);
+
+        assertEquals(1, RouteDiscovery.discoverTab(
+                routes, new RouteDiscovery.RoutesTabQuery(
+                        "alpha", null, null, null, null, null)).routes.size());
+        assertEquals(1, RouteDiscovery.discoverTab(
+                routes, new RouteDiscovery.RoutesTabQuery(
+                        "beta", null, null, null, null, null)).routes.size());
+        assertEquals(1, RouteDiscovery.discoverTab(
+                routes, new RouteDiscovery.RoutesTabQuery(
+                        "green", null, null, null, null, null)).routes.size());
+        assertEquals(1, RouteDiscovery.discoverTab(
+                routes, new RouteDiscovery.RoutesTabQuery(
+                        "cq-4412", null, null, null, null, null)).routes.size());
+        assertEquals(0, RouteDiscovery.discoverTab(
+                routes, new RouteDiscovery.RoutesTabQuery(
+                        "missing", null, null, null, null, null)).routes.size());
+    }
+
+    @Test
+    public void routesTabBusFiltersUseAnyLinkedBusAndOrServiceClasses() {
+        RouteDiscovery.BusSummary morningOrd = bus(
+                1L, "Morning", "KL-1", Operator.KSRTC, ServiceClass.ORD, 6 * 60);
+        RouteDiscovery.BusSummary eveningSf = bus(
+                2L, "Evening", "KL-2", Operator.PRIVATE, ServiceClass.SF, 19 * 60);
+        RouteDiscovery.BusSummary nightFp = bus(
+                3L, "Night", "KL-3", Operator.OTHER, ServiceClass.FP, 23 * 60);
+        RouteDiscovery.RouteSummary route = route(
+                "r1", "Corridor", "Alpha", null, "Beta", null,
+                morningOrd, eveningSf, nightFp);
+        List<RouteDiscovery.RouteSummary> routes = Collections.singletonList(route);
+
+        java.util.Set<ServiceClass> classes = new java.util.HashSet<>(
+                Arrays.asList(ServiceClass.SF, ServiceClass.TT));
+        RouteDiscovery.RoutesTabQuery query = new RouteDiscovery.RoutesTabQuery(
+                null, null, null, RouteDiscovery.TimeBucket.EVENING,
+                Operator.PRIVATE, classes);
+        RouteDiscovery.Result result = RouteDiscovery.discoverTab(routes, query);
+        assertEquals(1, result.routes.size());
+        assertEquals(1, result.routes.get(0).matchingBuses.size());
+        assertEquals("Evening", result.routes.get(0).matchingBuses.get(0).displayName);
+
+        // Operator matches one bus while service class matches another: any-bus semantics.
+        RouteDiscovery.RoutesTabQuery mixed = new RouteDiscovery.RoutesTabQuery(
+                null, null, null, null, Operator.KSRTC,
+                Collections.singleton(ServiceClass.FP));
+        assertEquals(0, RouteDiscovery.discoverTab(routes, mixed).routes.size());
+    }
+
+    @Test
+    public void routesTabTimeBucketsAndActiveCount() {
+        assertTrue(RouteDiscovery.matchesTimeBucket(
+                5 * 60, RouteDiscovery.TimeBucket.MORNING));
+        assertFalse(RouteDiscovery.matchesTimeBucket(
+                12 * 60, RouteDiscovery.TimeBucket.MORNING));
+        assertTrue(RouteDiscovery.matchesTimeBucket(
+                12 * 60, RouteDiscovery.TimeBucket.AFTERNOON));
+        assertTrue(RouteDiscovery.matchesTimeBucket(
+                17 * 60, RouteDiscovery.TimeBucket.EVENING));
+        assertFalse(RouteDiscovery.matchesTimeBucket(
+                21 * 60, RouteDiscovery.TimeBucket.EVENING));
+        assertTrue(RouteDiscovery.matchesTimeBucket(
+                21 * 60, RouteDiscovery.TimeBucket.NIGHT));
+        assertTrue(RouteDiscovery.matchesTimeBucket(
+                4 * 60 + 59, RouteDiscovery.TimeBucket.NIGHT));
+        assertFalse(RouteDiscovery.matchesTimeBucket(
+                null, RouteDiscovery.TimeBucket.NIGHT));
+
+        java.util.Set<ServiceClass> classes = new java.util.HashSet<>(
+                Arrays.asList(ServiceClass.ORD, ServiceClass.SF));
+        RouteDiscovery.RoutesTabQuery query = new RouteDiscovery.RoutesTabQuery(
+                "search", "src", "dst", RouteDiscovery.TimeBucket.MORNING,
+                Operator.KSRTC, classes);
+        assertEquals(6, query.activeFilterCount());
+        assertTrue(query.hasActiveFilters());
+        assertTrue(query.hasAnyFilterOrSearch());
+        assertEquals(0, RouteDiscovery.RoutesTabQuery.empty().activeFilterCount());
+        assertFalse(new RouteDiscovery.RoutesTabQuery(
+                "search", null, null, null, null, null).hasActiveFilters());
+    }
 }

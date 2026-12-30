@@ -1,15 +1,13 @@
 package com.titandev.runtime.ui.corridor;
 
 import android.content.Context;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.titandev.runtime.R;
@@ -19,6 +17,7 @@ import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.RouteStopOrder;
 import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.StopType;
+import com.titandev.runtime.ui.RunTimeTypography;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,42 +27,44 @@ import java.util.Locale;
 /**
  * Preview adapter for ordered {@link CorridorStop} items.
  *
- * <p>All stops can be edited (name, type, code and real selected location), removed, and
- * reordered through a drag handle or the non-drag Up/Down controls. After structural changes,
- * {@link #recalculateStops(List, double, long)} rebuilds sequence order, projected distance,
- * baseline offsets, coordinate flags and stop-code rules using the existing domain model.
- * {@link StopType#PASSING_STOP} strictly keeps {@code stopCode = null} and hides the code input.</p>
+ * <p>All stops can be edited, removed and reordered through the non-drag Up/Down controls and
+ * the stop editor modal. After structural changes, {@link #recalculateStops(List, double, long)}
+ * rebuilds sequence order, projected distance, baseline offsets, coordinate flags and stop-code
+ * rules using the existing domain model. {@link StopType#PASSING_STOP} strictly keeps
+ * {@code stopCode = null}.</p>
  */
 public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorStopPreviewAdapter.StopViewHolder> {
 
     public interface OnStopActionListener {
         void onEditStop(int position);
 
-        void onDeleteStop(int position);
-
         void onMoveStop(int fromPosition, int toPosition);
-
-        void onStartDrag(@NonNull RecyclerView.ViewHolder holder);
     }
 
     public static final class EditableStop {
         @NonNull
         public final CorridorStop stop;
-        @Nullable
-        public String editedStopCode;
 
         public EditableStop(@NonNull CorridorStop stop) {
             this.stop = stop;
-            this.editedStopCode = StopCodeRules.normalizeCode(stop.stopCode, stop.stopType);
         }
     }
 
     private final List<EditableStop> items = new ArrayList<>();
     @Nullable
     private OnStopActionListener actionListener;
+    private boolean actionsEnabled = true;
 
     public void setOnStopActionListener(@Nullable OnStopActionListener listener) {
         this.actionListener = listener;
+        notifyDataSetChanged();
+    }
+
+    public void setActionsEnabled(boolean enabled) {
+        if (actionsEnabled == enabled) {
+            return;
+        }
+        actionsEnabled = enabled;
         notifyDataSetChanged();
     }
 
@@ -114,8 +115,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
 
     /**
      * Recomputes sequence, projection/distance and baseline offsets for every listed stop after
-     * add, edit, delete or reorder while preserving inline-edited stop codes and unresolved
-     * coordinate flags.
+     * add, edit, delete or reorder while preserving unresolved coordinate flags and stop codes.
      */
     public void recalculateStops(
             @Nullable List<LatLngPoint> polyline,
@@ -137,21 +137,20 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
     }
 
     /**
-     * Returns stops with inline-edited codes applied and normalized for persistence.
+     * Returns stops with normalized stop codes for persistence.
      */
     @NonNull
     public List<CorridorStop> getEffectiveStops() {
         List<CorridorStop> effective = new ArrayList<>(items.size());
         for (EditableStop item : items) {
-            effective.add(toEffectiveStop(item));
+            effective.add(toEffectiveStop(item.stop));
         }
         return effective;
     }
 
     @NonNull
-    private static CorridorStop toEffectiveStop(@NonNull EditableStop item) {
-        CorridorStop stop = item.stop;
-        String normalizedCode = StopCodeRules.normalizeCode(item.editedStopCode, stop.stopType);
+    private static CorridorStop toEffectiveStop(@NonNull CorridorStop stop) {
+        String normalizedCode = StopCodeRules.normalizeCode(stop.stopCode, stop.stopType);
         if (equalsNullable(normalizedCode, stop.stopCode)) {
             return stop;
         }
@@ -185,7 +184,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
 
     @Override
     public void onBindViewHolder(@NonNull StopViewHolder holder, int position) {
-        holder.bind(items.get(position), position, items.size(), actionListener);
+        holder.bind(items.get(position), position, items, actionsEnabled, actionListener);
     }
 
     @Override
@@ -193,118 +192,207 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
         return items.size();
     }
 
+    private static final class StopStatus {
+        final int textRes;
+        final int iconRes;
+        final boolean error;
+
+        StopStatus(int textRes, int iconRes, boolean error) {
+            this.textRes = textRes;
+            this.iconRes = iconRes;
+            this.error = error;
+        }
+    }
+
     static final class StopViewHolder extends RecyclerView.ViewHolder {
         private final ItemCorridorStopPreviewBinding binding;
-        private TextWatcher activeWatcher;
 
         StopViewHolder(ItemCorridorStopPreviewBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
+            RunTimeTypography.apply(binding.tvStopNumber,
+                    R.font.ibm_plex_sans_medium, 12f, 16f, 0f, true);
+            RunTimeTypography.apply(binding.tvStopName,
+                    R.font.dm_sans_medium, 15f, 20f, 0f, false);
+            RunTimeTypography.apply(binding.tvStopMeta,
+                    R.font.dm_sans_regular, 13f, 18f, 0f, false);
+            RunTimeTypography.apply(binding.tvStopStatus,
+                    R.font.dm_sans_regular, 12f, 16f, 0f, false);
         }
 
-        void bind(@NonNull EditableStop item, int position, int itemCount,
+        void bind(@NonNull EditableStop item,
+                  int position,
+                  @NonNull List<EditableStop> allItems,
+                  boolean actionsEnabled,
                   @Nullable OnStopActionListener listener) {
-            if (activeWatcher != null) {
-                binding.etStopCode.removeTextChangedListener(activeWatcher);
-                activeWatcher = null;
-            }
-
+            Context context = binding.getRoot().getContext();
             CorridorStop stop = item.stop;
-            binding.tvStopName.setText((position + 1) + ". " + stop.stopName);
+            binding.tvStopNumber.setText(String.format(Locale.US, "%02d", position + 1));
+            binding.tvStopName.setText(stop.stopName);
 
-            String typeLabel = formatStopType(binding.getRoot().getContext(), stop.stopType);
-            String qualityLabel = coordinateQualityLabel(binding.getRoot().getContext(), stop);
-            if (!stop.hasCoordinates) {
-                binding.tvStopMeta.setText(binding.getRoot().getContext().getString(
-                        R.string.corridor_stop_meta_unmapped, typeLabel));
-            } else if (qualityLabel != null) {
-                binding.tvStopMeta.setText(String.format(
-                        Locale.US, "%s • %s • %.1f km",
-                        typeLabel, qualityLabel, stop.distanceFromOriginKm));
+            String typeLabel = formatStopType(context, stop.stopType);
+            String code = StopCodeRules.normalizeCode(stop.stopCode, stop.stopType);
+            if (code != null) {
+                binding.tvStopMeta.setText(typeLabel + " \u00b7 " + code);
             } else {
-                binding.tvStopMeta.setText(String.format(
-                        Locale.US, "%s • %.1f km", typeLabel, stop.distanceFromOriginKm));
+                binding.tvStopMeta.setText(typeLabel);
             }
 
-            if (listener != null) {
-                binding.btnEditStop.setVisibility(View.VISIBLE);
+            StopStatus status = resolveStatus(context, stop, position, allItems);
+            if (status == null) {
+                binding.statusChip.setVisibility(View.GONE);
+            } else {
+                binding.statusChip.setVisibility(View.VISIBLE);
+                binding.tvStopStatus.setText(status.textRes);
+                binding.ivStopStatus.setImageResource(status.iconRes);
+                int color = ContextCompat.getColor(
+                        context, status.error ? R.color.rt_error_text : R.color.rt_warning);
+                binding.tvStopStatus.setTextColor(color);
+                binding.ivStopStatus.setImageTintList(
+                        android.content.res.ColorStateList.valueOf(color));
+            }
+
+            boolean editable = actionsEnabled && listener != null;
+            binding.btnEditStop.setEnabled(editable);
+            binding.btnEditStop.setAlpha(editable ? 1f : 0.3f);
+            binding.btnEditStop.setContentDescription(context.getString(
+                    R.string.stop_edit_format, stop.stopName));
+            if (editable) {
                 binding.btnEditStop.setOnClickListener(v -> {
                     int adapterPosition = getBindingAdapterPosition();
-                    if (adapterPosition != RecyclerView.NO_POSITION) {
+                    if (adapterPosition != RecyclerView.NO_POSITION && listener != null) {
                         listener.onEditStop(adapterPosition);
                     }
                 });
-                binding.btnDeleteStop.setVisibility(View.VISIBLE);
-                binding.btnDeleteStop.setOnClickListener(v -> {
-                    int adapterPosition = getBindingAdapterPosition();
-                    if (adapterPosition != RecyclerView.NO_POSITION) {
-                        listener.onDeleteStop(adapterPosition);
-                    }
-                });
-                binding.btnMoveUpStop.setVisibility(position > 0 ? View.VISIBLE : View.INVISIBLE);
+            } else {
+                binding.btnEditStop.setOnClickListener(null);
+            }
+
+            boolean canMoveUp = editable && position > 0;
+            boolean canMoveDown = editable && position < allItems.size() - 1;
+            binding.btnMoveUpStop.setEnabled(canMoveUp);
+            binding.btnMoveUpStop.setAlpha(canMoveUp ? 1f : 0.3f);
+            binding.btnMoveUpStop.setContentDescription(context.getString(
+                    R.string.stop_move_up_format, stop.stopName));
+            if (canMoveUp) {
                 binding.btnMoveUpStop.setOnClickListener(v -> {
                     int adapterPosition = getBindingAdapterPosition();
-                    if (adapterPosition != RecyclerView.NO_POSITION && adapterPosition > 0) {
+                    if (adapterPosition != RecyclerView.NO_POSITION
+                            && adapterPosition > 0 && listener != null) {
                         listener.onMoveStop(adapterPosition, adapterPosition - 1);
                     }
                 });
-                boolean canMoveDown = position < itemCount - 1;
-                binding.btnMoveDownStop.setVisibility(canMoveDown ? View.VISIBLE : View.INVISIBLE);
+            } else {
+                binding.btnMoveUpStop.setOnClickListener(null);
+            }
+
+            binding.btnMoveDownStop.setEnabled(canMoveDown);
+            binding.btnMoveDownStop.setAlpha(canMoveDown ? 1f : 0.3f);
+            binding.btnMoveDownStop.setContentDescription(context.getString(
+                    R.string.stop_move_down_format, stop.stopName));
+            if (canMoveDown) {
                 binding.btnMoveDownStop.setOnClickListener(v -> {
                     int adapterPosition = getBindingAdapterPosition();
                     if (adapterPosition != RecyclerView.NO_POSITION
-                            && adapterPosition < itemCount - 1) {
+                            && adapterPosition < allItems.size() - 1 && listener != null) {
                         listener.onMoveStop(adapterPosition, adapterPosition + 1);
                     }
                 });
-                binding.ivDragHandle.setOnTouchListener((view, event) -> {
-                    if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                        listener.onStartDrag(StopViewHolder.this);
-                        return true;
-                    }
-                    return false;
-                });
             } else {
-                binding.btnEditStop.setVisibility(View.GONE);
-                binding.btnEditStop.setOnClickListener(null);
-                binding.btnDeleteStop.setVisibility(View.GONE);
-                binding.btnDeleteStop.setOnClickListener(null);
-                binding.btnMoveUpStop.setVisibility(View.GONE);
-                binding.btnMoveUpStop.setOnClickListener(null);
-                binding.btnMoveDownStop.setVisibility(View.GONE);
                 binding.btnMoveDownStop.setOnClickListener(null);
-                binding.ivDragHandle.setOnTouchListener(null);
-            }
-
-            if (StopCodeRules.canHaveCode(stop.stopType)) {
-                binding.tilStopCode.setVisibility(View.VISIBLE);
-                binding.etStopCode.setEnabled(true);
-                binding.etStopCode.setText(item.editedStopCode != null ? item.editedStopCode : "");
-                activeWatcher = new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                    }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-                        String trimmed = s != null ? s.toString().trim() : "";
-                        item.editedStopCode = trimmed.isEmpty() ? null : trimmed;
-                    }
-                };
-                binding.etStopCode.addTextChangedListener(activeWatcher);
-            } else {
-                item.editedStopCode = null;
-                binding.etStopCode.setText("");
-                binding.etStopCode.setEnabled(false);
-                binding.tilStopCode.setVisibility(View.GONE);
             }
         }
 
-        private String formatStopType(@NonNull Context context, @NonNull StopType type) {
+        @Nullable
+        private StopStatus resolveStatus(@NonNull Context context,
+                                         @NonNull CorridorStop stop,
+                                         int position,
+                                         @NonNull List<EditableStop> allItems) {
+            if (!stop.hasCoordinates) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_not_mapped,
+                        R.drawable.ic_error_filled,
+                        true);
+            }
+            if (isDuplicateStopId(stop.stopId, allItems)) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_duplicate,
+                        R.drawable.ic_error_filled,
+                        true);
+            }
+            if (isOutOfOrder(position, allItems)) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_out_of_order,
+                        R.drawable.ic_error_filled,
+                        true);
+            }
+            String coordinateStatus = stop.coordinateStatus == null
+                    ? "" : stop.coordinateStatus;
+            if ("location_conflict".equals(coordinateStatus)
+                    || "route_geometry_conflict".equals(coordinateStatus)
+                    || "manual_confirmation_required".equals(coordinateStatus)
+                    || "invalid_coordinates".equals(coordinateStatus)) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_needs_confirmation,
+                        R.drawable.ic_warning_filled,
+                        false);
+            }
+            if ("multiple_platform_candidate".equals(coordinateStatus)) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_ambiguous,
+                        R.drawable.ic_warning_filled,
+                        false);
+            }
+            if ("candidate_match".equals(coordinateStatus)) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_needs_confirmation,
+                        R.drawable.ic_warning_filled,
+                        false);
+            }
+            return null;
+        }
+
+        private static boolean isDuplicateStopId(
+                @Nullable String stopId, @NonNull List<EditableStop> allItems) {
+            if (stopId == null || stopId.trim().isEmpty()) {
+                return false;
+            }
+            String trimmed = stopId.trim();
+            int matches = 0;
+            for (EditableStop item : allItems) {
+                if (item.stop.stopId != null && trimmed.equals(item.stop.stopId.trim())) {
+                    matches++;
+                    if (matches > 1) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static boolean isOutOfOrder(int position, @NonNull List<EditableStop> allItems) {
+            CorridorStop current = allItems.get(position).stop;
+            if (!current.hasCoordinates || !Double.isFinite(current.distanceFromOriginKm)) {
+                return false;
+            }
+            if (position > 0) {
+                CorridorStop previous = allItems.get(position - 1).stop;
+                if (previous.hasCoordinates
+                        && current.distanceFromOriginKm + 0.01 < previous.distanceFromOriginKm) {
+                    return true;
+                }
+            }
+            if (position + 1 < allItems.size()) {
+                CorridorStop next = allItems.get(position + 1).stop;
+                if (next.hasCoordinates
+                        && next.distanceFromOriginKm + 0.01 < current.distanceFromOriginKm) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static String formatStopType(@NonNull Context context, @NonNull StopType type) {
             switch (type) {
                 case STAND:
                     return context.getString(R.string.stop_type_stand);
@@ -314,28 +402,6 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
                 default:
                     return context.getString(R.string.stop_type_passing_stop);
             }
-        }
-
-        @Nullable
-        private String coordinateQualityLabel(
-                @NonNull Context context,
-                @NonNull CorridorStop stop) {
-            if ("manual_place_projected".equals(stop.coordinateStatus)) {
-                return context.getString(R.string.corridor_stop_location_selected);
-            }
-            if ("location_conflict".equals(stop.coordinateStatus)
-                    || "route_geometry_conflict".equals(stop.coordinateStatus)) {
-                return context.getString(R.string.saved_route_stop_confirmation_needed);
-            }
-            if ("candidate_match".equals(stop.coordinateStatus)
-                    || "multiple_platform_candidate".equals(stop.coordinateStatus)) {
-                return context.getString(R.string.corridor_stop_location_candidate);
-            }
-            if ("gtfs_map_anchor".equals(stop.coordinateStatus)
-                    || stop.coordinateStatus.startsWith("approximate_")) {
-                return context.getString(R.string.corridor_stop_location_approximate);
-            }
-            return null;
         }
     }
 }
