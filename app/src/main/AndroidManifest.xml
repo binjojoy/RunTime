@@ -67,6 +67,9 @@
         <activity
             android:name=".ui.profile.ProfileActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.privacy.PrivacyPolicyActivity"
+            android:exported="false" />
         <service
             android:name=".tracking.LiveTrackingService"
             android:exported="false"

@@ -59,10 +59,55 @@
     <string name="home_suggestion_label">Suggested journey</string>
     <string name="home_suggestion_more_desc">More options</string>
 
+    <!-- UI-11 Local Profile -->
     <string name="profile_title">Your RunTime</string>
-    <string name="profile_local_title">Local profile</string>
-    <string name="profile_local_body">Routes, journeys and preferences are stored only on this device. No account or cloud sync.</string>
-    <string name="profile_open_settings">Open settings</string>
+    <string name="profile_back_to_home">Back to Home</string>
+    <string name="profile_default_name">Your RunTime</string>
+    <string name="profile_subtitle">Local profile · On this device only</string>
+    <string name="profile_stat_routes">Saved routes</string>
+    <string name="profile_stat_journeys">Recorded journeys</string>
+    <string name="profile_local_only_note">Routes and journeys are stored on this device. No account or cloud sync.</string>
+    <string name="profile_edit_name_cd">Edit local display name</string>
+    <string name="profile_section_preferences">Preferences &amp; data</string>
+    <string name="profile_row_saved_routes">Saved routes</string>
+    <string name="profile_row_journey_history">Journey history</string>
+    <string name="profile_row_appearance">Appearance</string>
+    <string name="profile_row_appearance_subtitle">Light, Dark &amp; System theme</string>
+    <string name="profile_row_settings">Settings</string>
+    <string name="profile_row_settings_subtitle">Alerts, tracking &amp; local data</string>
+    <string name="profile_row_privacy">Privacy &amp; app information</string>
+    <string name="profile_row_privacy_subtitle">Local storage &amp; OpenStreetMap attribution</string>
+    <string name="profile_no_saved_routes">No saved routes yet</string>
+    <string name="profile_no_recorded_journeys">No recorded journeys yet</string>
+    <string name="profile_row_saved_routes_cd_fmt">Saved routes, %1$s</string>
+    <string name="profile_row_journey_history_cd_fmt">Journey history, %1$s</string>
+    <string name="profile_row_appearance_cd">Appearance, Light, Dark and System theme</string>
+    <string name="profile_row_settings_cd">Settings, Alerts, tracking and local data</string>
+    <string name="profile_row_privacy_cd">Privacy and app information, Local storage and OpenStreetMap attribution</string>
+    <string name="profile_edit_dialog_title">Local display name</string>
+    <string name="profile_edit_dialog_body">Optional name stored only on this device. Leave blank to reset to Your RunTime.</string>
+    <string name="profile_edit_name_hint">Your RunTime</string>
+    <string name="profile_edit_name_input_cd">Display name</string>
+    <string name="profile_edit_cancel">Cancel</string>
+    <string name="profile_edit_save">Save</string>
+    <plurals name="profile_routes_count">
+        <item quantity="one">%1$d saved route</item>
+        <item quantity="other">%1$d saved routes</item>
+    </plurals>
+    <plurals name="profile_journeys_count">
+        <item quantity="one">%1$d recorded journey</item>
+        <item quantity="other">%1$d recorded journeys</item>
+    </plurals>
+
+    <!-- UI-11 Privacy policy destination (profile privacy & app information row) -->
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_label_local_first">Local-first data handling</string>
+    <string name="privacy_section_data_title">Data stored on your device</string>
+    <string name="privacy_section_data_body">Saved routes, buses, stop timings, and journey history are stored locally on your device. RunTime does not use cloud accounts, remote sync, or analytics.</string>
+    <string name="privacy_section_location_title">Location and notifications</string>
+    <string name="privacy_section_location_body">Precise foreground location is used only during active live trip tracking. Optional notifications and automatic journey suggestions are off by default and controlled separately in Settings.</string>
+    <string name="privacy_section_osm_title">OpenStreetMap attribution</string>
+    <string name="privacy_section_osm_body">Stop and corridor map lookups use OpenStreetMap data (© OpenStreetMap contributors) when you search or load route corridors.</string>
     <string name="search_title">Search</string>
     <string name="search_source_label">Source</string>
     <string name="search_source_hint">Enter starting stop</string>

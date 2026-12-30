@@ -59,4 +59,7 @@ public interface RouteDao {
 
     @Query("SELECT COUNT(*) FROM routes")
     int countRoutesSync();
+
+    @Query("SELECT COUNT(*) FROM routes")
+    LiveData<Integer> observeRouteCount();
 }

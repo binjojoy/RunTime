@@ -37,6 +37,8 @@ import com.titandev.runtime.ui.diagnostics.DiagnosticsActivity;
 
 public class SettingsFragment extends Fragment {
 
+    private static final String ARG_FOCUS_APPEARANCE = "focus_appearance";
+
     private FragmentSettingsBinding binding;
     private AppPreferences prefs;
     private AppDatabase db;
@@ -257,6 +259,23 @@ public class SettingsFragment extends Fragment {
         binding.btnOpenDiagnostics.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), DiagnosticsActivity.class)));
         loadLocalDataCounts();
+        focusAppearanceIfRequested();
+    }
+
+    private void focusAppearanceIfRequested() {
+        Bundle args = getArguments();
+        if (args == null || !args.getBoolean(ARG_FOCUS_APPEARANCE, false)
+                || binding == null) {
+            return;
+        }
+        binding.settingsScroll.post(() -> {
+            if (binding == null) {
+                return;
+            }
+            int offset = Math.round(12f * getResources().getDisplayMetrics().density);
+            binding.settingsScroll.smoothScrollTo(
+                    0, Math.max(0, binding.settingsAppearanceCard.getTop() - offset));
+        });
     }
 
     private int sensitivityButtonId(@NonNull StopDetectionSensitivity sensitivity) {

@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.titandev.runtime.domain.ProfileIdentity;
 import com.titandev.runtime.domain.StopDetectionSensitivity;
 
 /**
@@ -38,6 +39,7 @@ public final class AppPreferences {
     private static final String KEY_DETAILED_TRACKING_NOTIFICATION = "detailed_tracking_notification";
     private static final String KEY_STOP_DETECTION_SENSITIVITY = "stop_detection_sensitivity";
     private static final String KEY_RECENT_SEARCHES_JSON = "search_recent_searches_v1";
+    private static final String KEY_PROFILE_DISPLAY_NAME = "profile_display_name";
 
     private final SharedPreferences prefs;
 
@@ -198,6 +200,24 @@ public final class AppPreferences {
 
     public void clearRecentSearchJson() {
         prefs.edit().remove(KEY_RECENT_SEARCHES_JSON).apply();
+    }
+
+    /**
+     * Local-only display name shown on the Profile screen. Never synced or tied to an account.
+     * Blank, whitespace-only or default names resolve to the neutral "Your RunTime" default.
+     */
+    public String getProfileDisplayName() {
+        return ProfileIdentity.normalizeDisplayName(
+                prefs.getString(KEY_PROFILE_DISPLAY_NAME, null));
+    }
+
+    public void setProfileDisplayName(String raw) {
+        String normalized = ProfileIdentity.normalizeDisplayName(raw);
+        if (ProfileIdentity.DEFAULT_DISPLAY_NAME.equals(normalized)) {
+            prefs.edit().remove(KEY_PROFILE_DISPLAY_NAME).apply();
+        } else {
+            prefs.edit().putString(KEY_PROFILE_DISPLAY_NAME, normalized).apply();
+        }
     }
 
     /**

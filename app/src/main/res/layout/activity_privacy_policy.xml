@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/privacyRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/rt_surface"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:id="@+id/privacyScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/rt_screen_gutter"
+            android:paddingTop="@dimen/rt_space_lg"
+            android:paddingEnd="@dimen/rt_screen_gutter"
+            android:paddingBottom="@dimen/rt_space_lg">
+
+            <include
+                android:id="@+id/topBar"
+                layout="@layout/view_top_bar_back"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/rt_space_lg"
+                android:orientation="vertical">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/rt_surface_container"
+                    app:cardCornerRadius="@dimen/rt_radius_card"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_lg">
+
+                        <TextView
+                            android:id="@+id/tvPrivacyLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="16sp"
+                            android:text="@string/privacy_label_local_first"
+                            android:textColor="@color/rt_primary"
+                            android:textSize="12sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+
+                        <TextView
+                            android:id="@+id/tvPrivacyDataTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="22sp"
+                            android:text="@string/privacy_section_data_title"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+
+                        <TextView
+                            android:id="@+id/tvPrivacyDataBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/privacy_section_data_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="14sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    app:cardBackgroundColor="@color/rt_surface_container"
+                    app:cardCornerRadius="@dimen/rt_radius_card"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_lg">
+
+                        <TextView
+                            android:id="@+id/tvPrivacyLocationTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="22sp"
+                            android:text="@string/privacy_section_location_title"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+
+                        <TextView
+                            android:id="@+id/tvPrivacyLocationBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/privacy_section_location_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="14sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/rt_space_md"
+                    app:cardBackgroundColor="@color/rt_surface_container"
+                    app:cardCornerRadius="@dimen/rt_radius_card"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/rt_space_lg">
+
+                        <TextView
+                            android:id="@+id/tvPrivacyOsmTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_medium"
+                            android:letterSpacing="0"
+                            android:lineHeight="22sp"
+                            android:text="@string/privacy_section_osm_title"
+                            android:textColor="@color/rt_on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+
+                        <TextView
+                            android:id="@+id/tvPrivacyOsmBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/rt_space_sm"
+                            android:fontFamily="@font/dm_sans_regular"
+                            android:letterSpacing="0"
+                            android:lineHeight="20sp"
+                            android:text="@string/privacy_section_osm_body"
+                            android:textColor="@color/rt_on_surface_variant"
+                            android:textSize="14sp"
+                            android:textStyle="normal"
+                            android:includeFontPadding="false" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

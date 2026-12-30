@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:fillViewport="false"
+    android:overScrollMode="never"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:id="@+id/editNameDialogRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_profile_edit_dialog"
+        android:elevation="@dimen/rt_sheet_elevation"
+        android:orientation="vertical"
+        android:padding="@dimen/rt_space_lg">
+
+        <TextView
+            android:id="@+id/tvEditNameTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans_medium"
+            android:letterSpacing="-0.011"
+            android:lineHeight="24sp"
+            android:text="@string/profile_edit_dialog_title"
+            android:textColor="@color/rt_on_surface"
+            android:textSize="18sp"
+            android:textStyle="normal"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/tvEditNameBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:fontFamily="@font/dm_sans_regular"
+            android:letterSpacing="0"
+            android:lineHeight="18sp"
+            android:text="@string/profile_edit_dialog_body"
+            android:textColor="@color/rt_on_surface_variant"
+            android:textSize="13sp"
+            android:textStyle="normal"
+            android:includeFontPadding="false" />
+
+        <EditText
+            android:id="@+id/etEditName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:background="@drawable/bg_profile_name_input"
+            android:contentDescription="@string/profile_edit_name_input_cd"
+            android:fontFamily="@font/dm_sans_regular"
+            android:gravity="center_vertical|start"
+            android:hint="@string/profile_edit_name_hint"
+            android:imeOptions="actionDone"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
+            android:letterSpacing="0"
+            android:lineHeight="20sp"
+            android:maxLength="32"
+            android:maxLines="1"
+            android:minHeight="48dp"
+            android:paddingStart="@dimen/rt_space_md"
+            android:paddingTop="@dimen/rt_space_md"
+            android:paddingEnd="@dimen/rt_space_md"
+            android:paddingBottom="@dimen/rt_space_md"
+            android:selectAllOnFocus="false"
+            android:textColor="@color/rt_on_surface"
+            android:textColorHint="@color/rt_on_surface_variant"
+            android:textSize="14sp"
+            android:textStyle="normal"
+            android:includeFontPadding="false" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/rt_space_md"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/rt_space_xs">
+
+            <TextView
+                android:id="@+id/btnEditNameCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_profile_pill_text_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:minHeight="48dp"
+                android:paddingStart="@dimen/rt_space_md"
+                android:paddingEnd="@dimen/rt_space_md"
+                android:text="@string/profile_edit_cancel"
+                android:textColor="@color/rt_on_surface_variant"
+                android:textSize="14sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/btnEditNameSave"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/rt_space_sm"
+                android:background="@drawable/bg_profile_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/dm_sans_medium"
+                android:gravity="center"
+                android:letterSpacing="0"
+                android:lineHeight="20sp"
+                android:minHeight="48dp"
+                android:paddingStart="@dimen/rt_space_lg"
+                android:paddingEnd="@dimen/rt_space_lg"
+                android:text="@string/profile_edit_save"
+                android:textColor="@color/rt_on_primary"
+                android:textSize="14sp"
+                android:textStyle="normal"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
