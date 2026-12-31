@@ -21,7 +21,7 @@ RunTime is a native, privacy-first Android application built for commuters who v
   * **SF** (Super Fast express services)
 * **Smart ETA & Dwell Estimation (heuristic):** Estimates remaining journey time from service-class speed/dwell models, live route progress and validated historical patterns. It is not a verified timetable, live traffic feed or guaranteed arrival time.
 * **GPS-Evidence Boarding & Progress Tracking:** Uses heuristics and accepted GPS fixes to suggest trip boarding, intermediate stops and stand arrivals; it cannot prove which vehicle the phone is in. Live tracking needs precise foreground location.
-* **Material You 3 Expressive Theme:** Implements the custom **RunTime Sage** design system featuring pitch-black dark mode (`#1D1A05`), expressive typography (DM Sans + IBM Plex Sans with tabular numbers), and edge-to-edge support for modern Android devices. The approved final UI redesign is implemented in the `0.4.0-alpha` phase.
+* **Material You 3 Expressive Theme:** Implements the custom **RunTime Sage** design system featuring pitch-black dark mode (`#1D1A05`), expressive typography (DM Sans + IBM Plex Sans with tabular numbers), and edge-to-edge support for modern Android devices. The approved final UI redesign is implemented and released in `0.4.0-alpha`.
 * **Local Data Export:** User-triggered local exports of trip summaries, stop timings and telemetry as JSON, CSV, TXT or ZIP through Android's Storage Access Framework. Exports stay on-device unless the user shares them; there is no cloud sync or database-import workflow.
 
 ---
@@ -46,11 +46,11 @@ The user interface follows strict Material You 3 Expressive guidelines, supporti
 
 ## Development Status
 
-> **RunTime is currently under active alpha development (`0.4.0-alpha` baseline, versionCode 19, Room schema 8).**
+> **RunTime is currently in alpha development. Current release baseline: `0.4.0-alpha` (versionCode 19, Room schema 8, tag/release `v0.4.0-alpha`).**
 >
-> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation, process-death recovery, route-deletion history protection, pending-alighting confirmation recovery, partial-journey expected-duration correctness and partial alighting-stop edit synchronization are implemented. The approved `0.4.0-alpha` UI phase (native XML/Java implementation of the final RunTime Sage design across all 30 references, including onboarding, profile, settings, appearance, diagnostics, search, routes, buses, timeline, compass, history and journey summary) is complete and released. All pre-UI correctness fixes (#12–#21) are complete. Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer completes manual on-device verification. A stable `1.0.0` release is not promised until its separate release gate is met.
+> Routes, buses, stop management, live tracking, history/analytics, local export, diagnostics, GPS simulation, process-death recovery, route-deletion history protection, pending-alighting confirmation recovery, partial-journey expected-duration correctness and partial alighting-stop edit synchronization are implemented. The approved `0.4.0-alpha` UI phase (native XML/Java implementation of the final RunTime Sage design across all 30 references, including onboarding, profile, settings, appearance, diagnostics, search, routes, buses, timeline, compass, history and journey summary) is complete, developer-approved and released. All pre-UI correctness fixes (#12–#21) are complete. The published `v0.4.0-alpha` artifact (`RunTime-v0.4.0-alpha-debug.apk`) is a **debug-signed alpha APK, not a production-signed artifact**; production signing is required before Beta/Stable. Alpha releases remain `-alpha` until the beta entry gate is explicitly satisfied and the developer authorizes a beta milestone; each release is published only after automated checks pass and the developer approves the release under the green-flag workflow, with remaining verification tracked in `not_fixed.md`. A stable `1.0.0` release is not promised until its separate release gate is met.
 >
-> Known limitations: no verified live bus timetable or schedule feed, no confirmed live traffic feed, no definitive bus-identity detection, unmapped stops cannot be geo-matched, and live OSM features depend on network availability. See `not_fixed.md` for the authoritative status register.
+> Known limitations: no verified live bus timetable or schedule feed, no confirmed live traffic feed, no definitive bus-identity detection, no route-name rename or unique/fixed stop-code catalogue, unmapped stops cannot be geo-matched, and live OSM features depend on network availability. See `not_fixed.md` for the authoritative status register of source-level gaps, accepted limitations, pending device/network verification and historical completed fixes.
 
 ---
 
@@ -69,6 +69,8 @@ The user interface follows strict Material You 3 Expressive guidelines, supporti
    ```bash
    ./gradlew testDebugUnitTest
    ```
+
+> Release note: the current alpha distribution (`v0.4.0-alpha`) is a debug-signed alpha APK for testing, not a production-signed release. No production signing configuration is committed to the repository.
 
 ---
 

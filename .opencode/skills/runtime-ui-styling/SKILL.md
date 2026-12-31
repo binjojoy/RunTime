@@ -1,6 +1,6 @@
 ---
 name: runtime-ui-styling
-description: "RunTime UI styling guide for the 0.4.0-alpha UI phase: authoritative design_ref/final/final_ui/ design authority, native XML/Java translation, RunTime Sage light/dark tokens, typography, radii, shadow/motion rules, targetSdk 36 WindowInsetsCompat edge-to-edge, stop-code rendering, and shared UI contract. Use when editing UI, layouts, themes, or visual resources."
+description: "RunTime UI styling guide (completed 0.4.0-alpha final design baseline): authoritative design_ref/final/final_ui/ design authority, native XML/Java translation, RunTime Sage light/dark tokens, typography, radii, shadow/motion rules, targetSdk 36 WindowInsetsCompat edge-to-edge, stop-code rendering, and shared UI contract. Use when editing UI, layouts, themes, or visual resources."
 ---
 
 # RunTime UI & Theme Styling
@@ -38,14 +38,14 @@ Source of truth: `design_ref/final/final_ui/runtime_design_system.md` plus the a
 - STAND and MAJOR_HUB nodes have an optional editable `stopCode` (e.g., "AWY", "KDLM", "PBVR", "NPR"). PASSING_STOP nodes keep `stopCode = null` and ALWAYS render their full name.
 - Compact cards/headers/summaries use codes when available ("AWY -> KDLM"); timeline rows show full names (with a subtle code tag for stands only).
 
-## UI implementation contract (0.4.0-alpha)
+## UI implementation contract (completed 0.4.0-alpha baseline)
 - Translate the exact HTML/CSS tokens, geometry, typography, colors, spacing, states, motion and iconography into native XML/Java/ViewBinding; no Kotlin, Compose, or WebView.
 - Reuse existing repositories, ViewModels, services, domain helpers and Room entities/DAOs; do not create parallel data models or tracking engines. Preserve functional behaviour and data integrity (Fixes #12–#21).
 - Keep Home, History and Routes as the three bottom-navigation destinations; "Add route" is an action from Routes, not a bottom-nav tab.
 - Preserve the user-friendly labels "Available buses" and "Next bus". Explain schedule evidence truthfully with wording such as "Usually departs at {time}"; never claim a verified public timetable or real-time vehicle feed.
 - Keep Profile and Compass in scope as approved features to implement.
-- Follow the prompt sequence/statuses in `UI_IMPLEMENTATION_PLAN.md` (UI-00 setup, UI-01 bars, UI-02 live timeline, UI-03 compass/alerts, UI-04 Home, UI-05 Search, UI-06 Search Results, UI-07 Routes, UI-08 Add/Edit Route, UI-09 Add/Manage Bus, then secondary screens and final QA). Implement only the assigned prompt's scope.
-- Do not bump the app version per UI prompt; keep the current version until the entire `0.4.0-alpha` milestone is implemented, tested, visually reviewed and developer-approved.
+- `UI_IMPLEMENTATION_PLAN.md` records the completed prompt sequence/statuses through UI-15 (released in `0.4.0-alpha`); for any future assigned UI change, implement only the assigned scope and preserve the approved design.
+- Do not bump the app version per prompt; `0.4.0-alpha` is complete, developer-approved and released (versionCode 19, tag `v0.4.0-alpha`; published alpha APK is debug-signed, not production-signed).
 
 ## Edge-to-edge (`targetSdk 36`)
 - Apply WindowInsetsCompat padding to top app bars, bottom navigation bars, and docked telemetry bars for targetSdk 36 edge-to-edge rendering.

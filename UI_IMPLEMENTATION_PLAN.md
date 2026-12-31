@@ -1,15 +1,15 @@
 # RunTime — UI Implementation Plan (0.4.0-alpha)
 
-Created by UI-00 setup. This plan tracks the approved UI phase only; implementation prompts start with UI-01.
+Created by UI-00 setup. This plan tracked the approved `0.4.0-alpha` UI phase; all UI prompts through UI-15 are complete, developer-approved and released in `0.4.0-alpha` (versionCode 19, tag `v0.4.0-alpha`, Room schema 8; published APK is debug-signed alpha, not production-signed). This file is now a historical plan/reference; the live status register is `not_fixed.md`.
 
-## Checked baseline (UI-00 setup)
+## Historical checked baseline (UI-00 setup — not current baseline)
 
 - Branch: `main` (matches `origin/main`; working tree clean at setup)
 - HEAD: `0c82bbac6dce2801ae2e09721574a35745528c02` — "Fix 21: synchronize partial-journey alighting edits, version 0.3.10-alpha"
 - Version: `0.3.10-alpha`, `versionCode 18`
 - Room schema: `8` (`AppDatabase` version 8; exported `1.json`–`8.json`)
 - Latest tag/release checked: `v0.3.10-alpha` (published 2026-12-24 as prerelease; debug APK `RunTime-v0.3.10-alpha-debug.apk`, versionCode 18, based on `0c82bba`)
-- Always re-check the current branch/HEAD, `app/build.gradle.kts`, exported Room schemas and latest release/tag before relying on this snapshot or assigning a version code. Proposed UI milestone code is `19`, but check the last distributed APK first.
+- Historical note: the UI-00 snapshot above is preserved as history; the current released baseline is `0.4.0-alpha` / versionCode 19 / Room schema 8 / latest tag and release `v0.4.0-alpha`. Always re-check the current branch/HEAD, `app/build.gradle.kts`, exported Room schemas and latest release/tag before relying on any snapshot or assigning a future version code.
 
 ## Design source (authoritative)
 
@@ -222,8 +222,8 @@ Do not create parallel data models, storage or tracking engines. Extend these ex
 - Add/update unit tests for UI logic, formatters, visibility/state helpers and data exposure; maintain the existing 339-test baseline (345 tests after UI-01) and add regression coverage for changed behavior.
 - Provide the developer a concise manual checklist per prompt: light/dark visual comparison against matching `code.html` + `runtime_design_system.md` (authoritative implementation source) and `screen.png` (visual cross-check), edge-to-edge/system bars, all states/empty/offline/error, navigation, touch targets, no dummy data, data persistence and non-destructive migration behavior where affected. Agent must inspect the design `code.html`/design-system files directly before making UI changes, not rely on screenshots alone. OSM/network flows use `tools/local_osm_mock_server.py` / `tools/LOCAL_MOCK_TESTING.md` when applicable.
 - Inspect evidence where available (`adb logcat`, screenshots, local server logs, Room DB/schema) without leaving synthetic data in the real app DB.
-- Update `not_fixed.md` after each prompt (UI gaps under `Not fixed`, verified fixes under `Fixed`, never erase pending pre-UI verification items) and `UI_IMPLEMENTATION_PLAN.md` status when relevant.
-- Keep version `0.3.10-alpha` / `versionCode 18` during incremental UI prompts (or whatever current baseline is at that time). Only close `0.4.0-alpha` after all assigned UI prompts are implemented, tested, visually reviewed and developer-approved; re-check last distributed APK before using proposed versionCode 19. All releases remain `-alpha` until Beta/Stable gates are met and developer authorizes.
+- During the UI phase, `not_fixed.md` was updated after each prompt and `UI_IMPLEMENTATION_PLAN.md` status was updated when relevant. The live register now uses `Source-level items not implemented`, `Accepted limitations`, `Verification pending` and `Historical completed fixes` sections; pending pre-UI verification items are never erased.
+- During incremental UI prompts the version remained `0.3.10-alpha` / `versionCode 18`. The milestone was closed to `0.4.0-alpha` / `versionCode 19` (tag `v0.4.0-alpha`, Room schema 8, debug-signed alpha APK) only after all assigned UI prompts were implemented, tested, visually reviewed and developer-approved. All releases remain `-alpha` until Beta/Stable gates are met and the developer authorizes a beta milestone.
 
 ## No copied sample data
 

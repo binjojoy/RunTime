@@ -200,7 +200,7 @@
                     android:layout_height="48dp"
                     android:layout_marginTop="@dimen/rt_space_xs"
                     android:background="@drawable/bg_bus_input"
-                    android:fontFamily="@font/ibm_plex_sans_medium"
+                    android:fontFamily="@font/dm_sans_regular"
                     android:fontFeatureSettings="tnum"
                     android:hint="@string/bus_reg_hint"
                     android:imeOptions="actionNext"
