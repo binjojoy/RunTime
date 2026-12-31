@@ -71,6 +71,12 @@ public class AddBusActivity extends AppCompatActivity {
     private static final String STATE_SELECTED_ROUTE_IDS = "state_selected_route_ids";
     private static final String STATE_EDITING_BUS_ID = "state_editing_bus_id";
     private static final String STATE_EDITING_BUS_NAME = "state_editing_bus_name";
+    private static final String STATE_BUS_NAME = "state_bus_name";
+    private static final String STATE_BUS_REG = "state_bus_reg";
+    private static final String STATE_BUS_TIME = "state_bus_time";
+    private static final String STATE_BUS_NOTES = "state_bus_notes";
+    private static final String STATE_OPERATOR_POSITION = "state_operator_position";
+    private static final String STATE_SERVICE_POSITION = "state_service_position";
 
     private ActivityAddBusBinding binding;
     private AppDatabase database;
@@ -160,6 +166,16 @@ public class AddBusActivity extends AppCompatActivity {
         if (editingBusName != null) {
             outState.putString(STATE_EDITING_BUS_NAME, editingBusName);
         }
+        if (binding != null && formLoaded) {
+            outState.putString(STATE_BUS_NAME, textOf(binding.etBusName));
+            outState.putString(STATE_BUS_REG, textOf(binding.etBusReg));
+            outState.putString(STATE_BUS_TIME, textOf(binding.etBusTime));
+            outState.putString(STATE_BUS_NOTES, textOf(binding.etBusNotes));
+            outState.putInt(STATE_OPERATOR_POSITION,
+                    binding.spOperator.getSelectedItemPosition());
+            outState.putInt(STATE_SERVICE_POSITION,
+                    binding.spServiceClass.getSelectedItemPosition());
+        }
     }
 
     private void restoreFormState(@NonNull Bundle savedInstanceState) {
@@ -167,10 +183,44 @@ public class AddBusActivity extends AppCompatActivity {
         isPm = savedInstanceState.getBoolean(STATE_IS_PM, BusFormHelper.DEFAULT_NEW_IS_PM);
         editingBusId = savedInstanceState.getLong(STATE_EDITING_BUS_ID, 0L);
         editingBusName = savedInstanceState.getString(STATE_EDITING_BUS_NAME);
-        selectedRouteIds.clear();
         ArrayList<String> restoredRoutes =
                 savedInstanceState.getStringArrayList(STATE_SELECTED_ROUTE_IDS);
-        if (restoredRoutes != null) {
+        if (binding != null) {
+            if (savedInstanceState.containsKey(STATE_BUS_NAME)) {
+                binding.etBusName.setText(savedInstanceState.getString(
+                        STATE_BUS_NAME, ""));
+                binding.etBusReg.setText(savedInstanceState.getString(
+                        STATE_BUS_REG, ""));
+                binding.etBusTime.setText(savedInstanceState.getString(
+                        STATE_BUS_TIME, ""));
+                binding.etBusNotes.setText(savedInstanceState.getString(
+                        STATE_BUS_NOTES, ""));
+                setSpinnerSelection(binding.spOperator,
+                        savedInstanceState.getInt(STATE_OPERATOR_POSITION, 0));
+                setSpinnerSelection(binding.spServiceClass,
+                        savedInstanceState.getInt(STATE_SERVICE_POSITION, 0));
+            } else {
+                BusFormResult pendingDraft = BusFormContract.readPendingDraft(getIntent());
+                if (pendingDraft != null) {
+                    loadDraftIntoForm(pendingDraft);
+                } else {
+                    loadNewBusIntoForm(null);
+                }
+            }
+            if (restoredRoutes != null) {
+                selectedRouteIds.clear();
+                for (String routeId : restoredRoutes) {
+                    String trimmed = BusFormHelper.trimToNull(routeId);
+                    if (trimmed != null) {
+                        selectedRouteIds.add(trimmed);
+                    }
+                }
+            }
+            hideValidationErrors();
+            hideFeedback();
+            updateAmPmUi();
+        } else if (restoredRoutes != null) {
+            selectedRouteIds.clear();
             for (String routeId : restoredRoutes) {
                 String trimmed = BusFormHelper.trimToNull(routeId);
                 if (trimmed != null) {
@@ -178,7 +228,15 @@ public class AddBusActivity extends AppCompatActivity {
                 }
             }
         }
-        updateAmPmUi();
+    }
+
+    private static void setSpinnerSelection(@NonNull android.widget.Spinner spinner,
+                                            int position) {
+        int count = spinner.getAdapter() == null ? 0 : spinner.getAdapter().getCount();
+        if (count <= 0) {
+            return;
+        }
+        spinner.setSelection(Math.max(0, Math.min(position, count - 1)));
     }
 
     private void applyStaticTypography() {

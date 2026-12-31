@@ -39,6 +39,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -66,6 +67,7 @@ import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.OfflineRetryPolicy;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.PolylineCodec;
+import com.titandev.runtime.domain.RouteStopOrder;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopCodeRules;
 import com.titandev.runtime.domain.StopType;
@@ -103,6 +105,8 @@ public class AddCorridorActivity extends AppCompatActivity {
     private static final String TAG = "AddCorridorActivity";
     private static final long AUTOCOMPLETE_DEBOUNCE_MS = 350L;
     private static final long SAVE_SUCCESS_FINISH_DELAY_MS = 800L;
+    private static final String STATE_DRAFT_JSON = "state_add_corridor_draft_json";
+    private static final String STATE_EDIT_ROUTE_ID = "state_add_corridor_edit_route_id";
 
     private ActivityAddCorridorBinding binding;
     private AppExecutors executors;
@@ -113,21 +117,11 @@ public class AddCorridorActivity extends AppCompatActivity {
     private PlaceCandidateAdapter autocompleteAdapter;
     private CorridorStopPreviewAdapter stopPreviewAdapter;
     private SavedRouteCatalogueAdapter catalogueAdapter;
-    @Nullable
-    private SavedRouteSeed.Document savedRouteDocument;
 
+    private AddCorridorViewModel viewModel;
+    private CorridorEditorState state;
     @Nullable
-    private PlaceCandidate selectedOrigin;
-    @Nullable
-    private PlaceCandidate selectedDestination;
-    @Nullable
-    private FetchedCorridor fetchedCorridor;
-    @Nullable
-    private BusEntity pendingBus;
-    @Nullable
-    private String editRouteId;
-    @Nullable
-    private RouteEntity editingRoute;
+    private AddCorridorViewModel.Listener editorStateListener;
 
     private final ActivityResultLauncher<Intent> addBusLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -141,38 +135,15 @@ public class AddCorridorActivity extends AppCompatActivity {
             });
 
     @Nullable
-    private Runnable lastFailedAction;
-    private boolean isSaving = false;
-    private boolean saveSucceeded = false;
-    private boolean pendingDegradedSave = false;
-    private boolean savedWithDegradedGeometry = false;
-    private boolean isFetching = false;
-    private boolean isLoadingRoute = false;
-    @Nullable
     private ConnectivityManager connectivityManager;
     @Nullable
     private ConnectivityManager.NetworkCallback networkCallback;
     private boolean networkAvailable = true;
-    private boolean lastFailureWasOffline = false;
-    private int activeRequests = 0;
-    private boolean requestInFlight = false;
-
-    private boolean isEditMode = false;
-    private boolean routeInUse = false;
-    private boolean historyLocked = false;
-    private boolean lastFetchNoRoute = false;
-    private boolean lastFetchNoStops = false;
-
-    private boolean catalogueOpen = false;
-    private boolean catalogueLoading = false;
-    private boolean catalogueLoadFailed = false;
 
     @Nullable
     private Runnable pendingAutocompleteRunnable;
     @Nullable
     private Runnable saveFinishRunnable;
-    private int autocompleteGeneration = 0;
-    private boolean autocompleteForOrigin = true;
     private boolean suppressEndpointWatcher = false;
 
     private static final class ManualLocationSelection {
@@ -230,27 +201,86 @@ public class AddCorridorActivity extends AppCompatActivity {
         setupPickersAndPreview();
         setupListeners();
 
-        String requestedRouteId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
-        boolean openCatalogue = getIntent().getBooleanExtra(EXTRA_OPEN_CATALOGUE, false);
-        if (requestedRouteId != null && !requestedRouteId.trim().isEmpty()) {
-            editRouteId = requestedRouteId.trim();
-            isEditMode = true;
-            loadRouteForEdit(editRouteId);
-        } else {
-            isEditMode = false;
-            catalogueOpen = openCatalogue;
-            applyModeUi();
-            loadSavedRoutes();
-        }
+        viewModel = new ViewModelProvider(this).get(AddCorridorViewModel.class);
+        state = viewModel.getEditorState();
+        editorStateListener = this::handleEditorStateChanged;
+        viewModel.setListener(editorStateListener);
 
-        if (!networkAvailable) {
-            showNetworkBanner(
-                    R.drawable.ic_cloud_off,
-                    R.string.add_corridor_network_offline_title,
-                    R.string.add_corridor_network_offline_desc,
-                    true);
+        String requestedRouteId = getIntent().getStringExtra(EXTRA_ROUTE_ID);
+        if ((requestedRouteId == null || requestedRouteId.trim().isEmpty())
+                && savedInstanceState != null) {
+            requestedRouteId = savedInstanceState.getString(STATE_EDIT_ROUTE_ID);
         }
+        boolean openCatalogue = getIntent().getBooleanExtra(EXTRA_OPEN_CATALOGUE, false);
+        boolean retainedFromConfiguration = viewModel.isInitialized();
+        if (!retainedFromConfiguration) {
+            if (requestedRouteId != null && !requestedRouteId.trim().isEmpty()) {
+                state.initEditRoute(requestedRouteId.trim());
+                applyModeUi();
+                restoreUiFromState();
+                loadRouteForEdit(state.editRouteId);
+            } else {
+                CorridorEditorState restored = savedInstanceState != null
+                        ? CorridorEditorState.fromSavedDraftJson(
+                        savedInstanceState.getString(STATE_DRAFT_JSON))
+                        : null;
+                if (restored != null) {
+                    viewModel.replaceEditorState(restored);
+                    state = restored;
+                } else {
+                    state.initAddDraft(openCatalogue);
+                }
+                applyModeUi();
+                restoreUiFromState();
+                loadSavedRoutes();
+                if (restored != null) {
+                    checkCommittedDraftSave();
+                }
+            }
+        } else {
+            if ((!state.isEditMode || state.isUnsavedEditDraft)
+                    && state.savedRouteDocument == null && !state.catalogueLoading) {
+                loadSavedRoutes();
+            } else if (state.savedRouteDocument != null) {
+                syncCatalogueFromState();
+            }
+            if (state.pendingCatalogueGeometryRestore && state.savedRouteDocument != null) {
+                restoreCatalogueGeometryFromState();
+            }
+            applyModeUi();
+            restoreUiFromState();
+        }
+        if (state.pendingCatalogueGeometryRestore && state.savedRouteDocument != null) {
+            restoreCatalogueGeometryFromState();
+        }
+        renderBannersFromState();
+        renderSaveFeedbackFromState();
+        showPendingNoticeFromState();
         refreshUi();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (state == null) {
+            return;
+        }
+        if (state.isEditMode && !state.isUnsavedEditDraft) {
+            // Durable saved-route edit mode is never serialized as a draft; only the route id
+            // is kept so process recreation reloads the route from Room.
+            if (state.editRouteId != null && !state.editRouteId.trim().isEmpty()) {
+                outState.putString(STATE_EDIT_ROUTE_ID, state.editRouteId.trim());
+            }
+            return;
+        }
+        if (binding != null) {
+            state.originQuery = rawTextOf(binding.etOriginQuery);
+            state.destinationQuery = rawTextOf(binding.etDestQuery);
+            state.catalogueSearchQuery = rawTextOf(binding.etCatalogueSearch);
+        }
+        // Minimal compact draft only: corridor polyline geometry stays in the ViewModel for
+        // configuration changes and is never written into the Bundle.
+        outState.putString(STATE_DRAFT_JSON, state.toSavedDraftJson());
     }
 
     private void applyStaticTypography() {
@@ -325,7 +355,7 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void handleNetworkAvailable() {
-        if (binding == null || isFinishing() || isDestroyed()) {
+        if (binding == null || state == null || isFinishing() || isDestroyed()) {
             return;
         }
         boolean wasOffline = !networkAvailable;
@@ -333,14 +363,14 @@ public class AddCorridorActivity extends AppCompatActivity {
         if (!networkAvailable) {
             return;
         }
-        boolean hasPendingAction = lastFailedAction != null;
+        boolean hasPendingAction = hasPendingRetryAction();
         boolean shouldRetry = OfflineRetryPolicy.shouldAutoRetry(
-                lastFailureWasOffline, true, requestInFlight, hasPendingAction);
+                state.lastFailureWasOffline, true, state.requestInFlight, hasPendingAction);
         if (!wasOffline && !shouldRetry) {
             return;
         }
         if (shouldRetry) {
-            lastFailureWasOffline = false;
+            state.lastFailureWasOffline = false;
             showNetworkBanner(
                     R.drawable.ic_sync,
                     R.string.add_corridor_network_retrying_title,
@@ -348,17 +378,71 @@ public class AddCorridorActivity extends AppCompatActivity {
                     false);
             Snackbar.make(binding.getRoot(), R.string.add_corridor_network_restored,
                     Snackbar.LENGTH_SHORT).show();
-            Runnable action = lastFailedAction;
-            if (action != null) {
-                action.run();
-            }
+            runPendingRetry();
         } else if (wasOffline) {
-            hideNetworkBanner();
+            // Keep any recovery notice visible after connectivity returns; only hide the
+            // transient offline banner when there is nothing left to recover.
+            renderBannersFromState();
+        }
+    }
+
+    private boolean hasPendingRetryAction() {
+        if (state.checkingCommittedSave) {
+            return false;
+        }
+        return state.committedSaveUnverified
+                || state.retryAction != CorridorEditorState.RetryAction.NONE
+                || state.needsRecoveryNotice();
+    }
+
+    private void runPendingRetry() {
+        if (state.checkingCommittedSave) {
+            return;
+        }
+        if (state.committedSaveUnverified
+                || state.retryAction == CorridorEditorState.RetryAction.CHECK_SAVE) {
+            checkCommittedDraftSave();
+            return;
+        }
+        if (state.needsRecoveryNotice() && state.fetchedCorridor == null) {
+            fetchCorridor();
+            return;
+        }
+        CorridorEditorState.RetryAction action = state.retryAction;
+        if (action == CorridorEditorState.RetryAction.FETCH || state.needsRecoveryNotice()) {
+            fetchCorridor();
+            return;
+        }
+        if (action == CorridorEditorState.RetryAction.SAVE) {
+            if (state.fetchedCorridor == null) {
+                fetchCorridor();
+            } else {
+                saveCorridor();
+            }
+            return;
+        }
+        if (action == CorridorEditorState.RetryAction.AUTOCOMPLETE_ORIGIN) {
+            String query = textOf(binding.etOriginQuery);
+            if (!query.isEmpty()) {
+                state.autocompleteForOrigin = true;
+                triggerAutocompleteNow(true, query);
+            }
+            return;
+        }
+        if (action == CorridorEditorState.RetryAction.AUTOCOMPLETE_DEST) {
+            String query = textOf(binding.etDestQuery);
+            if (!query.isEmpty()) {
+                state.autocompleteForOrigin = false;
+                triggerAutocompleteNow(false, query);
+            }
         }
     }
 
     @Override
     protected void onDestroy() {
+        if (viewModel != null && editorStateListener != null) {
+            viewModel.clearListener(editorStateListener);
+        }
         if (mainHandler != null) {
             mainHandler.removeCallbacksAndMessages(null);
         }
@@ -376,33 +460,154 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void beginRequest() {
-        activeRequests++;
-        requestInFlight = true;
+        state.activeRequests++;
+        state.requestInFlight = true;
     }
 
     private void endRequest() {
-        activeRequests = Math.max(0, activeRequests - 1);
-        requestInFlight = activeRequests > 0;
+        state.activeRequests = Math.max(0, state.activeRequests - 1);
+        state.requestInFlight = state.activeRequests > 0;
     }
 
     private void handleBusResult(@NonNull BusFormResult result) {
         if (result.deleted) {
-            pendingBus = null;
-            refreshUi();
+            state.pendingBus = null;
+            state.pendingBusRouteIds = new ArrayList<>();
+            viewModel.notifyStateChanged();
             return;
         }
         String name = BusFormHelper.trimToNull(result.displayName);
         if (name == null) {
             return;
         }
-        pendingBus = new BusEntity(
+        state.pendingBus = new BusEntity(
                 name,
                 BusFormHelper.trimToNull(result.fleetOrRegNumber),
                 result.operator,
                 result.serviceClass,
                 result.usualDepartureMinuteOfDay,
                 BusFormHelper.trimToNull(result.notes));
+        state.pendingBusRouteIds = new ArrayList<>(result.routeIds);
+        viewModel.notifyStateChanged();
+    }
+
+    private void syncStopsStateFromAdapter() {
+        if (stopPreviewAdapter == null || state == null) {
+            return;
+        }
+        state.setStops(stopPreviewAdapter.getEffectiveStops());
+        if (binding != null && !isFinishing() && !isDestroyed()) {
+            refreshUi();
+        }
+    }
+
+    private void handleEditorStateChanged() {
+        if (binding == null || state == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (state.pendingCatalogueGeometryRestore && state.savedRouteDocument != null) {
+            restoreCatalogueGeometryFromState();
+        }
+        applyModeUi();
+        restoreUiFromState();
+        renderBannersFromState();
+        renderSaveFeedbackFromState();
+        showPendingNoticeFromState();
         refreshUi();
+    }
+
+    private void showPendingNoticeFromState() {
+        if (binding == null || state == null || state.pendingNoticeMessage == null) {
+            return;
+        }
+        String message = state.pendingNoticeMessage;
+        boolean isLong = state.pendingNoticeLong;
+        state.pendingNoticeMessage = null;
+        state.pendingNoticeLong = false;
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        Snackbar.make(binding.getRoot(), message,
+                isLong ? Snackbar.LENGTH_LONG : Snackbar.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Re-applies retained ViewModel state to freshly inflated views. Called on configuration
+     * change and after background work completes on behalf of a recreated Activity.
+     */
+    private void restoreUiFromState() {
+        if (binding == null || state == null) {
+            return;
+        }
+        String expectedOrigin = state.originQuery != null ? state.originQuery : "";
+        if (expectedOrigin.isEmpty() && state.selectedOrigin != null) {
+            expectedOrigin = state.selectedOrigin.shortName;
+        }
+        if (!expectedOrigin.equals(rawTextOf(binding.etOriginQuery))) {
+            setEndpointQuery(binding.etOriginQuery, expectedOrigin);
+        }
+        String expectedDest = state.destinationQuery != null ? state.destinationQuery : "";
+        if (expectedDest.isEmpty() && state.selectedDestination != null) {
+            expectedDest = state.selectedDestination.shortName;
+        }
+        if (!expectedDest.equals(rawTextOf(binding.etDestQuery))) {
+            setEndpointQuery(binding.etDestQuery, expectedDest);
+        }
+        String catalogueQuery = state.catalogueSearchQuery != null
+                ? state.catalogueSearchQuery : "";
+        if (!catalogueQuery.equals(rawTextOf(binding.etCatalogueSearch))) {
+            binding.etCatalogueSearch.setText(catalogueQuery);
+            binding.etCatalogueSearch.setSelection(catalogueQuery.length());
+        }
+        if (state.savedRouteDocument != null) {
+            syncCatalogueFromState();
+        }
+        if (stopPreviewAdapter != null && !stopsMatch(state.stops)) {
+            stopPreviewAdapter.submitStops(new ArrayList<>(state.stops));
+        }
+        if (stopPreviewAdapter != null) {
+            boolean editable = !state.isLoadingRoute && !state.routeInUse
+                    && state.fetchedCorridor != null;
+            stopPreviewAdapter.setActionsEnabled(editable);
+        }
+        renderAutocompleteUiFromState();
+    }
+
+    private boolean stopsMatch(@NonNull List<CorridorStop> expected) {
+        if (stopPreviewAdapter == null) {
+            return expected.isEmpty();
+        }
+        List<CorridorStop> current = stopPreviewAdapter.getEffectiveStops();
+        if (current.size() != expected.size()) {
+            return false;
+        }
+        for (int i = 0; i < current.size(); i++) {
+            CorridorStop a = current.get(i);
+            CorridorStop b = expected.get(i);
+            if (a == b) {
+                continue;
+            }
+            if (!equalsNullable(a.stopId, b.stopId)
+                    || !equalsNullable(a.stopName, b.stopName)
+                    || !equalsNullable(a.stopCode, b.stopCode)
+                    || a.stopType != b.stopType
+                    || a.isFareStage != b.isFareStage
+                    || Double.compare(a.latitude, b.latitude) != 0
+                    || Double.compare(a.longitude, b.longitude) != 0
+                    || a.hasCoordinates != b.hasCoordinates
+                    || !equalsNullable(a.coordinateStatus, b.coordinateStatus)
+                    || a.sequenceOrder != b.sequenceOrder
+                    || Double.compare(a.distanceFromOriginKm, b.distanceFromOriginKm) != 0
+                    || a.mapBaselineOffsetSec != b.mapBaselineOffsetSec
+                    || !equalsNullable(a.source, b.source)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean equalsNullable(@Nullable String first, @Nullable String second) {
+        return first == null ? second == null : first.equals(second);
     }
 
     private void setupPickersAndPreview() {
@@ -411,17 +616,18 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.rvAutocompleteResults.setAdapter(autocompleteAdapter);
 
         stopPreviewAdapter = new CorridorStopPreviewAdapter();
+        stopPreviewAdapter.setOnStopsChangedListener(this::syncStopsStateFromAdapter);
         stopPreviewAdapter.setOnStopActionListener(new CorridorStopPreviewAdapter.OnStopActionListener() {
             @Override
             public void onEditStop(int position) {
-                if (!routeInUse) {
+                if (!state.routeInUse) {
                     showManualStopDialog(position);
                 }
             }
 
             @Override
             public void onMoveStop(int fromPosition, int toPosition) {
-                if (routeInUse) {
+                if (state.routeInUse) {
                     return;
                 }
                 stopPreviewAdapter.moveStop(fromPosition, toPosition);
@@ -447,27 +653,28 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        binding.btnCatalogueViewAll.setOnClickListener(v -> setCatalogueOpen(!catalogueOpen));
+        binding.btnCatalogueViewAll.setOnClickListener(v -> setCatalogueOpen(!state.catalogueOpen));
         binding.etCatalogueSearch.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus && !isEditMode && !catalogueOpen) {
+            if (hasFocus && !state.isEditMode && !state.catalogueOpen) {
                 setCatalogueOpen(true);
             }
         });
         binding.etCatalogueSearch.setOnClickListener(v -> {
-            if (!isEditMode && !catalogueOpen) {
+            if (!state.isEditMode && !state.catalogueOpen) {
                 setCatalogueOpen(true);
             }
         });
         binding.etCatalogueSearch.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
+                String query = s == null ? "" : s.toString();
+                state.catalogueSearchQuery = query;
                 if (catalogueAdapter == null) {
                     return;
                 }
-                String query = s == null ? "" : s.toString();
                 catalogueAdapter.setQuery(query);
-                if (!isEditMode && !catalogueOpen && !query.trim().isEmpty()) {
-                    catalogueOpen = true;
+                if (!state.isEditMode && !state.catalogueOpen && !query.trim().isEmpty()) {
+                    state.catalogueOpen = true;
                     updateCatalogueOpenUi();
                 } else {
                     updateCatalogueOpenUi();
@@ -508,10 +715,7 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.btnSaveCorridor.setOnClickListener(v -> saveCorridor());
         binding.btnSaveRetry.setOnClickListener(v -> {
             hideSaveFeedback();
-            Runnable action = lastFailedAction;
-            if (action != null) {
-                action.run();
-            }
+            runPendingRetry();
         });
     }
 
@@ -522,18 +726,25 @@ public class AddCorridorActivity extends AppCompatActivity {
                 if (suppressEndpointWatcher) {
                     return;
                 }
-                if (isEditMode || routeInUse || historyLocked) {
+                if (state.isEditMode || state.routeInUse || state.historyLocked) {
                     updateEndpointClearButtons();
                     return;
                 }
-                String text = s == null ? "" : s.toString().trim();
-                PlaceCandidate current = forOrigin ? selectedOrigin : selectedDestination;
+                String raw = s == null ? "" : s.toString();
+                String text = raw.trim();
+                if (forOrigin) {
+                    state.originQuery = raw;
+                } else {
+                    state.destinationQuery = raw;
+                }
+                PlaceCandidate current = forOrigin ? state.selectedOrigin : state.selectedDestination;
                 if (current != null && !text.equals(current.shortName)) {
                     if (forOrigin) {
-                        selectedOrigin = null;
+                        state.selectedOrigin = null;
                     } else {
-                        selectedDestination = null;
+                        state.selectedDestination = null;
                     }
+                    invalidateInFlightFetch();
                 }
                 updateEndpointClearButtons();
                 if (text.isEmpty()) {
@@ -553,6 +764,11 @@ public class AddCorridorActivity extends AppCompatActivity {
         editText.setText(safeText);
         editText.setSelection(safeText.length());
         suppressEndpointWatcher = false;
+        if (binding != null && editText == binding.etOriginQuery) {
+            state.originQuery = safeText;
+        } else if (binding != null && editText == binding.etDestQuery) {
+            state.destinationQuery = safeText;
+        }
     }
 
     @NonNull
@@ -560,59 +776,84 @@ public class AddCorridorActivity extends AppCompatActivity {
         return editText.getText() == null ? "" : editText.getText().toString().trim();
     }
 
+    @NonNull
+    private String rawTextOf(@NonNull EditText editText) {
+        return editText.getText() == null ? "" : editText.getText().toString();
+    }
+
     private void updateEndpointClearButtons() {
         if (binding == null) {
             return;
         }
-        boolean showOrigin = !isEditMode && !textOf(binding.etOriginQuery).isEmpty();
-        boolean showDest = !isEditMode && !textOf(binding.etDestQuery).isEmpty();
+        boolean showOrigin = !state.isEditMode && !textOf(binding.etOriginQuery).isEmpty();
+        boolean showDest = !state.isEditMode && !textOf(binding.etDestQuery).isEmpty();
         binding.btnClearOrigin.setVisibility(showOrigin ? View.VISIBLE : View.GONE);
         binding.btnClearDest.setVisibility(showDest ? View.VISIBLE : View.GONE);
     }
 
     private void clearEndpoint(boolean origin) {
-        if (isEditMode || routeInUse || historyLocked) {
+        if (state.isEditMode || state.routeInUse || state.historyLocked) {
             return;
         }
         cancelPendingAutocomplete();
         hideAutocomplete();
         if (origin) {
-            selectedOrigin = null;
+            state.selectedOrigin = null;
             setEndpointQuery(binding.etOriginQuery, "");
         } else {
-            selectedDestination = null;
+            state.selectedDestination = null;
             setEndpointQuery(binding.etDestQuery, "");
         }
+        invalidateInFlightFetch();
         refreshUi();
     }
 
-    private void handleAutocompleteSelected(@NonNull PlaceCandidate candidate) {
-        if (isEditMode || routeInUse || historyLocked) {
+    /**
+     * Cancels the editor's interest in an in-flight fetch after the endpoint selection changed.
+     * The network request may still complete, but its stale result is ignored and the user can
+     * request a fresh route without being stuck in a fetching state.
+     */
+    private void invalidateInFlightFetch() {
+        if (state == null || !state.isFetching) {
             return;
         }
-        boolean forOrigin = autocompleteForOrigin;
+        state.fetchGeneration++;
+        state.isFetching = false;
+        state.retryAction = CorridorEditorState.RetryAction.NONE;
+        state.lastFailureWasOffline = false;
+        state.lastMapFailureStatus = null;
+        state.lastFetchNoRoute = false;
+        state.lastFetchNoStops = false;
+    }
+
+    private void handleAutocompleteSelected(@NonNull PlaceCandidate candidate) {
+        if (state.isEditMode || state.routeInUse || state.historyLocked) {
+            return;
+        }
+        boolean forOrigin = state.autocompleteForOrigin;
         cancelPendingAutocomplete();
         hideAutocomplete();
+        invalidateInFlightFetch();
         if (forOrigin) {
-            selectedOrigin = candidate;
+            state.selectedOrigin = candidate;
             setEndpointQuery(binding.etOriginQuery, candidate.shortName);
         } else {
-            selectedDestination = candidate;
+            state.selectedDestination = candidate;
             setEndpointQuery(binding.etDestQuery, candidate.shortName);
         }
-        lastFetchNoRoute = false;
+        state.lastFetchNoRoute = false;
         refreshUi();
     }
 
     private void scheduleAutocomplete(boolean forOrigin, @NonNull String query) {
         cancelPendingAutocomplete();
-        if (isEditMode || routeInUse || historyLocked || query.isEmpty()) {
+        if (state.isEditMode || state.routeInUse || state.historyLocked || query.isEmpty()) {
             return;
         }
         if (!binding.etOriginQuery.hasFocus() && !binding.etDestQuery.hasFocus()) {
             return;
         }
-        final int generation = autocompleteGeneration;
+        final int generation = state.autocompleteGeneration;
         pendingAutocompleteRunnable = () -> {
             pendingAutocompleteRunnable = null;
             if (binding == null || isFinishing() || isDestroyed()) {
@@ -625,10 +866,10 @@ public class AddCorridorActivity extends AppCompatActivity {
 
     private void triggerAutocompleteNow(boolean forOrigin, @NonNull String query) {
         cancelPendingAutocomplete();
-        if (isEditMode || routeInUse || historyLocked || query.isEmpty()) {
+        if (state.isEditMode || state.routeInUse || state.historyLocked || query.isEmpty()) {
             return;
         }
-        performEndpointSearch(forOrigin, query, autocompleteGeneration);
+        performEndpointSearch(forOrigin, query, state.autocompleteGeneration);
     }
 
     private void cancelPendingAutocomplete() {
@@ -636,87 +877,119 @@ public class AddCorridorActivity extends AppCompatActivity {
             mainHandler.removeCallbacks(pendingAutocompleteRunnable);
             pendingAutocompleteRunnable = null;
         }
-        autocompleteGeneration++;
+        state.autocompleteGeneration++;
     }
 
     private void hideAutocomplete() {
-        if (binding == null) {
-            return;
-        }
-        binding.autocompleteCard.setVisibility(View.GONE);
-        binding.rvAutocompleteResults.setVisibility(View.GONE);
-        if (autocompleteAdapter != null) {
-            autocompleteAdapter.submitList(Collections.emptyList());
-        }
+        state.autocompleteVisible = false;
+        state.autocompleteIsError = false;
+        state.autocompleteInFlight = false;
+        state.autocompleteStatus = null;
+        state.autocompleteResults = new ArrayList<>();
+        renderAutocompleteUiFromState();
     }
 
     private void showAutocompleteStatus(@NonNull String message, boolean isError) {
+        state.autocompleteVisible = true;
+        state.autocompleteStatus = message;
+        state.autocompleteIsError = isError;
+        renderAutocompleteUiFromState();
+    }
+
+    private void renderAutocompleteUiFromState() {
         if (binding == null) {
             return;
         }
+        if (!state.autocompleteVisible) {
+            binding.autocompleteCard.setVisibility(View.GONE);
+            binding.rvAutocompleteResults.setVisibility(View.GONE);
+            if (autocompleteAdapter != null) {
+                autocompleteAdapter.submitList(Collections.emptyList());
+            }
+            return;
+        }
         binding.autocompleteCard.setVisibility(View.VISIBLE);
-        binding.tvAutocompleteStatus.setVisibility(View.VISIBLE);
-        binding.tvAutocompleteStatus.setText(message);
-        binding.tvAutocompleteStatus.setTextColor(ContextCompat.getColor(
-                this, isError ? R.color.rt_error_text : R.color.rt_on_surface_variant));
+        if (state.autocompleteStatus != null && !state.autocompleteStatus.isEmpty()) {
+            binding.tvAutocompleteStatus.setVisibility(View.VISIBLE);
+            binding.tvAutocompleteStatus.setText(state.autocompleteStatus);
+            binding.tvAutocompleteStatus.setTextColor(ContextCompat.getColor(
+                    this, state.autocompleteIsError ? R.color.rt_error_text
+                            : R.color.rt_on_surface_variant));
+        } else {
+            binding.tvAutocompleteStatus.setVisibility(View.GONE);
+        }
+        if (autocompleteAdapter != null) {
+            autocompleteAdapter.submitList(state.autocompleteResults);
+        }
+        boolean showResults = !state.autocompleteInFlight && !state.autocompleteResults.isEmpty();
+        binding.rvAutocompleteResults.setVisibility(showResults ? View.VISIBLE : View.GONE);
     }
 
     private void performEndpointSearch(boolean forOrigin, @NonNull String query, int generation) {
-        if (isEditMode || routeInUse || historyLocked || query.isEmpty()) {
+        if (state.isEditMode || state.routeInUse || state.historyLocked || query.isEmpty()) {
             return;
         }
-        autocompleteForOrigin = forOrigin;
-        binding.rvAutocompleteResults.setVisibility(View.GONE);
-        showAutocompleteStatus(getString(R.string.add_corridor_searching), false);
+        state.autocompleteForOrigin = forOrigin;
+        state.autocompleteInFlight = true;
+        state.autocompleteVisible = true;
+        state.autocompleteIsError = false;
+        state.autocompleteStatus = getApplicationContext().getString(
+                R.string.add_corridor_searching);
+        state.autocompleteResults = new ArrayList<>();
+        state.retryAction = forOrigin
+                ? CorridorEditorState.RetryAction.AUTOCOMPLETE_ORIGIN
+                : CorridorEditorState.RetryAction.AUTOCOMPLETE_DEST;
+        renderAutocompleteUiFromState();
 
-        lastFailedAction = () -> {
-            String current = currentEndpointQuery(forOrigin);
-            if (!current.isEmpty()) {
-                triggerAutocompleteNow(forOrigin, current);
-            }
-        };
         beginRequest();
         executors.networkIO().execute(() -> {
             MapResult<List<PlaceCandidate>> result = mapProvider.searchPlaces(query, null, null);
             executors.mainThread().execute(() -> {
                 endRequest();
-                if (binding == null || isFinishing() || isDestroyed()
-                        || generation != autocompleteGeneration || isEditMode
-                        || routeInUse || historyLocked) {
+                if (generation != state.autocompleteGeneration || state.isEditMode
+                        || state.routeInUse || state.historyLocked) {
+                    viewModel.notifyStateChanged();
                     return;
                 }
+                state.autocompleteInFlight = false;
                 if (result.isSuccess() && result.data != null) {
-                    lastFailureWasOffline = false;
-                    lastFailedAction = null;
-                    hideNetworkBanner();
+                    state.lastFailureWasOffline = false;
+                    state.lastMapFailureStatus = null;
+                    if (state.retryAction == CorridorEditorState.RetryAction.AUTOCOMPLETE_ORIGIN
+                            || state.retryAction
+                            == CorridorEditorState.RetryAction.AUTOCOMPLETE_DEST) {
+                        state.retryAction = CorridorEditorState.RetryAction.NONE;
+                    }
+                    state.autocompleteVisible = true;
                     if (result.data.isEmpty()) {
-                        autocompleteAdapter.submitList(Collections.emptyList());
-                        binding.rvAutocompleteResults.setVisibility(View.GONE);
-                        showAutocompleteStatus(getString(
-                                R.string.add_corridor_autocomplete_no_results, query), true);
+                        state.autocompleteResults = new ArrayList<>();
+                        state.autocompleteStatus = getApplicationContext().getString(
+                                R.string.add_corridor_autocomplete_no_results, query);
+                        state.autocompleteIsError = true;
                     } else {
-                        autocompleteAdapter.submitList(result.data);
-                        binding.autocompleteCard.setVisibility(View.VISIBLE);
-                        binding.tvAutocompleteStatus.setVisibility(View.VISIBLE);
-                        binding.tvAutocompleteStatus.setText(R.string.add_corridor_autocomplete_matches);
-                        binding.tvAutocompleteStatus.setTextColor(ContextCompat.getColor(
-                                this, R.color.rt_on_surface_variant));
-                        binding.rvAutocompleteResults.setVisibility(View.VISIBLE);
+                        state.autocompleteResults = new ArrayList<>(result.data);
+                        state.autocompleteStatus = getApplicationContext().getString(
+                                R.string.add_corridor_autocomplete_matches);
+                        state.autocompleteIsError = false;
                     }
                 } else if (result.status == MapResult.Status.INVALID_INPUT) {
-                    autocompleteAdapter.submitList(Collections.emptyList());
-                    binding.rvAutocompleteResults.setVisibility(View.GONE);
-                    showAutocompleteStatus(
-                            describeMapFailure(result.status, result.errorMessage), true);
+                    state.autocompleteResults = new ArrayList<>();
+                    state.autocompleteStatus =
+                            describeMapFailure(result.status, result.errorMessage);
+                    state.autocompleteIsError = true;
                 } else {
-                    lastFailureWasOffline = OfflineRetryPolicy.isOfflineStatus(
+                    state.lastFailureWasOffline = OfflineRetryPolicy.isOfflineStatus(
                             result.status == MapResult.Status.NETWORK_OFFLINE);
-                    autocompleteAdapter.submitList(Collections.emptyList());
-                    binding.rvAutocompleteResults.setVisibility(View.GONE);
-                    showAutocompleteStatus(
-                            describeMapFailure(result.status, result.errorMessage), true);
-                    showMapStatusBanner(result.status);
+                    state.retryAction = forOrigin
+                            ? CorridorEditorState.RetryAction.AUTOCOMPLETE_ORIGIN
+                            : CorridorEditorState.RetryAction.AUTOCOMPLETE_DEST;
+                    state.lastMapFailureStatus = result.status.name();
+                    state.autocompleteResults = new ArrayList<>();
+                    state.autocompleteStatus =
+                            describeMapFailure(result.status, result.errorMessage);
+                    state.autocompleteIsError = true;
                 }
+                viewModel.notifyStateChanged();
             });
         });
     }
@@ -730,27 +1003,28 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void swapEndpoints() {
-        if (isEditMode || routeInUse || historyLocked) {
+        if (state.isEditMode || state.routeInUse || state.historyLocked) {
             return;
         }
         cancelPendingAutocomplete();
         hideAutocomplete();
+        invalidateInFlightFetch();
         String originText = textOf(binding.etOriginQuery);
         String destText = textOf(binding.etDestQuery);
-        PlaceCandidate previousOrigin = selectedOrigin;
-        selectedOrigin = selectedDestination;
-        selectedDestination = previousOrigin;
+        PlaceCandidate previousOrigin = state.selectedOrigin;
+        state.selectedOrigin = state.selectedDestination;
+        state.selectedDestination = previousOrigin;
         setEndpointQuery(binding.etOriginQuery, destText);
         setEndpointQuery(binding.etDestQuery, originText);
-        if (fetchedCorridor != null) {
+        if (state.fetchedCorridor != null) {
             reverseCorridorAndStops();
         }
-        lastFetchNoRoute = false;
+        state.lastFetchNoRoute = false;
         refreshUi();
     }
 
     private void reverseCorridorAndStops() {
-        FetchedCorridor corridor = fetchedCorridor;
+        FetchedCorridor corridor = state.fetchedCorridor;
         if (corridor == null) {
             return;
         }
@@ -770,9 +1044,12 @@ public class AddCorridorActivity extends AppCompatActivity {
                 reversedStops,
                 corridor.attribution,
                 corridor.stopEnrichmentWarning);
-        fetchedCorridor = reversed;
-        selectedOrigin = newOrigin;
-        selectedDestination = newDestination;
+        state.fetchedCorridor = reversed;
+        state.setCorridorEndpoints(newOrigin, newDestination);
+        state.hasFetchedCorridor = true;
+        state.geometryNeedsRefresh = false;
+        state.selectedOrigin = newOrigin;
+        state.selectedDestination = newDestination;
         setEndpointQuery(binding.etOriginQuery, newOrigin.shortName);
         setEndpointQuery(binding.etDestQuery, newDestination.shortName);
         stopPreviewAdapter.submitStops(reversedStops);
@@ -781,7 +1058,7 @@ public class AddCorridorActivity extends AppCompatActivity {
                 reversed.totalDistanceKm,
                 reversed.carBaselineDurationSec);
         if (reversed.orderedStops.size() == 0) {
-            lastFetchNoStops = true;
+            state.lastFetchNoStops = true;
         }
     }
 
@@ -790,33 +1067,37 @@ public class AddCorridorActivity extends AppCompatActivity {
             return;
         }
         binding.topBar.tvHeaderTitle.setText(
-                isEditMode ? R.string.edit_corridor_title : R.string.add_corridor_title);
-        binding.editRouteHeaderCard.setVisibility(isEditMode ? View.VISIBLE : View.GONE);
-        binding.catalogueSection.setVisibility(isEditMode ? View.GONE : View.VISIBLE);
-        binding.setupEndpointsSection.setVisibility(isEditMode ? View.GONE : View.VISIBLE);
-        if (isEditMode) {
-            binding.tvEditRouteTitle.setText(isLoadingRoute
-                    ? getString(R.string.edit_corridor_loading)
-                    : routeTitleText());
+                state.isEditMode ? R.string.edit_corridor_title : R.string.add_corridor_title);
+        binding.editRouteHeaderCard.setVisibility(state.isEditMode ? View.VISIBLE : View.GONE);
+        binding.catalogueSection.setVisibility(state.isEditMode ? View.GONE : View.VISIBLE);
+        binding.setupEndpointsSection.setVisibility(state.isEditMode ? View.GONE : View.VISIBLE);
+        if (state.isEditMode) {
+            if (state.isLoadingRoute) {
+                binding.tvEditRouteTitle.setText(R.string.edit_corridor_loading);
+            } else if (state.editLoadFailed) {
+                binding.tvEditRouteTitle.setText(R.string.edit_corridor_load_failed_title);
+            } else {
+                binding.tvEditRouteTitle.setText(routeTitleText());
+            }
             binding.tvEditRouteDesc.setText(R.string.add_corridor_edit_header_desc);
             hideAutocomplete();
         }
         if (stopPreviewAdapter != null) {
             stopPreviewAdapter.setActionsEnabled(
-                    !isLoadingRoute && !routeInUse && fetchedCorridor != null);
+                    !state.isLoadingRoute && !state.routeInUse && state.fetchedCorridor != null);
         }
         refreshUi();
     }
 
     @NonNull
     private String routeTitleText() {
-        if (fetchedCorridor != null) {
-            return fetchedCorridor.origin.shortName + " \u2192 "
-                    + fetchedCorridor.destination.shortName;
+        if (state.fetchedCorridor != null) {
+            return state.fetchedCorridor.origin.shortName + " \u2192 "
+                    + state.fetchedCorridor.destination.shortName;
         }
-        if (editingRoute != null && editingRoute.routeName != null
-                && !editingRoute.routeName.trim().isEmpty()) {
-            return editingRoute.routeName.trim();
+        if (state.editingRoute != null && state.editingRoute.routeName != null
+                && !state.editingRoute.routeName.trim().isEmpty()) {
+            return state.editingRoute.routeName.trim();
         }
         return "";
     }
@@ -835,19 +1116,19 @@ public class AddCorridorActivity extends AppCompatActivity {
         updateValidationBanner();
         updateSaveButtonState();
         updateAddStopButton();
-        if (!isEditMode) {
+        if (!state.isEditMode) {
             updateCatalogueOpenUi();
         }
     }
 
     private void updateLockBanners() {
-        binding.inUseBanner.setVisibility(routeInUse ? View.VISIBLE : View.GONE);
+        binding.inUseBanner.setVisibility(state.routeInUse ? View.VISIBLE : View.GONE);
         binding.historyBanner.setVisibility(
-                historyLocked && !routeInUse ? View.VISIBLE : View.GONE);
+                state.historyLocked && !state.routeInUse ? View.VISIBLE : View.GONE);
     }
 
     private void updateEndpointControls() {
-        boolean lockEndpoints = isEditMode || routeInUse || historyLocked;
+        boolean lockEndpoints = state.isEditMode || state.routeInUse || state.historyLocked;
         binding.etOriginQuery.setEnabled(!lockEndpoints);
         binding.etDestQuery.setEnabled(!lockEndpoints);
         binding.btnClearOrigin.setEnabled(!lockEndpoints);
@@ -858,23 +1139,23 @@ public class AddCorridorActivity extends AppCompatActivity {
             binding.btnClearOrigin.setVisibility(View.GONE);
             binding.btnClearDest.setVisibility(View.GONE);
         }
-        boolean showEndpointError = !isEditMode
-                && (selectedOrigin == null || selectedDestination == null);
+        boolean showEndpointError = !state.isEditMode
+                && (state.selectedOrigin == null || state.selectedDestination == null);
         binding.tvEndpointError.setVisibility(showEndpointError ? View.VISIBLE : View.GONE);
         binding.tvEndpointError.setText(R.string.add_corridor_endpoints_required);
     }
 
     private void updateAttachedBus() {
-        if (pendingBus != null) {
-            binding.tvAttachedBusHeading.setText(pendingBus.displayName);
-            String operatorLabel = RouteScheduleFormatter.operatorLabel(this, pendingBus.operator);
-            String serviceLabel = RouteScheduleFormatter.serviceClassLabel(pendingBus.serviceClass);
+        if (state.pendingBus != null) {
+            binding.tvAttachedBusHeading.setText(state.pendingBus.displayName);
+            String operatorLabel = RouteScheduleFormatter.operatorLabel(this, state.pendingBus.operator);
+            String serviceLabel = RouteScheduleFormatter.serviceClassLabel(state.pendingBus.serviceClass);
             String desc;
-            if (pendingBus.usualDepartureMinuteOfDay != null) {
+            if (state.pendingBus.usualDepartureMinuteOfDay != null) {
                 String departure = getString(
                         R.string.routes_evidence_usual_departure,
                         RouteScheduleFormatter.formatDeparture12Hour(
-                                pendingBus.usualDepartureMinuteOfDay));
+                                state.pendingBus.usualDepartureMinuteOfDay));
                 desc = getString(
                         R.string.add_corridor_attach_bus_meta_departure_format,
                         operatorLabel,
@@ -893,19 +1174,20 @@ public class AddCorridorActivity extends AppCompatActivity {
             binding.tvAttachedBusDesc.setText(R.string.add_corridor_attach_desc);
             binding.tvAttachBusCta.setText(R.string.add_corridor_attach_cta);
         }
-        boolean busEnabled = !routeInUse;
+        boolean busEnabled = !state.routeInUse;
         binding.btnAddBus.setEnabled(busEnabled);
         binding.btnAddBus.setAlpha(busEnabled ? 1f : 0.4f);
     }
 
     private void updateFetchButtonState() {
-        boolean canFetch = !isEditMode && !routeInUse && !isFetching && !isLoadingRoute
-                && selectedOrigin != null && selectedDestination != null;
+        boolean canFetch = !state.isEditMode && !state.routeInUse && !state.isFetching
+                && !state.isLoadingRoute && !state.checkingCommittedSave
+                && state.selectedOrigin != null && state.selectedDestination != null;
         binding.btnFetchCorridor.setEnabled(canFetch);
         binding.btnFetchCorridor.setAlpha(canFetch ? 1f : 0.4f);
         binding.ivFetchIcon.setImageResource(
-                isFetching ? R.drawable.ic_sync : R.drawable.ic_route);
-        binding.tvFetchLabel.setText(isFetching
+                state.isFetching ? R.drawable.ic_sync : R.drawable.ic_route);
+        binding.tvFetchLabel.setText(state.isFetching
                 ? R.string.add_corridor_fetching_label
                 : R.string.add_corridor_fetch_button);
     }
@@ -916,20 +1198,20 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.rvStopsPreview.setVisibility(empty ? View.GONE : View.VISIBLE);
         binding.emptyStopsState.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
-            binding.tvEmptyStopsDesc.setText(lastFetchNoStops
+            binding.tvEmptyStopsDesc.setText(state.lastFetchNoStops
                     ? R.string.add_corridor_empty_stops_no_stops_desc
                     : R.string.add_corridor_empty_stops_desc);
         }
     }
 
     private void updateGeometrySummary() {
-        if (lastFetchNoRoute) {
+        if (state.lastFetchNoRoute) {
             binding.tvGeometrySummary.setVisibility(View.VISIBLE);
             binding.tvGeometrySummary.setText(R.string.add_corridor_no_driving_route);
             return;
         }
         int count = stopPreviewAdapter == null ? 0 : stopPreviewAdapter.getItemCount();
-        FetchedCorridor corridor = fetchedCorridor;
+        FetchedCorridor corridor = state.fetchedCorridor;
         if (corridor == null && count == 0) {
             binding.tvGeometrySummary.setVisibility(View.GONE);
             return;
@@ -949,7 +1231,7 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void updateAddStopButton() {
-        boolean enabled = !routeInUse && !isLoadingRoute && fetchedCorridor != null;
+        boolean enabled = !state.routeInUse && !state.isLoadingRoute && state.fetchedCorridor != null;
         binding.btnAddManualStop.setEnabled(enabled);
         binding.btnAddManualStop.setAlpha(enabled ? 1f : 0.4f);
     }
@@ -958,12 +1240,12 @@ public class AddCorridorActivity extends AppCompatActivity {
         if (binding == null) {
             return;
         }
-        if (isSaving) {
-            binding.btnSaveCorridor.setText(isEditMode
+        if (state.isSaving) {
+            binding.btnSaveCorridor.setText(state.isEditMode
                     ? R.string.add_corridor_saving_changes
                     : R.string.add_corridor_saving_route);
         } else {
-            binding.btnSaveCorridor.setText(isEditMode
+            binding.btnSaveCorridor.setText(state.isEditMode
                     ? R.string.edit_corridor_save_button
                     : R.string.add_corridor_save_button);
         }
@@ -975,8 +1257,10 @@ public class AddCorridorActivity extends AppCompatActivity {
                 break;
             }
         }
-        boolean canSave = !isSaving && !saveSucceeded && !isFetching && !isLoadingRoute
-                && !routeInUse && fetchedCorridor != null && !hasBlocking;
+        boolean canSave = !state.isSaving && !state.saveSucceeded && !state.isFetching
+                && !state.isLoadingRoute && !state.routeInUse && !state.checkingCommittedSave
+                && !state.committedSaveUnverified && !state.saveRecoveryPending
+                && state.fetchedCorridor != null && !hasBlocking;
         binding.btnSaveCorridor.setEnabled(canSave);
         binding.btnSaveCorridor.setAlpha(canSave ? 1f : 0.4f);
     }
@@ -984,19 +1268,19 @@ public class AddCorridorActivity extends AppCompatActivity {
     @NonNull
     private List<ValidationIssue> collectValidationIssues() {
         List<ValidationIssue> issues = new ArrayList<>();
-        if (routeInUse) {
+        if (state.routeInUse) {
             issues.add(new ValidationIssue(
                     R.string.add_corridor_validation_route_locked_title,
                     R.string.add_corridor_validation_route_locked_desc,
                     true));
         }
-        if (!isEditMode && (selectedOrigin == null || selectedDestination == null)) {
+        if (!state.isEditMode && (state.selectedOrigin == null || state.selectedDestination == null)) {
             issues.add(new ValidationIssue(
                     R.string.add_corridor_validation_missing_endpoints_title,
                     R.string.add_corridor_validation_missing_endpoints_desc,
                     true));
         }
-        if (lastFetchNoRoute) {
+        if (state.lastFetchNoRoute) {
             issues.add(new ValidationIssue(
                     R.string.add_corridor_validation_no_route_title,
                     R.string.add_corridor_validation_no_route_desc,
@@ -1005,14 +1289,14 @@ public class AddCorridorActivity extends AppCompatActivity {
         List<CorridorStop> stops = stopPreviewAdapter == null
                 ? Collections.emptyList()
                 : stopPreviewAdapter.getEffectiveStops();
-        boolean hasStopsContext = fetchedCorridor != null || !stops.isEmpty();
-        if (lastFetchNoStops
-                || (fetchedCorridor != null && stops.isEmpty() && !lastFetchNoRoute)) {
+        boolean hasStopsContext = state.fetchedCorridor != null || !stops.isEmpty();
+        if (state.lastFetchNoStops
+                || (state.fetchedCorridor != null && stops.isEmpty() && !state.lastFetchNoRoute)) {
             issues.add(new ValidationIssue(
                     R.string.add_corridor_validation_no_stops_title,
                     R.string.add_corridor_validation_no_stops_desc,
                     true));
-        } else if (hasStopsContext && stops.size() < 2 && !lastFetchNoRoute) {
+        } else if (hasStopsContext && stops.size() < 2 && !state.lastFetchNoRoute) {
             issues.add(new ValidationIssue(
                     R.string.add_corridor_validation_fewer_stops_title,
                     R.string.add_corridor_validation_fewer_stops_desc,
@@ -1085,11 +1369,11 @@ public class AddCorridorActivity extends AppCompatActivity {
                         false));
             }
         }
-        if (fetchedCorridor != null && !lastFetchNoRoute) {
-            boolean geometryMissing = fetchedCorridor.polylineEncoded == null
-                    || fetchedCorridor.polylineEncoded.trim().isEmpty()
-                    || fetchedCorridor.polylinePoints == null
-                    || fetchedCorridor.polylinePoints.size() < 2;
+        if (state.fetchedCorridor != null && !state.lastFetchNoRoute) {
+            boolean geometryMissing = state.fetchedCorridor.polylineEncoded == null
+                    || state.fetchedCorridor.polylineEncoded.trim().isEmpty()
+                    || state.fetchedCorridor.polylinePoints == null
+                    || state.fetchedCorridor.polylinePoints.size() < 2;
             if (geometryMissing) {
                 issues.add(new ValidationIssue(
                         R.string.add_corridor_validation_geometry_missing_title,
@@ -1126,7 +1410,7 @@ public class AddCorridorActivity extends AppCompatActivity {
         if (display == null && !issues.isEmpty()) {
             display = issues.get(0);
         }
-        if (routeInUse || display == null) {
+        if (state.routeInUse || display == null) {
             binding.stopsErrorBanner.setVisibility(View.GONE);
             return;
         }
@@ -1154,16 +1438,16 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void updateCatalogueOpenUi() {
-        if (binding == null || isEditMode) {
+        if (binding == null || state.isEditMode) {
             return;
         }
-        binding.btnCatalogueViewAll.setText(catalogueOpen
+        binding.btnCatalogueViewAll.setText(state.catalogueOpen
                 ? R.string.add_corridor_catalogue_hide
                 : R.string.add_corridor_catalogue_view_all);
         binding.btnCatalogueViewAll.setContentDescription(
                 getString(R.string.add_corridor_catalogue_toggle_cd));
-        boolean showContent = catalogueOpen;
-        if (catalogueLoading) {
+        boolean showContent = state.catalogueOpen;
+        if (state.catalogueLoading) {
             binding.rvCatalogue.setVisibility(View.GONE);
             if (showContent) {
                 binding.tvCatalogueEmpty.setVisibility(View.VISIBLE);
@@ -1173,7 +1457,7 @@ public class AddCorridorActivity extends AppCompatActivity {
             }
             return;
         }
-        if (catalogueLoadFailed) {
+        if (state.catalogueLoadFailed) {
             binding.rvCatalogue.setVisibility(View.GONE);
             binding.tvCatalogueEmpty.setVisibility(View.VISIBLE);
             binding.tvCatalogueEmpty.setText(
@@ -1201,11 +1485,11 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void setCatalogueOpen(boolean open) {
-        if (isEditMode) {
+        if (state.isEditMode) {
             return;
         }
-        catalogueOpen = open;
-        if (open && catalogueLoadFailed && !catalogueLoading) {
+        state.catalogueOpen = open;
+        if (open && state.catalogueLoadFailed && !state.catalogueLoading) {
             loadSavedRoutes();
             return;
         }
@@ -1213,9 +1497,14 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void loadSavedRoutes() {
-        catalogueLoading = true;
-        catalogueLoadFailed = false;
-        updateCatalogueOpenUi();
+        if (state.catalogueLoading) {
+            return;
+        }
+        state.catalogueLoading = true;
+        state.catalogueLoadFailed = false;
+        if (binding != null) {
+            updateCatalogueOpenUi();
+        }
         executors.diskIO().execute(() -> {
             SavedRouteSeed.Document document = null;
             Exception failure = null;
@@ -1227,28 +1516,253 @@ public class AddCorridorActivity extends AppCompatActivity {
             final SavedRouteSeed.Document loadedDocument = document;
             final Exception loadFailure = failure;
             executors.mainThread().execute(() -> {
-                if (binding == null || isFinishing() || isDestroyed()) {
-                    return;
-                }
-                catalogueLoading = false;
+                state.catalogueLoading = false;
                 if (loadFailure != null || loadedDocument == null) {
                     Log.e(TAG, "Failed to load offline saved routes", loadFailure);
-                    catalogueLoadFailed = true;
-                    catalogueAdapter.submitRoutes(Collections.emptyList());
-                    updateCatalogueOpenUi();
-                    return;
+                    state.catalogueLoadFailed = true;
+                    state.savedRouteDocument = null;
+                    if (state.pendingCatalogueGeometryRestore) {
+                        state.pendingCatalogueGeometryRestore = false;
+                        state.geometryNeedsRefresh = true;
+                        state.retryAction = CorridorEditorState.RetryAction.FETCH;
+                    }
+                } else {
+                    state.savedRouteDocument = loadedDocument;
+                    state.catalogueLoadFailed = false;
                 }
-                savedRouteDocument = loadedDocument;
-                List<SavedRouteSeed.Route> routes = loadedDocument.routes != null
-                        ? loadedDocument.routes : Collections.emptyList();
-                catalogueAdapter.submitRoutes(routes);
-                updateCatalogueOpenUi();
+                viewModel.notifyStateChanged();
+            });
+        });
+    }
+
+    private void syncCatalogueFromState() {
+        if (binding == null || catalogueAdapter == null) {
+            return;
+        }
+        SavedRouteSeed.Document document = state.savedRouteDocument;
+        List<SavedRouteSeed.Route> routes = document != null && document.routes != null
+                ? document.routes : Collections.emptyList();
+        catalogueAdapter.submitRoutes(routes);
+        catalogueAdapter.setQuery(state.catalogueSearchQuery);
+        catalogueAdapter.setLoadedRouteId(state.selectedCatalogueRouteId);
+        updateCatalogueOpenUi();
+    }
+
+    /**
+     * Rebuilds catalogue geometry from the packaged offline asset after process recreation while
+     * preserving every user-authored stop edit and the selected order.
+     */
+    private static boolean samePlace(@NonNull PlaceCandidate first,
+                                    @NonNull PlaceCandidate second) {
+        if (!first.placeId.trim().isEmpty() && !second.placeId.trim().isEmpty()) {
+            return first.placeId.equals(second.placeId);
+        }
+        return first.shortName.equals(second.shortName);
+    }
+
+    @NonNull
+    private static FetchedCorridor reverseFetchedCorridor(@NonNull FetchedCorridor corridor) {
+        List<LatLngPoint> reversedPoints = new ArrayList<>(corridor.polylinePoints);
+        Collections.reverse(reversedPoints);
+        List<CorridorStop> reversedStops = new ArrayList<>(corridor.orderedStops);
+        Collections.reverse(reversedStops);
+        return new FetchedCorridor(
+                corridor.destination,
+                corridor.origin,
+                PolylineCodec.encode(reversedPoints),
+                reversedPoints,
+                corridor.totalDistanceKm,
+                corridor.carBaselineDurationSec,
+                reversedStops,
+                corridor.attribution,
+                corridor.stopEnrichmentWarning);
+    }
+
+    private void restoreCatalogueGeometryFromState() {
+        if (!state.pendingCatalogueGeometryRestore) {
+            return;
+        }
+        SavedRouteSeed.Document document = state.savedRouteDocument;
+        SavedRouteSeed.Route match = null;
+        if (document != null && document.routes != null && state.selectedCatalogueRouteId != null) {
+            for (SavedRouteSeed.Route route : document.routes) {
+                if (route != null && state.selectedCatalogueRouteId.equals(route.routeId)) {
+                    match = route;
+                    break;
+                }
+            }
+        }
+        if (match == null) {
+            state.pendingCatalogueGeometryRestore = false;
+            state.geometryNeedsRefresh = true;
+            state.retryAction = CorridorEditorState.RetryAction.FETCH;
+            return;
+        }
+        FetchedCorridor corridor;
+        try {
+            String attribution = document.attribution;
+            corridor = match.toEditableCorridor(attribution);
+        } catch (IllegalStateException | IllegalArgumentException exception) {
+            Log.w(TAG, "Failed to restore catalogue corridor geometry", exception);
+            state.pendingCatalogueGeometryRestore = false;
+            state.geometryNeedsRefresh = true;
+            state.retryAction = CorridorEditorState.RetryAction.FETCH;
+            return;
+        }
+        boolean swapped = state.selectedOrigin != null && state.selectedDestination != null
+                && samePlace(state.selectedOrigin, corridor.destination)
+                && samePlace(state.selectedDestination, corridor.origin)
+                && !(samePlace(state.selectedOrigin, corridor.origin)
+                && samePlace(state.selectedDestination, corridor.destination));
+        if (swapped) {
+            corridor = reverseFetchedCorridor(corridor);
+        }
+        boolean hadOrigin = state.selectedOrigin != null;
+        boolean hadDestination = state.selectedDestination != null;
+        state.applyRecoveredGeometry(corridor);
+        // Catalogue geometry can be rebuilt offline, but a deliberately cleared endpoint
+        // choice must not be resurrected just because the geometry is available.
+        if (!hadOrigin) {
+            state.selectedOrigin = null;
+        }
+        if (!hadDestination) {
+            state.selectedDestination = null;
+        }
+        state.corridorSource = CorridorEditorState.CorridorSource.CATALOGUE;
+        if (state.retryAction == CorridorEditorState.RetryAction.FETCH) {
+            state.retryAction = CorridorEditorState.RetryAction.NONE;
+        }
+        if (state.stops.isEmpty()) {
+            state.setStops(corridor.orderedStops);
+        }
+        state.lastFetchNoStops = state.stops.isEmpty();
+        if (hadOrigin && state.originQuery.trim().isEmpty() && state.selectedOrigin != null) {
+            state.originQuery = state.selectedOrigin.shortName;
+        }
+        if (hadDestination && state.destinationQuery.trim().isEmpty()
+                && state.selectedDestination != null) {
+            state.destinationQuery = state.selectedDestination.shortName;
+        }
+    }
+
+    /**
+     * Verifies a restored draft's stable route id against Room before allowing another save.
+     * If the previous save committed before the process stopped, the editor shows success and
+     * never writes the route or attached bus a second time.
+     */
+    private void checkCommittedDraftSave() {
+        if (state == null) {
+            return;
+        }
+        if (state.saveSucceeded) {
+            state.checkingCommittedSave = false;
+            return;
+        }
+        if (state.isEditMode && !state.isUnsavedEditDraft) {
+            state.checkingCommittedSave = false;
+            return;
+        }
+        String identity = state.editRouteId != null ? state.editRouteId : state.draftRouteId;
+        if (identity == null || identity.trim().isEmpty()) {
+            state.checkingCommittedSave = false;
+            return;
+        }
+        if (state.committedSaveCheckRunning) {
+            return;
+        }
+        state.committedSaveCheckRunning = true;
+        state.checkingCommittedSave = true;
+        state.committedSaveUnverified = false;
+        final String routeId = identity.trim();
+        if (binding != null && !isDestroyed()) {
+            renderBannersFromState();
+            refreshUi();
+        }
+        executors.diskIO().execute(() -> {
+            RouteEntity loadedRoute = null;
+            int stopCount = 0;
+            Exception failure = null;
+            try {
+                loadedRoute = database.routeDao().getRouteByIdSync(routeId);
+                if (loadedRoute != null) {
+                    List<RouteStopEntity> routeStops =
+                            database.routeDao().getRouteStopsSync(routeId);
+                    stopCount = routeStops == null ? 0 : routeStops.size();
+                }
+            } catch (Exception exception) {
+                failure = exception;
+            }
+            final RouteEntity foundRoute = loadedRoute;
+            final int foundStopCount = stopCount;
+            final Exception queryFailure = failure;
+            executors.mainThread().execute(() -> {
+                state.committedSaveCheckRunning = false;
+                state.checkingCommittedSave = false;
+                if (queryFailure != null) {
+                    Log.e(TAG, "Failed to verify restored draft save state", queryFailure);
+                    state.committedSaveUnverified = true;
+                    state.retryAction = CorridorEditorState.RetryAction.CHECK_SAVE;
+                    if (state.saveRecoveryPending) {
+                        state.saveFailed = true;
+                        state.saveFailedConflict = false;
+                        state.saveFailedInUse = false;
+                        state.saveErrorMessage = getApplicationContext().getString(
+                                R.string.add_corridor_recovery_check_failed_desc);
+                    }
+                } else if (foundRoute != null) {
+                    state.isSaving = false;
+                    state.saveSucceeded = true;
+                    state.saveResultDegraded = state.savedWithDegradedGeometry;
+                    String label = "";
+                    if (state.selectedOrigin != null && state.selectedDestination != null) {
+                        label = state.selectedOrigin.shortName + " \u2192 "
+                                + state.selectedDestination.shortName;
+                    }
+                    if (label.replace("\u2192", "").trim().isEmpty()) {
+                        label = foundRoute.routeName != null ? foundRoute.routeName : "";
+                    }
+                    state.saveSuccessLabel = label;
+                    state.saveSuccessStopCount = foundStopCount > 0
+                            ? foundStopCount : state.stops.size();
+                    state.saveFailed = false;
+                    state.saveFailedConflict = false;
+                    state.saveFailedInUse = false;
+                    state.saveErrorMessage = null;
+                    state.saveRecoveryPending = false;
+                    state.retryAction = CorridorEditorState.RetryAction.NONE;
+                    state.lastMapFailureStatus = null;
+                    state.lastFailureWasOffline = false;
+                    state.geometryNeedsRefresh = false;
+                    state.fetchInterrupted = false;
+                    state.pendingCatalogueGeometryRestore = false;
+                } else {
+                    if (state.saveRecoveryPending) {
+                        state.saveFailed = true;
+                        state.saveFailedConflict = false;
+                        state.saveFailedInUse = false;
+                        state.saveErrorMessage = getApplicationContext().getString(
+                                R.string.add_corridor_save_recovery_not_saved);
+                        boolean geometryReady = !state.needsRecoveryNotice()
+                                && (state.fetchedCorridor != null
+                                || state.pendingCatalogueGeometryRestore);
+                        state.retryAction = geometryReady
+                                ? CorridorEditorState.RetryAction.SAVE
+                                : CorridorEditorState.RetryAction.FETCH;
+                        state.saveRecoveryPending = false;
+                    } else if (state.retryAction
+                            == CorridorEditorState.RetryAction.CHECK_SAVE) {
+                        state.retryAction = state.needsRecoveryNotice()
+                                ? CorridorEditorState.RetryAction.FETCH
+                                : CorridorEditorState.RetryAction.NONE;
+                    }
+                }
+                viewModel.notifyStateChanged();
             });
         });
     }
 
     private void handleCatalogueEdit(@NonNull SavedRouteSeed.Route route) {
-        if (routeInUse) {
+        if (state.routeInUse) {
             return;
         }
         String routeId = route.routeId == null ? "" : route.routeId.trim();
@@ -1265,14 +1779,11 @@ public class AddCorridorActivity extends AppCompatActivity {
             }
             final boolean savedExists = exists;
             executors.mainThread().execute(() -> {
-                if (binding == null || isFinishing() || isDestroyed()) {
-                    return;
-                }
                 if (savedExists) {
-                    editRouteId = routeId;
-                    isEditMode = true;
                     loadRouteForEdit(routeId);
                 } else {
+                    // Keep the retained draft update independent of this Activity instance so
+                    // a rotation during the Room check still opens the catalogue draft.
                     loadCatalogueRoute(route, true);
                 }
             });
@@ -1281,88 +1792,129 @@ public class AddCorridorActivity extends AppCompatActivity {
 
     private void loadCatalogueRoute(@NonNull SavedRouteSeed.Route route,
                                     boolean editSemantics) {
-        if (routeInUse) {
+        if (state.routeInUse) {
             return;
         }
-        String attribution = savedRouteDocument != null
-                ? savedRouteDocument.attribution : null;
+        String attribution = state.savedRouteDocument != null
+                ? state.savedRouteDocument.attribution : null;
         FetchedCorridor corridor;
         try {
             corridor = route.toEditableCorridor(attribution);
         } catch (IllegalStateException | IllegalArgumentException exception) {
             Log.w(TAG, "Saved route cannot be loaded into the editor", exception);
-            showSaveFeedbackError(
-                    R.string.add_corridor_catalogue_load_failed_title,
-                    getString(R.string.add_corridor_saved_route_missing_geometry),
-                    false,
-                    true);
-            refreshUi();
+            if (binding != null && !isFinishing() && !isDestroyed()) {
+                showSaveFeedbackError(
+                        R.string.add_corridor_catalogue_load_failed_title,
+                        getString(R.string.add_corridor_saved_route_missing_geometry),
+                        false,
+                        true);
+                refreshUi();
+            }
             return;
         }
-        setCatalogueOpen(false);
-        catalogueAdapter.setLoadedRouteId(route.routeId);
         cancelPendingAutocomplete();
-        hideAutocomplete();
-        hideSaveFeedback();
-        hideNetworkBanner();
-        pendingBus = null;
-        pendingDegradedSave = false;
-        savedWithDegradedGeometry = false;
-        isFetching = false;
-        isLoadingRoute = false;
-        lastFetchNoRoute = false;
-        lastFetchNoStops = false;
-        routeInUse = false;
-        historyLocked = false;
-        editingRoute = null;
+        state.fetchGeneration++;
+        state.pendingBus = null;
+        state.pendingBusRouteIds = new ArrayList<>();
+        state.pendingDegradedSave = false;
+        state.savedWithDegradedGeometry = false;
+        state.isFetching = false;
+        state.isLoadingRoute = false;
+        state.editLoadFailed = false;
+        state.lastFetchNoRoute = false;
+        state.lastFetchNoStops = false;
+        state.routeInUse = false;
+        state.historyLocked = false;
+        state.editingRoute = null;
+        state.saveFailed = false;
+        state.saveFailedConflict = false;
+        state.saveFailedInUse = false;
+        state.saveErrorMessage = null;
+        state.saveSucceeded = false;
+        state.checkingCommittedSave = false;
+        state.committedSaveUnverified = false;
+        state.saveRecoveryPending = false;
+        state.retryAction = CorridorEditorState.RetryAction.NONE;
+        state.lastMapFailureStatus = null;
+        state.lastFailureWasOffline = false;
+        state.geometryNeedsRefresh = false;
+        state.fetchInterrupted = false;
+        state.pendingCatalogueGeometryRestore = false;
+        state.corridorSource = CorridorEditorState.CorridorSource.CATALOGUE;
+        state.hasFetchedCorridor = true;
+        String catalogueRouteId = route.routeId != null && !route.routeId.trim().isEmpty()
+                ? route.routeId.trim() : null;
+        state.selectedCatalogueRouteId = catalogueRouteId;
         if (editSemantics) {
-            editRouteId = route.routeId != null && !route.routeId.trim().isEmpty()
-                    ? route.routeId.trim() : UUID.randomUUID().toString();
-            isEditMode = true;
+            state.editRouteId = catalogueRouteId != null
+                    ? catalogueRouteId : UUID.randomUUID().toString();
+            state.draftRouteId = state.editRouteId;
+            state.isEditMode = true;
+            state.isUnsavedEditDraft = true;
         } else {
-            editRouteId = null;
-            isEditMode = false;
+            state.editRouteId = null;
+            state.isEditMode = false;
+            state.isUnsavedEditDraft = false;
+            if (state.draftRouteId == null) {
+                state.draftRouteId = UUID.randomUUID().toString();
+            }
         }
-        fetchedCorridor = corridor;
-        selectedOrigin = corridor.origin;
-        selectedDestination = corridor.destination;
-        setEndpointQuery(binding.etOriginQuery, corridor.origin.shortName);
-        setEndpointQuery(binding.etDestQuery, corridor.destination.shortName);
-        stopPreviewAdapter.setActionsEnabled(true);
-        stopPreviewAdapter.submitStops(corridor.orderedStops);
-        applyModeUi();
-        List<String> unmappedStops = route.getUnresolvedStopNames();
-        if (!unmappedStops.isEmpty()) {
-            Snackbar.make(
-                    binding.getRoot(),
-                    getString(R.string.add_corridor_saved_route_partial, unmappedStops.size()),
-                    Snackbar.LENGTH_LONG).show();
+        state.fetchedCorridor = corridor;
+        state.setCorridorEndpoints(corridor.origin, corridor.destination);
+        state.selectedOrigin = corridor.origin;
+        state.selectedDestination = corridor.destination;
+        state.originQuery = corridor.origin.shortName;
+        state.destinationQuery = corridor.destination.shortName;
+        state.setStops(corridor.orderedStops);
+        if (binding != null && !isFinishing() && !isDestroyed()) {
+            setCatalogueOpen(false);
+            if (catalogueAdapter != null) {
+                catalogueAdapter.setLoadedRouteId(route.routeId);
+            }
+            hideAutocomplete();
+            hideSaveFeedback();
+            hideNetworkBanner();
+            setEndpointQuery(binding.etOriginQuery, corridor.origin.shortName);
+            setEndpointQuery(binding.etDestQuery, corridor.destination.shortName);
+            if (stopPreviewAdapter != null) {
+                stopPreviewAdapter.setActionsEnabled(true);
+                stopPreviewAdapter.submitStops(corridor.orderedStops);
+            }
+            applyModeUi();
+            renderBannersFromState();
+            renderSaveFeedbackFromState();
+            List<String> unmappedStops = route.getUnresolvedStopNames();
+            if (!unmappedStops.isEmpty()) {
+                Snackbar.make(
+                        binding.getRoot(),
+                        getString(R.string.add_corridor_saved_route_partial, unmappedStops.size()),
+                        Snackbar.LENGTH_LONG).show();
+            }
+        } else {
+            state.catalogueOpen = false;
+            state.autocompleteVisible = false;
+            state.autocompleteIsError = false;
+            state.autocompleteInFlight = false;
+            state.autocompleteStatus = null;
+            state.autocompleteResults = new ArrayList<>();
         }
+        viewModel.notifyStateChanged();
     }
 
     private void loadRouteForEdit(@NonNull String routeId) {
-        isLoadingRoute = true;
-        isEditMode = true;
-        editRouteId = routeId;
-        fetchedCorridor = null;
-        editingRoute = null;
-        selectedOrigin = null;
-        selectedDestination = null;
-        pendingBus = null;
-        pendingDegradedSave = false;
-        savedWithDegradedGeometry = false;
-        isFetching = false;
-        lastFetchNoRoute = false;
-        lastFetchNoStops = false;
-        routeInUse = false;
-        historyLocked = false;
-        if (stopPreviewAdapter != null) {
-            stopPreviewAdapter.setActionsEnabled(false);
-            stopPreviewAdapter.submitStops(Collections.emptyList());
+        state.initEditRoute(routeId);
+        state.fetchGeneration++;
+        final int generation = ++state.routeLoadGeneration;
+        if (binding != null && !isDestroyed()) {
+            if (stopPreviewAdapter != null) {
+                stopPreviewAdapter.setActionsEnabled(false);
+                stopPreviewAdapter.submitStops(Collections.emptyList());
+            }
+            hideSaveFeedback();
+            hideNetworkBanner();
+            applyModeUi();
         }
-        hideSaveFeedback();
-        hideNetworkBanner();
-        applyModeUi();
+        viewModel.notifyStateChanged();
         executors.diskIO().execute(() -> {
             boolean inUse = false;
             boolean hasHistory = false;
@@ -1400,23 +1952,21 @@ public class AddCorridorActivity extends AppCompatActivity {
             final FetchedCorridor loadedCorridor = corridor;
             final Exception loadFailure = failure;
             executors.mainThread().execute(() -> {
-                if (binding == null || isFinishing() || isDestroyed()) {
+                if (generation != state.routeLoadGeneration) {
                     return;
                 }
-                isLoadingRoute = false;
+                state.isLoadingRoute = false;
                 if (loadFailure != null || loadedRoute == null || loadedCorridor == null) {
                     Log.e(TAG, "Failed to load saved route for editing", loadFailure);
-                    stopPreviewAdapter.setActionsEnabled(false);
-                    editRouteId = routeId;
-                    isEditMode = true;
-                    applyModeUi();
-                    binding.tvEditRouteTitle.setText(R.string.edit_corridor_load_failed_title);
-                    showSaveFeedbackError(
-                            R.string.edit_corridor_load_failed_title,
-                            getString(R.string.edit_corridor_load_failed),
-                            false,
-                            true);
-                    refreshUi();
+                    state.editLoadFailed = true;
+                    state.editRouteId = routeId;
+                    state.isEditMode = true;
+                    state.isUnsavedEditDraft = false;
+                    state.editingRoute = null;
+                    state.fetchedCorridor = null;
+                    state.setStops(Collections.emptyList());
+                    state.retryAction = CorridorEditorState.RetryAction.NONE;
+                    viewModel.notifyStateChanged();
                     return;
                 }
                 applyLoadedRoute(loadedRoute, loadedCorridor, finalInUse, finalHasHistory);
@@ -1428,39 +1978,63 @@ public class AddCorridorActivity extends AppCompatActivity {
                                   @NonNull FetchedCorridor corridor,
                                   boolean inUse,
                                   boolean hasHistory) {
-        isLoadingRoute = false;
-        isEditMode = true;
-        editingRoute = route;
-        editRouteId = route.routeId;
-        routeInUse = inUse;
-        historyLocked = hasHistory;
-        fetchedCorridor = corridor;
-        pendingBus = null;
-        pendingDegradedSave = false;
-        savedWithDegradedGeometry = false;
-        isFetching = false;
-        lastFetchNoRoute = false;
-        lastFetchNoStops = false;
-        selectedOrigin = corridor.origin;
-        selectedDestination = corridor.destination;
-        setEndpointQuery(binding.etOriginQuery, selectedOrigin.shortName);
-        setEndpointQuery(binding.etDestQuery, selectedDestination.shortName);
-        stopPreviewAdapter.setActionsEnabled(!routeInUse);
-        stopPreviewAdapter.submitStops(corridor.orderedStops);
-        hideSaveFeedback();
-        hideNetworkBanner();
-        applyModeUi();
-        int unresolvedCount = 0;
-        for (CorridorStop stop : corridor.orderedStops) {
-            if (!stop.hasCoordinates) {
-                unresolvedCount++;
+        state.isLoadingRoute = false;
+        state.editLoadFailed = false;
+        state.isEditMode = true;
+        state.isUnsavedEditDraft = false;
+        state.editingRoute = route;
+        state.editRouteId = route.routeId;
+        state.selectedOrigin = corridor.origin;
+        state.selectedDestination = corridor.destination;
+        state.corridorOrigin = corridor.origin;
+        state.corridorDestination = corridor.destination;
+        state.routeInUse = inUse;
+        state.historyLocked = hasHistory;
+        state.fetchedCorridor = corridor;
+        state.setCorridorEndpoints(corridor.origin, corridor.destination);
+        state.hasFetchedCorridor = true;
+        state.corridorSource = CorridorEditorState.CorridorSource.ONLINE_FETCH;
+        state.pendingBus = null;
+        state.pendingBusRouteIds = new ArrayList<>();
+        state.pendingDegradedSave = false;
+        state.savedWithDegradedGeometry = false;
+        state.isFetching = false;
+        state.lastFetchNoRoute = false;
+        state.lastFetchNoStops = corridor.orderedStops.isEmpty();
+        state.selectedOrigin = corridor.origin;
+        state.selectedDestination = corridor.destination;
+        state.originQuery = corridor.origin.shortName;
+        state.destinationQuery = corridor.destination.shortName;
+        state.setStops(corridor.orderedStops);
+        state.pendingCatalogueGeometryRestore = false;
+        state.geometryNeedsRefresh = false;
+        state.fetchInterrupted = false;
+        state.retryAction = CorridorEditorState.RetryAction.NONE;
+        state.lastMapFailureStatus = null;
+        state.lastFailureWasOffline = false;
+        state.saveFailed = false;
+        state.saveFailedConflict = false;
+        state.saveFailedInUse = false;
+        state.saveErrorMessage = null;
+        state.saveSucceeded = false;
+        state.isSaving = false;
+        state.checkingCommittedSave = false;
+        state.committedSaveUnverified = false;
+        state.saveRecoveryPending = false;
+        viewModel.notifyStateChanged();
+        if (binding != null && !isFinishing() && !isDestroyed()) {
+            int unresolvedCount = 0;
+            for (CorridorStop stop : corridor.orderedStops) {
+                if (!stop.hasCoordinates) {
+                    unresolvedCount++;
+                }
             }
-        }
-        if (unresolvedCount > 0) {
-            Snackbar.make(
-                    binding.getRoot(),
-                    getString(R.string.edit_corridor_unresolved_warning, unresolvedCount),
-                    Snackbar.LENGTH_LONG).show();
+            if (unresolvedCount > 0) {
+                Snackbar.make(
+                        binding.getRoot(),
+                        getString(R.string.edit_corridor_unresolved_warning, unresolvedCount),
+                        Snackbar.LENGTH_LONG).show();
+            }
         }
     }
 
@@ -1486,6 +2060,78 @@ public class AddCorridorActivity extends AppCompatActivity {
         }
         binding.networkBanner.setVisibility(View.GONE);
         binding.btnNetworkRetry.setVisibility(View.GONE);
+    }
+
+    private void renderBannersFromState() {
+        if (binding == null || state == null) {
+            return;
+        }
+        if (state.checkingCommittedSave) {
+            if (state.saveRecoveryPending) {
+                showNetworkBanner(
+                        R.drawable.ic_hourglass_top,
+                        R.string.add_corridor_recovery_checking_title,
+                        R.string.add_corridor_recovery_checking_desc,
+                        false);
+            } else {
+                // Quietly reconcile a restored draft whose save was not in flight; recovery
+                // banners appear only if the check itself fails or geometry is missing.
+                hideNetworkBanner();
+            }
+            return;
+        }
+        if (state.committedSaveUnverified) {
+            showNetworkBanner(
+                    R.drawable.ic_cloud_alert,
+                    R.string.add_corridor_recovery_check_failed_title,
+                    R.string.add_corridor_recovery_check_failed_desc,
+                    true);
+            return;
+        }
+        if (state.lastFailureWasOffline) {
+            showNetworkBanner(
+                    R.drawable.ic_cloud_off,
+                    R.string.add_corridor_network_offline_title,
+                    R.string.add_corridor_network_offline_desc,
+                    true);
+            return;
+        }
+        if (state.lastMapFailureStatus != null && !state.lastMapFailureStatus.trim().isEmpty()) {
+            MapResult.Status status = parseMapStatus(state.lastMapFailureStatus);
+            if (status != null) {
+                showMapStatusBanner(status);
+                return;
+            }
+        }
+        if (!networkAvailable) {
+            showNetworkBanner(
+                    R.drawable.ic_cloud_off,
+                    R.string.add_corridor_network_offline_title,
+                    R.string.add_corridor_network_offline_desc,
+                    true);
+            return;
+        }
+        if (state.needsRecoveryNotice()) {
+            showNetworkBanner(
+                    R.drawable.ic_route,
+                    R.string.add_corridor_recovery_geometry_title,
+                    R.string.add_corridor_recovery_geometry_desc,
+                    true);
+            return;
+        }
+        hideNetworkBanner();
+    }
+
+    @Nullable
+    private static MapResult.Status parseMapStatus(@Nullable String raw) {
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return MapResult.Status.valueOf(raw.trim());
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     private void showMapStatusBanner(@NonNull MapResult.Status status) {
@@ -1530,25 +2176,26 @@ public class AddCorridorActivity extends AppCompatActivity {
                     true);
             return;
         }
-        Runnable action = lastFailedAction;
-        if (action != null) {
-            lastFailureWasOffline = false;
+        if (hasPendingRetryAction()) {
+            state.lastFailureWasOffline = false;
+            state.lastMapFailureStatus = null;
             showNetworkBanner(
                     R.drawable.ic_sync,
                     R.string.add_corridor_network_retrying_title,
                     R.string.add_corridor_network_retrying_desc,
                     false);
-            action.run();
+            runPendingRetry();
         } else {
             hideNetworkBanner();
         }
     }
 
     private void fetchCorridor() {
-        if (isFetching || isLoadingRoute || routeInUse) {
+        if (state.isFetching || state.isLoadingRoute || state.routeInUse
+                || state.checkingCommittedSave) {
             return;
         }
-        if (selectedOrigin == null || selectedDestination == null) {
+        if (state.selectedOrigin == null || state.selectedDestination == null) {
             refreshUi();
             Snackbar.make(
                     binding.getRoot(),
@@ -1556,93 +2203,129 @@ public class AddCorridorActivity extends AppCompatActivity {
                     Snackbar.LENGTH_SHORT).show();
             return;
         }
+        final boolean recoveringGeometry = state.hasFetchedCorridor
+                && (state.needsRecoveryNotice() || state.fetchedCorridor == null)
+                && state.matchesCorridorEndpoints(state.selectedOrigin, state.selectedDestination);
         cancelPendingAutocomplete();
         hideAutocomplete();
         hideSaveFeedback();
-        isFetching = true;
-        lastFetchNoRoute = false;
-        lastFetchNoStops = false;
-        pendingDegradedSave = false;
-        savedWithDegradedGeometry = false;
-        lastFailedAction = this::fetchCorridor;
-        lastFailureWasOffline = false;
+        state.isFetching = true;
+        state.retryAction = CorridorEditorState.RetryAction.NONE;
+        state.geometryNeedsRefresh = false;
+        state.fetchInterrupted = false;
+        state.pendingCatalogueGeometryRestore = false;
+        state.lastFailureWasOffline = false;
+        state.lastMapFailureStatus = null;
+        state.lastFetchNoRoute = false;
+        state.lastFetchNoStops = false;
+        state.pendingDegradedSave = false;
+        state.savedWithDegradedGeometry = false;
+        state.saveFailed = false;
+        state.saveFailedConflict = false;
+        state.saveFailedInUse = false;
+        state.saveErrorMessage = null;
+        final int generation = ++state.fetchGeneration;
         beginRequest();
         refreshUi();
+        renderBannersFromState();
 
-        final PlaceCandidate origin = selectedOrigin;
-        final PlaceCandidate dest = selectedDestination;
+        final PlaceCandidate origin = state.selectedOrigin;
+        final PlaceCandidate dest = state.selectedDestination;
         executors.networkIO().execute(() -> {
             MapResult<FetchedCorridor> result = mapProvider.fetchCorridorRoute(origin, dest);
             executors.mainThread().execute(() -> {
                 endRequest();
-                if (binding == null || isFinishing() || isDestroyed()) {
+                if (generation != state.fetchGeneration) {
+                    viewModel.notifyStateChanged();
                     return;
                 }
-                isFetching = false;
+                state.isFetching = false;
                 if (result.isSuccess() && result.data != null) {
-                    lastFailureWasOffline = false;
-                    lastFailedAction = null;
-                    hideNetworkBanner();
-                    fetchedCorridor = result.data;
-                    pendingDegradedSave = !result.data.hasIntermediateStops();
-                    List<CorridorStop> fetchedStops = result.data.orderedStops;
-                    lastFetchNoStops = fetchedStops == null || fetchedStops.isEmpty();
-                    lastFetchNoRoute = false;
-                    stopPreviewAdapter.setActionsEnabled(true);
-                    stopPreviewAdapter.submitStops(fetchedStops == null
-                            ? Collections.emptyList() : fetchedStops);
-                    hideSaveFeedback();
-                    refreshUi();
+                    state.lastFailureWasOffline = false;
+                    state.retryAction = CorridorEditorState.RetryAction.NONE;
+                    state.lastMapFailureStatus = null;
+                    if (recoveringGeometry) {
+                        // Keep every user-authored stop/order change, attach fresh geometry and
+                        // recompute progress metadata in shared state only. The attached Activity
+                        // (current or recreated after rotation) renders the updated stops.
+                        state.applyRecoveredGeometry(result.data);
+                        List<CorridorStop> currentStops = new ArrayList<>(state.stops);
+                        if (currentStops.isEmpty()) {
+                            List<CorridorStop> fetchedStops = result.data.orderedStops;
+                            currentStops = fetchedStops == null
+                                    ? new ArrayList<>() : new ArrayList<>(fetchedStops);
+                        } else {
+                            currentStops = new ArrayList<>(RouteStopOrder.recalculate(
+                                    currentStops,
+                                    result.data.polylinePoints,
+                                    result.data.totalDistanceKm,
+                                    result.data.carBaselineDurationSec));
+                        }
+                        state.setStops(currentStops);
+                        state.pendingDegradedSave = !result.data.hasIntermediateStops()
+                                && currentStops.isEmpty();
+                        state.lastFetchNoStops = state.stops.isEmpty();
+                        state.lastFetchNoRoute = false;
+                    } else {
+                        state.applyFetchedCorridor(
+                                result.data, CorridorEditorState.CorridorSource.ONLINE_FETCH);
+                        state.pendingDegradedSave = !result.data.hasIntermediateStops();
+                        List<CorridorStop> fetchedStops = result.data.orderedStops;
+                        state.setStops(fetchedStops == null
+                                ? Collections.emptyList() : fetchedStops);
+                        state.lastFetchNoStops = state.stops.isEmpty();
+                        state.lastFetchNoRoute = false;
+                    }
                     if (result.data.stopEnrichmentWarning != null) {
                         int warningResId = result.data.hasIntermediateStops()
                                 ? R.string.add_corridor_enrichment_partial
                                 : R.string.add_corridor_enrichment_empty;
-                        Snackbar.make(
-                                binding.getRoot(),
-                                getString(warningResId, result.data.stopEnrichmentWarning),
-                                Snackbar.LENGTH_LONG).show();
-                    } else if (pendingDegradedSave) {
-                        Snackbar.make(
-                                binding.getRoot(),
-                                R.string.add_corridor_degraded_no_stops,
-                                Snackbar.LENGTH_LONG).show();
+                        state.pendingNoticeMessage = getApplicationContext().getString(
+                                warningResId, result.data.stopEnrichmentWarning);
+                        state.pendingNoticeLong = true;
+                    } else if (state.pendingDegradedSave) {
+                        state.pendingNoticeMessage = getApplicationContext().getString(
+                                R.string.add_corridor_degraded_no_stops);
+                        state.pendingNoticeLong = true;
                     }
+                    viewModel.notifyStateChanged();
                     return;
                 }
-                lastFailedAction = this::fetchCorridor;
-                lastFailureWasOffline = OfflineRetryPolicy.isOfflineStatus(
+                state.lastFailureWasOffline = OfflineRetryPolicy.isOfflineStatus(
                         result.status == MapResult.Status.NETWORK_OFFLINE);
+                state.retryAction = CorridorEditorState.RetryAction.FETCH;
+                state.geometryNeedsRefresh = state.hasFetchedCorridor
+                        && state.fetchedCorridor == null;
                 if (result.status == MapResult.Status.NO_ROUTE) {
-                    lastFetchNoRoute = true;
-                    lastFetchNoStops = false;
-                    hideNetworkBanner();
-                    refreshUi();
+                    state.lastFetchNoRoute = true;
+                    state.lastFetchNoStops = false;
+                    state.lastMapFailureStatus = null;
+                    viewModel.notifyStateChanged();
                     return;
                 }
                 if (result.status == MapResult.Status.INVALID_INPUT) {
-                    hideNetworkBanner();
-                    Snackbar.make(
-                            binding.getRoot(),
-                            describeMapFailure(result.status, result.errorMessage),
-                            Snackbar.LENGTH_LONG).show();
-                    refreshUi();
+                    state.lastMapFailureStatus = null;
+                    state.pendingNoticeMessage = describeMapFailure(
+                            result.status, result.errorMessage);
+                    state.pendingNoticeLong = true;
+                    viewModel.notifyStateChanged();
                     return;
                 }
-                showMapStatusBanner(result.status);
-                refreshUi();
+                state.lastMapFailureStatus = result.status.name();
+                viewModel.notifyStateChanged();
             });
         });
     }
 
     private void recalculatePreviewStops() {
-        if (fetchedCorridor == null || stopPreviewAdapter == null) {
+        if (state.fetchedCorridor == null || stopPreviewAdapter == null) {
             refreshUi();
             return;
         }
         stopPreviewAdapter.recalculateStops(
-                fetchedCorridor.polylinePoints,
-                fetchedCorridor.totalDistanceKm,
-                fetchedCorridor.carBaselineDurationSec);
+                state.fetchedCorridor.polylinePoints,
+                state.fetchedCorridor.totalDistanceKm,
+                state.fetchedCorridor.carBaselineDurationSec);
         refreshUi();
     }
 
@@ -1658,10 +2341,12 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void saveCorridor() {
-        if (isSaving || saveSucceeded || isFetching || isLoadingRoute) {
+        if (state.isSaving || state.saveSucceeded || state.isFetching || state.isLoadingRoute
+                || state.checkingCommittedSave || state.committedSaveUnverified
+                || state.saveRecoveryPending) {
             return;
         }
-        if (routeInUse || fetchedCorridor == null) {
+        if (state.routeInUse || state.fetchedCorridor == null) {
             refreshUi();
             return;
         }
@@ -1680,10 +2365,10 @@ public class AddCorridorActivity extends AppCompatActivity {
                     Snackbar.LENGTH_LONG).show();
             return;
         }
-        if (fetchedCorridor.polylineEncoded == null
-                || fetchedCorridor.polylineEncoded.trim().isEmpty()
-                || fetchedCorridor.polylinePoints == null
-                || fetchedCorridor.polylinePoints.size() < 2) {
+        if (state.fetchedCorridor.polylineEncoded == null
+                || state.fetchedCorridor.polylineEncoded.trim().isEmpty()
+                || state.fetchedCorridor.polylinePoints == null
+                || state.fetchedCorridor.polylinePoints.size() < 2) {
             showSaveFeedbackError(
                     R.string.add_corridor_validation_geometry_missing_title,
                     getString(R.string.add_corridor_saved_route_missing_geometry),
@@ -1696,32 +2381,41 @@ public class AddCorridorActivity extends AppCompatActivity {
             refreshUi();
             return;
         }
-        if (editRouteId == null && pendingDegradedSave) {
+        if (state.editRouteId == null && state.pendingDegradedSave) {
             showDegradedSaveDialog();
             return;
         }
-        lastFailedAction = this::saveCorridor;
+        state.retryAction = CorridorEditorState.RetryAction.NONE;
+        state.saveFailed = false;
+        state.saveFailedConflict = false;
+        state.saveFailedInUse = false;
+        state.saveErrorMessage = null;
+        state.saveRecoveryPending = false;
+        state.committedSaveUnverified = false;
+        if (state.editRouteId == null && state.draftRouteId == null) {
+            state.draftRouteId = UUID.randomUUID().toString();
+        }
 
-        final FetchedCorridor corridor = fetchedCorridor;
+        final FetchedCorridor corridor = state.fetchedCorridor;
         final List<CorridorStop> stopsSnapshot = new ArrayList<>(effectiveStops);
-        final BusEntity busToSave = pendingBus;
-        final String routeId = editRouteId != null
-                ? editRouteId : UUID.randomUUID().toString();
-        final String routeName = editingRoute != null
-                && editingRoute.routeName != null && !editingRoute.routeName.trim().isEmpty()
-                ? editingRoute.routeName
+        final BusEntity busToSave = state.pendingBus;
+        final String routeId = state.editRouteId != null
+                ? state.editRouteId : state.draftRouteId;
+        final String routeName = state.editingRoute != null
+                && state.editingRoute.routeName != null && !state.editingRoute.routeName.trim().isEmpty()
+                ? state.editingRoute.routeName
                 : corridor.origin.shortName + " - " + corridor.destination.shortName;
-        final String mapProviderSource = editingRoute != null
-                && editingRoute.mapProviderSource != null
-                && !editingRoute.mapProviderSource.trim().isEmpty()
-                ? editingRoute.mapProviderSource
+        final String mapProviderSource = state.editingRoute != null
+                && state.editingRoute.mapProviderSource != null
+                && !state.editingRoute.mapProviderSource.trim().isEmpty()
+                ? state.editingRoute.mapProviderSource
                 : corridor.attribution;
-        final long lastSyncedMillis = editingRoute != null
-                ? editingRoute.lastSyncedMillis : System.currentTimeMillis();
-        final boolean degradedSave = savedWithDegradedGeometry;
+        final long lastSyncedMillis = state.editingRoute != null
+                ? state.editingRoute.lastSyncedMillis : System.currentTimeMillis();
+        final boolean degradedSave = state.savedWithDegradedGeometry;
 
-        isSaving = true;
-        saveSucceeded = false;
+        state.isSaving = true;
+        state.saveSucceeded = false;
         hideSaveFeedback();
         refreshUi();
 
@@ -1757,40 +2451,36 @@ public class AddCorridorActivity extends AppCompatActivity {
                                 busToSave);
                 CorridorSaveRepository.save(getApplicationContext(), database, request);
                 executors.mainThread().execute(() -> {
-                    if (binding == null || isFinishing() || isDestroyed()) {
-                        return;
-                    }
-                    isSaving = false;
-                    saveSucceeded = true;
-                    lastFailedAction = null;
-                    hideNetworkBanner();
-                    String routeLabel = corridor.origin.shortName + " \u2192 "
+                    state.isSaving = false;
+                    state.saveSucceeded = true;
+                    state.saveResultDegraded = degradedSave;
+                    state.saveSuccessLabel = corridor.origin.shortName + " \u2192 "
                             + corridor.destination.shortName;
-                    showSaveSuccessFeedback(routeLabel, stopsSnapshot.size(), degradedSave);
-                    refreshUi();
-                    if (saveFinishRunnable != null && mainHandler != null) {
-                        mainHandler.removeCallbacks(saveFinishRunnable);
-                    }
-                    saveFinishRunnable = () -> {
-                        saveFinishRunnable = null;
-                        if (!isFinishing() && !isDestroyed()) {
-                            finish();
-                        }
-                    };
-                    mainHandler.postDelayed(saveFinishRunnable, SAVE_SUCCESS_FINISH_DELAY_MS);
+                    state.saveSuccessStopCount = stopsSnapshot.size();
+                    state.retryAction = CorridorEditorState.RetryAction.NONE;
+                    state.saveFailed = false;
+                    state.saveErrorMessage = null;
+                    state.lastMapFailureStatus = null;
+                    viewModel.notifyStateChanged();
                 });
             } catch (CorridorSaveRepository.RouteInUseException e) {
                 Log.w(TAG, "Route edit rejected while route is in use", e);
+                String message = getApplicationContext().getString(
+                        R.string.edit_corridor_route_in_use);
                 executors.mainThread().execute(() -> onSaveFailed(
-                        getString(R.string.edit_corridor_route_in_use), false, true));
+                        message, false, true));
             } catch (SQLiteConstraintException e) {
                 Log.e(TAG, "Constraint failure while saving corridor", e);
+                String message = getApplicationContext().getString(
+                        R.string.add_corridor_error_constraint);
                 executors.mainThread().execute(() -> onSaveFailed(
-                        getString(R.string.add_corridor_error_constraint), true, false));
+                        message, true, false));
             } catch (Exception e) {
                 Log.e(TAG, "Failed to save corridor", e);
+                String message = getApplicationContext().getString(
+                        R.string.add_corridor_error_save);
                 executors.mainThread().execute(() -> onSaveFailed(
-                        getString(R.string.add_corridor_error_save), false, false));
+                        message, false, false));
             }
         });
     }
@@ -1803,44 +2493,28 @@ public class AddCorridorActivity extends AppCompatActivity {
                 getString(R.string.add_corridor_degraded_dialog_negative),
                 getString(R.string.add_corridor_degraded_dialog_positive),
                 () -> {
-                    savedWithDegradedGeometry = true;
-                    pendingDegradedSave = false;
+                    state.savedWithDegradedGeometry = true;
+                    state.pendingDegradedSave = false;
                     saveCorridor();
                 });
     }
 
     private void onSaveFailed(@NonNull String message, boolean conflict, boolean inUse) {
-        if (binding == null || isFinishing() || isDestroyed()) {
-            return;
-        }
-        isSaving = false;
-        saveSucceeded = false;
+        state.isSaving = false;
+        state.saveSucceeded = false;
+        state.saveRecoveryPending = false;
+        state.retryAction = CorridorEditorState.RetryAction.SAVE;
+        state.saveFailed = true;
+        state.saveFailedConflict = conflict;
+        state.saveFailedInUse = inUse;
+        state.saveErrorMessage = message;
         if (inUse) {
-            routeInUse = true;
-            applyModeUi();
+            state.routeInUse = true;
         }
-        lastFailedAction = this::saveCorridor;
-        if (inUse) {
-            showSaveFeedbackError(
-                    R.string.add_corridor_in_use_title,
-                    message,
-                    false,
-                    true);
-        } else if (conflict) {
-            showSaveFeedbackError(
-                    R.string.add_corridor_save_feedback_conflict_title,
-                    getString(R.string.add_corridor_save_feedback_conflict_desc),
-                    true,
-                    true);
-        } else {
-            showSaveFeedbackError(
-                    R.string.add_corridor_save_feedback_failed_title,
-                    message,
-                    false,
-                    true);
+        viewModel.notifyStateChanged();
+        if (binding != null && !isFinishing() && !isDestroyed()) {
+            Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
         }
-        Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
-        refreshUi();
     }
 
     private void showSaveFeedback(
@@ -1903,7 +2577,7 @@ public class AddCorridorActivity extends AppCompatActivity {
                     false);
             return;
         }
-        int titleRes = isEditMode
+        int titleRes = state.isEditMode
                 ? R.string.add_corridor_save_feedback_edited_title
                 : R.string.add_corridor_save_feedback_saved_title;
         showSaveFeedback(
@@ -1924,18 +2598,80 @@ public class AddCorridorActivity extends AppCompatActivity {
         binding.btnSaveRetry.setVisibility(View.GONE);
     }
 
+    private void renderSaveFeedbackFromState() {
+        if (binding == null) {
+            return;
+        }
+        if (state.editLoadFailed) {
+            showSaveFeedbackError(
+                    R.string.edit_corridor_load_failed_title,
+                    getString(R.string.edit_corridor_load_failed),
+                    false,
+                    true);
+            return;
+        }
+        if (state.saveSucceeded) {
+            String routeLabel = state.saveSuccessLabel != null
+                    ? state.saveSuccessLabel : routeTitleText();
+            showSaveSuccessFeedback(routeLabel, state.saveSuccessStopCount,
+                    state.saveResultDegraded || state.savedWithDegradedGeometry);
+            scheduleSaveSuccessFinish();
+            return;
+        }
+        if (state.saveFailed) {
+            String message = state.saveErrorMessage != null
+                    ? state.saveErrorMessage : getString(R.string.add_corridor_error_save);
+            if (state.saveFailedInUse) {
+                showSaveFeedbackError(
+                        R.string.add_corridor_in_use_title,
+                        message,
+                        false,
+                        true);
+            } else if (state.saveFailedConflict) {
+                showSaveFeedbackError(
+                        R.string.add_corridor_save_feedback_conflict_title,
+                        getString(R.string.add_corridor_save_feedback_conflict_desc),
+                        true,
+                        true);
+            } else {
+                showSaveFeedbackError(
+                        R.string.add_corridor_save_feedback_failed_title,
+                        message,
+                        false,
+                        true);
+            }
+            return;
+        }
+        hideSaveFeedback();
+    }
+
+    private void scheduleSaveSuccessFinish() {
+        if (mainHandler == null || saveFinishRunnable != null
+                || isFinishing() || isDestroyed()) {
+            return;
+        }
+        saveFinishRunnable = () -> {
+            saveFinishRunnable = null;
+            if (!isFinishing() && !isDestroyed()) {
+                finish();
+            }
+        };
+        mainHandler.postDelayed(saveFinishRunnable, SAVE_SUCCESS_FINISH_DELAY_MS);
+    }
+
     private void showAddBusDialog() {
-        if (routeInUse) {
+        if (state.routeInUse) {
             return;
         }
         String corridorLabel = null;
-        if (fetchedCorridor != null) {
-            corridorLabel = fetchedCorridor.origin.shortName + " \u2192 "
-                    + fetchedCorridor.destination.shortName;
+        if (state.fetchedCorridor != null) {
+            corridorLabel = state.fetchedCorridor.origin.shortName + " \u2192 "
+                    + state.fetchedCorridor.destination.shortName;
         }
-        String currentRouteId = isEditMode ? editRouteId : null;
+        String currentRouteId = state.isEditMode ? state.editRouteId : null;
         addBusLauncher.launch(BusFormContract.pendingBusIntent(
-                this, pendingBus, currentRouteId, corridorLabel));
+                this, state.pendingBus, currentRouteId, corridorLabel,
+                state.pendingBusRouteIds));
     }
 
     @NonNull
@@ -1968,7 +2704,7 @@ public class AddCorridorActivity extends AppCompatActivity {
                 resId = R.string.add_corridor_error_invalid;
                 break;
         }
-        String message = getString(resId);
+        String message = getApplicationContext().getString(resId);
         if (detail != null && !detail.trim().isEmpty()
                 && (status == MapResult.Status.SERVER_ERROR
                 || status == MapResult.Status.INVALID_RESPONSE
@@ -1980,10 +2716,10 @@ public class AddCorridorActivity extends AppCompatActivity {
     }
 
     private void showManualStopDialog(int editPosition) {
-        if (fetchedCorridor == null || routeInUse) {
+        if (state.fetchedCorridor == null || state.routeInUse) {
             return;
         }
-        final FetchedCorridor corridor = fetchedCorridor;
+        final FetchedCorridor corridor = state.fetchedCorridor;
         final List<CorridorStop> currentItems =
                 new ArrayList<>(stopPreviewAdapter.getEffectiveStops());
         final boolean isEdit = editPosition >= 0 && editPosition < currentItems.size();

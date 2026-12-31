@@ -11,6 +11,7 @@ import com.titandev.runtime.data.local.entity.BusEntity;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -46,6 +47,15 @@ public final class BusFormContract {
                                           @Nullable BusEntity draft,
                                           @Nullable String currentRouteId,
                                           @Nullable String corridorLabel) {
+        return pendingBusIntent(context, draft, currentRouteId, corridorLabel, null);
+    }
+
+    @NonNull
+    public static Intent pendingBusIntent(@NonNull Context context,
+                                          @Nullable BusEntity draft,
+                                          @Nullable String currentRouteId,
+                                          @Nullable String corridorLabel,
+                                          @Nullable List<String> draftRouteIds) {
         Intent intent = new Intent(context, AddBusActivity.class);
         intent.putExtra(BusFormHelper.EXTRA_PENDING_MODE, true);
         if (currentRouteId != null && !currentRouteId.trim().isEmpty()) {
@@ -56,11 +66,13 @@ public final class BusFormContract {
         }
         if (draft != null) {
             intent.putExtra(BusFormHelper.EXTRA_PENDING_DRAFT, true);
+            List<String> routeIds = draftRouteIds != null
+                    ? draftRouteIds : java.util.Collections.emptyList();
             BusFormResult draftExtras = BusFormResult.forBus(
                     draft,
                     draft.busId,
-                    null,
-                    0,
+                    routeIds,
+                    routeIds.size(),
                     false);
             copyExtras(intent, draftExtras.toExtrasMap());
         }

@@ -734,6 +734,13 @@
     <string name="add_corridor_network_rate_desc">Too many route requests. Wait a moment and try again.</string>
     <string name="add_corridor_network_error_title">Map service unavailable</string>
     <string name="add_corridor_network_error_desc">Could not reach the routing service.</string>
+    <string name="add_corridor_recovery_checking_title">Checking save status</string>
+    <string name="add_corridor_recovery_checking_desc">Verifying whether this route was already saved before the editor reopened.</string>
+    <string name="add_corridor_recovery_check_failed_title">Could not verify save status</string>
+    <string name="add_corridor_recovery_check_failed_desc">RunTime could not check local route data. Retry before saving again.</string>
+    <string name="add_corridor_recovery_geometry_title">Refresh route geometry</string>
+    <string name="add_corridor_recovery_geometry_desc">Your stops and edits were kept. Refresh the road route before saving.</string>
+    <string name="add_corridor_save_recovery_not_saved">This route was not saved yet. Review it and save again.</string>
     <string name="add_corridor_catalogue_title">Saved routes catalogue</string>
     <string name="add_corridor_catalogue_desc">Selecting a route loads it here; tap Save route to add it to your Routes list.</string>
     <string name="add_corridor_catalogue_view_all">View all</string>

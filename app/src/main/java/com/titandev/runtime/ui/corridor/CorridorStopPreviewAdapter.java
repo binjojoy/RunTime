@@ -53,11 +53,27 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
     private final List<EditableStop> items = new ArrayList<>();
     @Nullable
     private OnStopActionListener actionListener;
+    @Nullable
+    private Runnable stopsChangedListener;
     private boolean actionsEnabled = true;
 
     public void setOnStopActionListener(@Nullable OnStopActionListener listener) {
         this.actionListener = listener;
         notifyDataSetChanged();
+    }
+
+    /**
+     * Called after every stop list mutation (load, insert, edit, remove, reorder, recalculate)
+     * so the activity can retain the edited preview in its draft state.
+     */
+    public void setOnStopsChangedListener(@Nullable Runnable listener) {
+        this.stopsChangedListener = listener;
+    }
+
+    private void notifyStopsChanged() {
+        if (stopsChangedListener != null) {
+            stopsChangedListener.run();
+        }
     }
 
     public void setActionsEnabled(boolean enabled) {
@@ -74,12 +90,14 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             items.add(new EditableStop(stop));
         }
         notifyDataSetChanged();
+        notifyStopsChanged();
     }
 
     public void insertStop(int position, @NonNull CorridorStop stop) {
         int safePosition = Math.max(0, Math.min(position, items.size()));
         items.add(safePosition, new EditableStop(stop));
         notifyItemInserted(safePosition);
+        notifyStopsChanged();
     }
 
     public void updateStop(int position, @NonNull CorridorStop stop) {
@@ -88,6 +106,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
         }
         items.set(position, new EditableStop(stop));
         notifyItemChanged(position);
+        notifyStopsChanged();
     }
 
     public void removeStop(int position) {
@@ -99,11 +118,12 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
         if (position < items.size()) {
             notifyItemRangeChanged(position, items.size() - position);
         }
+        notifyStopsChanged();
     }
 
     public void moveStop(int fromPosition, int toPosition) {
-        if (fromPosition < 0 || fromPosition >= items.size()
-                || toPosition < 0 || toPosition >= items.size()
+        if (fromPosition < 0 || toPosition < 0
+                || fromPosition >= items.size() || toPosition >= items.size()
                 || fromPosition == toPosition) {
             return;
         }
@@ -111,6 +131,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
         notifyItemMoved(fromPosition, toPosition);
         notifyItemChanged(fromPosition);
         notifyItemChanged(toPosition);
+        notifyStopsChanged();
     }
 
     /**
@@ -129,6 +150,7 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
             items.add(new EditableStop(stop));
         }
         notifyDataSetChanged();
+        notifyStopsChanged();
     }
 
     @NonNull
