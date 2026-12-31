@@ -372,8 +372,7 @@ public final class HomePresentation {
 
     public enum ScheduleSectionState {
         CARD,
-        EMPTY,
-        LOCATION_NEEDED
+        EMPTY
     }
 
     public static final class ScheduleInput {
@@ -426,12 +425,8 @@ public final class HomePresentation {
     }
 
     @NonNull
-    public static ScheduleSectionState scheduleSectionState(boolean hasScheduleCandidate,
-                                                            boolean locationReady) {
-        if (hasScheduleCandidate) {
-            return ScheduleSectionState.CARD;
-        }
-        return locationReady ? ScheduleSectionState.EMPTY : ScheduleSectionState.LOCATION_NEEDED;
+    public static ScheduleSectionState scheduleSectionState(boolean hasScheduleCandidate) {
+        return hasScheduleCandidate ? ScheduleSectionState.CARD : ScheduleSectionState.EMPTY;
     }
 
     public static boolean shouldShowFirstUse(@Nullable List<RouteEntity> routes) {

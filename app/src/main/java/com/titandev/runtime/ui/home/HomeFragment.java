@@ -11,8 +11,13 @@ import android.graphics.drawable.ColorDrawable;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
+import android.location.LocationListener;
 import android.location.LocationManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -88,6 +93,7 @@ import java.util.Map;
 public class HomeFragment extends Fragment {
 
     private static final String STATE_LOCATION_REQUESTED = "home_location_requested";
+    private static final long LOCATION_FIX_TIMEOUT_MS = 15_000L;
 
     private static final int SUGGESTION_ACTION_CONFIRM = 1;
     private static final int SUGGESTION_ACTION_REJECT = 2;
@@ -119,12 +125,20 @@ public class HomeFragment extends Fragment {
     private boolean locationExplainVisible;
     private boolean locationExplainDenied;
     private int locationLookupGeneration;
-    private boolean locationCacheValid;
-    private double locationCacheLat;
-    private double locationCacheLon;
-    private boolean locationCacheApprox;
+    private int locationRequestGeneration;
+    private boolean locationLookupInFlight;
+    private boolean locationRequestFailed;
+    private boolean locationHasFreshFix;
+    private boolean locationFixApproximate;
+    private long locationFixTimestampMillis;
     @Nullable
-    private String locationCacheLabel;
+    private String locationFixLabel;
+    @Nullable
+    private CancellationSignal locationCancellationSignal;
+    @Nullable
+    private Runnable locationTimeoutRunnable;
+    private final Handler locationTimeoutHandler = new Handler(Looper.getMainLooper());
+    private final List<LocationListener> activeLocationListeners = new ArrayList<>();
 
     private boolean hasRecoverableTrips;
     private int recoverableCheckGeneration;
@@ -171,16 +185,9 @@ public class HomeFragment extends Fragment {
         binding.btnFirstUseExplore.setOnClickListener(v ->
                 startActivity(SearchActivity.createIntent(requireContext(), R.id.nav_home)));
 
-        binding.locationRow.setOnClickListener(v -> {
-            if (isLocationReady()) {
-                updateLocationLabelFromGeocoder(true);
-                return;
-            }
-            locationExplainVisible = !locationExplainVisible;
-            updateLocationExplainVisibility();
-        });
+        binding.locationRow.setOnClickListener(v -> handleLocationRowClick());
         binding.btnLocationAllow.setOnClickListener(v -> handleLocationAllowClick());
-        binding.scheduleLocationCard.setOnClickListener(v -> handleLocationAllowClick());
+        binding.scheduleLocationCard.setVisibility(View.GONE);
         binding.btnSuggestionMore.setOnClickListener(v -> showSuggestionMenu());
         binding.btnSuggestionConfirm.setOnClickListener(v ->
                 showConfirmSuggestionSheet());
@@ -271,6 +278,15 @@ public class HomeFragment extends Fragment {
         renderRecentJourneys();
         renderSchedule();
         renderSuggestion();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (locationLookupInFlight) {
+            cancelActiveLocationRequest();
+            locationRequestFailed = false;
+        }
     }
 
     @Override
@@ -409,14 +425,12 @@ public class HomeFragment extends Fragment {
 
         HomePresentation.ScheduleContent content = HomePresentation.selectSchedule(input);
         HomePresentation.ScheduleSectionState state =
-                HomePresentation.scheduleSectionState(content != null, isLocationReady());
+                HomePresentation.scheduleSectionState(content != null);
         binding.scheduleCard.setVisibility(
                 state == HomePresentation.ScheduleSectionState.CARD ? View.VISIBLE : View.GONE);
         binding.scheduleEmptyCard.setVisibility(
                 state == HomePresentation.ScheduleSectionState.EMPTY ? View.VISIBLE : View.GONE);
-        binding.scheduleLocationCard.setVisibility(
-                state == HomePresentation.ScheduleSectionState.LOCATION_NEEDED
-                        ? View.VISIBLE : View.GONE);
+        binding.scheduleLocationCard.setVisibility(View.GONE);
 
         if (state != HomePresentation.ScheduleSectionState.CARD || content == null) {
             return;
@@ -751,12 +765,23 @@ public class HomeFragment extends Fragment {
                 || PermissionHelper.hasCoarseLocationPermission(context);
     }
 
-    private boolean isLocationReady() {
+    private boolean hasForegroundLocationAccess() {
         Context context = getContext();
         if (context == null) {
             return false;
         }
         return hasAnyLocationPermission() && PermissionHelper.isLocationEnabled(context);
+    }
+
+    private void handleLocationRowClick() {
+        Context context = getContext();
+        if (context != null && hasAnyLocationPermission()
+                && PermissionHelper.isLocationEnabled(context)) {
+            requestFreshLocation();
+            return;
+        }
+        locationExplainVisible = !locationExplainVisible;
+        updateLocationExplainVisibility();
     }
 
     private void handleLocationAllowClick() {
@@ -768,8 +793,8 @@ public class HomeFragment extends Fragment {
             launchLocationSettings(SettingsHandoffTarget.LOCATION_SERVICES);
             return;
         }
-        if (isLocationReady()) {
-            refreshLocationState();
+        if (hasForegroundLocationAccess()) {
+            requestFreshLocation();
             return;
         }
         boolean canAsk = ActivityCompat.shouldShowRequestPermissionRationale(
@@ -813,6 +838,11 @@ public class HomeFragment extends Fragment {
             }
         }
         refreshLocationState();
+        if (hasForegroundLocationAccess()) {
+            requestFreshLocation();
+        } else {
+            updateLocationExplainVisibility();
+        }
     }
 
     private void launchLocationSettings(SettingsHandoffTarget target) {
@@ -831,71 +861,305 @@ public class HomeFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        if (!isLocationReady()) {
-            binding.ivLocationIcon.setImageResource(R.drawable.ic_location_off);
-            binding.ivLocationIcon.setImageTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.rt_warning)));
-            binding.tvLocationLabel.setText(R.string.home_location_needed);
-            updateLocationExplainVisibility();
-        } else {
-            binding.ivLocationIcon.setImageResource(R.drawable.ic_location_on);
-            binding.ivLocationIcon.setImageTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.rt_primary)));
-            locationExplainVisible = false;
-            locationExplainDenied = false;
-            binding.locationExplainCard.setVisibility(View.GONE);
-            updateLocationLabelFromGeocoder(false);
+        Context context = getContext();
+        if (context == null) {
+            return;
         }
+        boolean hasPermission = hasAnyLocationPermission();
+        boolean servicesEnabled = PermissionHelper.isLocationEnabled(context);
+        boolean coarseOnly = hasPermission
+                && !PermissionHelper.hasPreciseLocationPermission(context);
+        long now = System.currentTimeMillis();
+        if (locationHasFreshFix
+                && !HomeLocationPolicy.isStillFresh(locationFixTimestampMillis, now)) {
+            clearLocationFix();
+        }
+        if (!hasPermission || !servicesEnabled) {
+            if (locationLookupInFlight || locationCancellationSignal != null
+                    || !activeLocationListeners.isEmpty()) {
+                cancelActiveLocationRequest();
+            }
+            clearLocationFix();
+            locationRequestFailed = false;
+        }
+        HomeLocationPolicy.RowState state = HomeLocationPolicy.resolveRowState(
+                hasPermission,
+                servicesEnabled,
+                locationLookupInFlight,
+                locationHasFreshFix,
+                coarseOnly,
+                locationRequestFailed);
+        applyLocationRowState(state);
+        updateLocationExplainVisibility();
         renderSchedule();
+    }
+
+    private void applyLocationRowState(@NonNull HomeLocationPolicy.RowState state) {
+        if (binding == null) {
+            return;
+        }
+        Context context = requireContext();
+        int iconRes;
+        int tintRes;
+        switch (state) {
+            case LOCATION_NEEDED:
+                iconRes = R.drawable.ic_location_off;
+                tintRes = R.color.rt_warning;
+                binding.tvLocationLabel.setText(R.string.home_location_needed);
+                break;
+            case LOCATION_OFF:
+                iconRes = R.drawable.ic_location_off;
+                tintRes = R.color.rt_warning;
+                binding.tvLocationLabel.setText(R.string.home_location_off);
+                break;
+            case LOCATING:
+                iconRes = R.drawable.ic_location_on;
+                tintRes = R.color.rt_primary;
+                binding.tvLocationLabel.setText(R.string.home_location_locating);
+                break;
+            case LOCATED_PRECISE:
+                iconRes = R.drawable.ic_location_on;
+                tintRes = R.color.rt_primary;
+                binding.tvLocationLabel.setText(locationFixLabel != null
+                        ? locationFixLabel : getString(R.string.home_location_ready));
+                break;
+            case LOCATED_APPROXIMATE:
+                iconRes = R.drawable.ic_location_on;
+                tintRes = R.color.rt_primary;
+                binding.tvLocationLabel.setText(locationFixLabel != null
+                        ? locationFixLabel : getString(R.string.home_location_approximate));
+                break;
+            case UNAVAILABLE:
+                iconRes = R.drawable.ic_location_off;
+                tintRes = R.color.rt_warning;
+                binding.tvLocationLabel.setText(R.string.home_location_unavailable);
+                break;
+            case SHOW_MY_AREA:
+            default:
+                iconRes = R.drawable.ic_location_on;
+                tintRes = R.color.rt_primary;
+                binding.tvLocationLabel.setText(R.string.home_location_show);
+                break;
+        }
+        binding.ivLocationIcon.setImageResource(iconRes);
+        binding.ivLocationIcon.setImageTintList(ColorStateList.valueOf(
+                ContextCompat.getColor(context, tintRes)));
     }
 
     private void updateLocationExplainVisibility() {
         if (binding == null) {
             return;
         }
-        binding.locationExplainCard.setVisibility(
-                locationExplainVisible ? View.VISIBLE : View.GONE);
-        binding.tvLocationExplain.setText(locationExplainDenied
-                ? R.string.home_location_permission_denied
-                : R.string.home_location_explain);
+        boolean hasPermission = hasAnyLocationPermission();
+        boolean servicesEnabled = PermissionHelper.isLocationEnabled(requireContext());
+        boolean showExplain = locationExplainVisible && !locationLookupInFlight;
+        binding.locationExplainCard.setVisibility(showExplain ? View.VISIBLE : View.GONE);
+        if (!hasPermission && locationExplainDenied) {
+            binding.tvLocationExplain.setText(R.string.home_location_permission_denied);
+        } else if (hasPermission && !servicesEnabled) {
+            binding.tvLocationExplain.setText(R.string.home_location_off_explain);
+        } else {
+            binding.tvLocationExplain.setText(R.string.home_location_explain);
+        }
         boolean permanentlyDenied = locationRequestedOnce
-                && !hasAnyLocationPermission()
+                && !hasPermission
                 && !ActivityCompat.shouldShowRequestPermissionRationale(
                         requireActivity(), Manifest.permission.ACCESS_FINE_LOCATION);
-        binding.btnLocationAllow.setText(permanentlyDenied
-                ? R.string.home_location_settings_action
-                : R.string.home_location_allow);
+        binding.btnLocationAllow.setText(
+                permanentlyDenied || (hasPermission && !servicesEnabled)
+                        ? R.string.home_location_settings_action
+                        : R.string.home_location_allow);
     }
 
-    private void updateLocationLabelFromGeocoder(boolean force) {
+    private void clearLocationFix() {
+        locationHasFreshFix = false;
+        locationFixApproximate = false;
+        locationFixTimestampMillis = 0L;
+        locationFixLabel = null;
+        locationLookupGeneration++;
+    }
+
+    private void cancelActiveLocationRequest() {
+        locationRequestGeneration++;
+        if (locationTimeoutRunnable != null) {
+            locationTimeoutHandler.removeCallbacks(locationTimeoutRunnable);
+            locationTimeoutRunnable = null;
+        }
+        if (locationCancellationSignal != null) {
+            try {
+                locationCancellationSignal.cancel();
+            } catch (RuntimeException ignored) {
+                // Signal already cancelled or unavailable.
+            }
+            locationCancellationSignal = null;
+        }
+        if (!activeLocationListeners.isEmpty()) {
+            Context context = getContext();
+            LocationManager manager = context == null ? null
+                    : (LocationManager) context.getApplicationContext()
+                    .getSystemService(Context.LOCATION_SERVICE);
+            if (manager != null) {
+                for (LocationListener listener : activeLocationListeners) {
+                    try {
+                        manager.removeUpdates(listener);
+                    } catch (RuntimeException ignored) {
+                        // Listener already removed.
+                    }
+                }
+            }
+            activeLocationListeners.clear();
+        }
+        locationLookupInFlight = false;
+    }
+
+    private void requestFreshLocation() {
         if (binding == null || !isAdded()) {
             return;
         }
-        Context context = requireContext();
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        if (!hasForegroundLocationAccess()) {
+            refreshLocationState();
+            return;
+        }
+        cancelActiveLocationRequest();
+        clearLocationFix();
+        locationRequestFailed = false;
+        locationExplainVisible = false;
+        locationExplainDenied = false;
+        locationLookupInFlight = true;
+        refreshLocationState();
+
+        LocationManager manager = (LocationManager) context.getApplicationContext()
+                .getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
+            finishLocationRequestFailure();
+            return;
+        }
         boolean precise = PermissionHelper.hasPreciseLocationPermission(context);
-        boolean coarse = PermissionHelper.hasCoarseLocationPermission(context);
-        boolean approximate = !precise && coarse;
-        Location location = getBestLastKnownLocation();
-        if (location == null) {
-            binding.tvLocationLabel.setText(approximate
-                    ? R.string.home_location_approximate : R.string.home_location_ready);
+        List<String> providers = new ArrayList<>();
+        try {
+            if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                providers.add(LocationManager.GPS_PROVIDER);
+            }
+        } catch (RuntimeException ignored) {
+            // Provider lookup unavailable.
+        }
+        try {
+            if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                providers.add(LocationManager.NETWORK_PROVIDER);
+            }
+        } catch (RuntimeException ignored) {
+            // Provider lookup unavailable.
+        }
+        if (providers.isEmpty()) {
+            finishLocationRequestFailure();
             return;
         }
-        double lat = location.getLatitude();
-        double lon = location.getLongitude();
-        if (!force && locationCacheValid
-                && Math.abs(lat - locationCacheLat) < 1e-5
-                && Math.abs(lon - locationCacheLon) < 1e-5
-                && approximate == locationCacheApprox
-                && locationCacheLabel != null) {
-            binding.tvLocationLabel.setText(locationCacheLabel);
+
+        final int requestGeneration = ++locationRequestGeneration;
+        locationTimeoutRunnable = () -> {
+            if (requestGeneration == locationRequestGeneration && locationLookupInFlight) {
+                finishLocationRequestFailure();
+            }
+        };
+        locationTimeoutHandler.postDelayed(locationTimeoutRunnable, LOCATION_FIX_TIMEOUT_MS);
+        RunTimeApplication app =
+                (RunTimeApplication) context.getApplicationContext();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            CancellationSignal signal = new CancellationSignal();
+            locationCancellationSignal = signal;
+            for (String provider : providers) {
+                try {
+                    manager.getCurrentLocation(provider, signal,
+                            app.getExecutors().mainThread(), location -> {
+                                if (requestGeneration != locationRequestGeneration) {
+                                    return;
+                                }
+                                handleFreshLocationCandidate(location);
+                            });
+                } catch (SecurityException | IllegalArgumentException ignored) {
+                    // Try the remaining provider or let the timeout report unavailable.
+                }
+            }
+        } else {
+            for (String provider : providers) {
+                LocationListener listener = new LocationListener() {
+                    @Override
+                    public void onLocationChanged(@NonNull Location location) {
+                        if (requestGeneration != locationRequestGeneration) {
+                            return;
+                        }
+                        handleFreshLocationCandidate(location);
+                    }
+
+                    @Override
+                    public void onProviderEnabled(@NonNull String provider) {
+                    }
+
+                    @Override
+                    public void onProviderDisabled(@NonNull String provider) {
+                    }
+
+                    @Override
+                    @SuppressWarnings("deprecation")
+                    public void onStatusChanged(String provider, int status, Bundle extras) {
+                    }
+                };
+                activeLocationListeners.add(listener);
+                try {
+                    manager.requestSingleUpdate(provider, listener, Looper.getMainLooper());
+                } catch (SecurityException | IllegalArgumentException ignored) {
+                    activeLocationListeners.remove(listener);
+                }
+            }
+            if (activeLocationListeners.isEmpty()) {
+                finishLocationRequestFailure();
+            }
+        }
+    }
+
+    private void handleFreshLocationCandidate(@Nullable Location location) {
+        if (binding == null || !isAdded() || location == null) {
             return;
         }
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        boolean precise = PermissionHelper.hasPreciseLocationPermission(context);
+        boolean coarseOnly = !precise;
+        double accuracy = location.hasAccuracy() ? (double) location.getAccuracy() : Double.NaN;
+        HomeLocationPolicy.FixValidation validation = HomeLocationPolicy.validateFix(
+                location.getLatitude(),
+                location.getLongitude(),
+                accuracy,
+                location.getTime(),
+                System.currentTimeMillis(),
+                coarseOnly);
+        if (!validation.accepted) {
+            return;
+        }
+        cancelActiveLocationRequest();
+        locationRequestFailed = false;
+        locationHasFreshFix = true;
+        locationFixTimestampMillis = location.getTime();
+        locationFixApproximate = coarseOnly;
+        locationFixLabel = null;
+        final boolean approximate = locationFixApproximate;
         final String placeholder = getString(approximate
                 ? R.string.home_location_approximate : R.string.home_location_ready);
         binding.tvLocationLabel.setText(placeholder);
+        updateLocationExplainVisibility();
+        applyLocationRowState(approximate
+                ? HomeLocationPolicy.RowState.LOCATED_APPROXIMATE
+                : HomeLocationPolicy.RowState.LOCATED_PRECISE);
 
-        final int generation = ++locationLookupGeneration;
+        final int lookupGeneration = ++locationLookupGeneration;
+        final double lat = location.getLatitude();
+        final double lon = location.getLongitude();
         final Context appContext = context.getApplicationContext();
         final RunTimeApplication app = (RunTimeApplication) appContext;
         app.getExecutors().diskIO().execute(() -> {
@@ -910,45 +1174,34 @@ public class HomeFragment extends Fragment {
                 finalLabel = resolved;
             }
             app.getExecutors().mainThread().execute(() -> {
-                if (binding == null || generation != locationLookupGeneration || !isAdded()) {
+                if (binding == null || lookupGeneration != locationLookupGeneration
+                        || !isAdded() || !locationHasFreshFix) {
                     return;
                 }
-                locationCacheValid = true;
-                locationCacheLat = lat;
-                locationCacheLon = lon;
-                locationCacheApprox = approximate;
-                locationCacheLabel = finalLabel;
-                binding.tvLocationLabel.setText(finalLabel);
+                if (!HomeLocationPolicy.isStillFresh(
+                        locationFixTimestampMillis, System.currentTimeMillis())) {
+                    clearLocationFix();
+                    locationRequestFailed = true;
+                    refreshLocationState();
+                    return;
+                }
+                locationFixLabel = finalLabel;
+                applyLocationRowState(HomeLocationPolicy.resolveRowState(
+                        hasAnyLocationPermission(),
+                        PermissionHelper.isLocationEnabled(requireContext()),
+                        false,
+                        true,
+                        locationFixApproximate,
+                        false));
             });
         });
     }
 
-    @Nullable
-    private Location getBestLastKnownLocation() {
-        Context context = getContext();
-        if (context == null) {
-            return null;
-        }
-        LocationManager manager = (LocationManager) context.getApplicationContext()
-                .getSystemService(Context.LOCATION_SERVICE);
-        if (manager == null) {
-            return null;
-        }
-        Location best = null;
-        for (String provider : new String[]{
-                LocationManager.GPS_PROVIDER,
-                LocationManager.NETWORK_PROVIDER,
-                LocationManager.PASSIVE_PROVIDER}) {
-            try {
-                Location candidate = manager.getLastKnownLocation(provider);
-                if (candidate != null && (best == null || candidate.getTime() > best.getTime())) {
-                    best = candidate;
-                }
-            } catch (SecurityException | IllegalArgumentException ignored) {
-                // Provider unavailable or permission missing; try the next provider.
-            }
-        }
-        return best;
+    private void finishLocationRequestFailure() {
+        cancelActiveLocationRequest();
+        clearLocationFix();
+        locationRequestFailed = true;
+        refreshLocationState();
     }
 
     @Nullable
@@ -1215,6 +1468,7 @@ public class HomeFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        cancelActiveLocationRequest();
         locationLookupGeneration++;
         recoverableCheckGeneration++;
         binding = null;

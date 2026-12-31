@@ -10,7 +10,7 @@
 
     <string name="home_subtitle">Routes and live tracking</string>
     <string name="home_empty_title">No routes saved yet</string>
-    <string name="home_empty_body">RunTime starts empty with zero preloaded routes. Use Add route to fetch one from OpenStreetMap when online or save one from the bundled offline route catalogue. Everything stays on this device.</string>
+    <string name="home_empty_body">RunTime starts empty with zero preloaded routes. Use Add route to fetch one from OpenStreetMap when online or save one from the bundled offline route catalogue. Your saved data stays on this device.</string>
     <string name="home_find_section">Find a saved route</string>
     <string name="home_saved_section">Saved routes</string>
     <string name="home_recent_section">Recent journey</string>
@@ -22,12 +22,17 @@
 
     <!-- UI-04 Home -->
     <string name="home_location_needed">Location needed</string>
+    <string name="home_location_off">Location off</string>
+    <string name="home_location_off_explain">Device location is off. Turn it on to show your current area.</string>
+    <string name="home_location_show">Show my area</string>
+    <string name="home_location_locating">Finding your area\u2026</string>
+    <string name="home_location_unavailable">Location unavailable</string>
     <string name="home_location_ready">Location ready</string>
     <string name="home_location_approximate">Approximate location</string>
     <string name="home_location_approximate_format">Approx. %1$s</string>
-    <string name="home_location_explain">Foreground location is used only for nearby schedules.</string>
+    <string name="home_location_explain">Optional. Uses foreground location to show your current area on Home.</string>
     <string name="home_location_allow">Allow</string>
-    <string name="home_location_permission_denied">Location permission is needed for nearby schedules.</string>
+    <string name="home_location_permission_denied">Location permission is off. You can still add routes and schedules.</string>
     <string name="home_location_settings_action">Settings</string>
     <string name="home_location_settings_unavailable">Location settings could not be opened.</string>
     <string name="home_search_trigger">Where are you going?</string>
@@ -50,8 +55,8 @@
     <string name="home_schedule_arrival_unavailable">Unavailable</string>
     <string name="home_schedule_empty_title">No schedules yet</string>
     <string name="home_schedule_empty_body">Add a usual departure time to a saved bus, or complete trips on a route to build a local pattern.</string>
-    <string name="home_schedule_location_title">Allow location for nearby schedules</string>
-    <string name="home_schedule_location_body">Optional until you check nearby departures or record a trip</string>
+    <string name="home_schedule_location_title">Show your current area</string>
+    <string name="home_schedule_location_body">Optional foreground location label on Home. Schedules do not need location.</string>
     <string name="home_recent_title">Recent journeys</string>
     <string name="home_recent_empty_body">No completed trips yet. Recorded journeys appear here.</string>
     <string name="home_recent_delayed_format">Delayed by %1$d min</string>
@@ -105,7 +110,7 @@
     <string name="privacy_section_data_title">Data stored on your device</string>
     <string name="privacy_section_data_body">Saved routes, buses, stop timings, journey history, and preferences are stored locally on your device in the app\'s database and local preferences. RunTime has no cloud account, remote sync, or analytics, and local records are never uploaded. Files leave the app only when you explicitly export them through the system file picker.</string>
     <string name="privacy_section_location_title">Location, permissions and network</string>
-    <string name="privacy_section_location_body">Precise foreground location is used only while you record a live trip you started. Optional notifications and automatic journey suggestions are off by default and controlled in Settings; if you enable suggestions, activity recognition and optional background location are used only during detected vehicle windows. When you search places or load route corridors online, RunTime sends those map requests to external OpenStreetMap services (Nominatim, Overpass and OSRM) over the internet. No cloud account is required.</string>
+    <string name="privacy_section_location_body">Precise foreground location is used only while you record a live trip you started. Home also has an optional foreground-only current-area label that performs a single fresh location fix only when you allow permission or tap it; it never gates schedules, never shows stale last-known fixes, and does not collect location in the background. To turn that fresh fix into a place name, RunTime asks the Android platform Geocoder service, which may send the coordinates to a network geocoder service depending on the device. While a live trip is active, RunTime runs a foreground service with an ongoing notification: Android 13 and newer asks for the optional notification permission when you start a trip, and if you deny it the trip still records but the ongoing notification and its Pause/Resume/Stop controls stay hidden; on Android 12 and older notifications are on by default without a runtime permission prompt, so the ongoing notification appears unless you turn notifications off in system settings. The Detailed ongoing notification setting is on by default and only controls whether next-stop and ETA details appear in that notification; it is separate from notification permission and visibility. Automatic journey suggestions are off by default and controlled in Settings; if you enable suggestions, activity recognition and optional background location are used only during detected vehicle windows. When you search places or load route corridors online, RunTime sends those map requests to external OpenStreetMap services (Nominatim, Overpass and OSRM) over the internet. No cloud account is required.</string>
     <string name="privacy_section_osm_title">OpenStreetMap attribution</string>
     <string name="privacy_section_osm_body">Stop and corridor map lookups use OpenStreetMap data (© OpenStreetMap contributors) when you search or load route corridors online. OpenStreetMap data is available under the Open Database License (ODbL).</string>
     <string name="privacy_open_terms">Terms and conditions</string>
@@ -906,7 +911,7 @@
 
     <!-- Phase 2D: live tracking permissions & battery hint -->
     <string name="permission_precise_title">Precise location for live stops</string>
-    <string name="permission_precise_body">RunTime uses precise foreground GPS only while a trip is active to match stops and calculate real delays. Everything stays on your device.</string>
+    <string name="permission_precise_body">RunTime uses precise foreground GPS only while a trip is active to match stops and calculate real delays. Live trip data stays on your device.</string>
     <string name="permission_precise_fallback">Without location: You can still browse saved routes, buses, and timetable history.</string>
     <string name="permission_precise_secondary">Use without location</string>
     <string name="permission_precise_primary">Continue</string>
@@ -1325,7 +1330,7 @@
     <string name="settings_local_data_counts_format">Stop logs %1$d · telemetry samples %2$d · suggestions %3$d · synthetic test trips %4$d</string>
     <string name="settings_local_data_loading">Reading local database counts…</string>
     <string name="settings_privacy_title">Privacy</string>
-    <string name="settings_privacy_body">All RunTime data stays in this app on this device: routes, stops, buses, trips, stop logs, telemetry, settings, and pending suggestions are stored only in the local SQLite database and app preferences. There is no cloud sync, account, analytics, or third-party telemetry. Android backup and device transfer are disabled for RunTime. RunTime does not request phone state or read cell IDs, call logs, contacts, or SMS. Files leave the app only when you explicitly export them through the system file picker.</string>
+    <string name="settings_privacy_body">All RunTime data stays in this app on this device: routes, stops, buses, trips, stop logs, telemetry, settings, and pending suggestions are stored only in the local SQLite database and app preferences. There is no cloud sync, account, analytics, or third-party telemetry. Android backup and device transfer are disabled for RunTime. RunTime does not request phone state or read cell IDs, call logs, contacts, or SMS. Data leaves the device only when you explicitly export files through the system file picker, when you search or load route corridors online (sent to external OpenStreetMap services: Nominatim, Overpass and OSRM), or when the optional Home current-area label asks Android\'s platform Geocoder service to resolve a fresh fix (which may use a network geocoder service depending on the device).</string>
     <string name="settings_open_diagnostics">Open diagnostics</string>
     <string name="settings_open_diagnostics_summary">Inspect live GPS, route progress, local database and detection state</string>
 
@@ -1507,19 +1512,19 @@
     <string name="bus_title_add">Add bus</string>
     <string name="bus_title_edit">Edit bus</string>
     <string name="bus_view_buses">View buses</string>
-    <string name="bus_name_label">Bus / service name</string>
+    <string name="bus_name_label">Bus or service name</string>
     <string name="bus_name_asterisk">*</string>
-    <string name="bus_name_hint">e.g St. Mary\'s or KSRTC FP</string>
+    <string name="bus_name_hint">e.g., St. Mary\'s or KSRTC Fast Passenger</string>
     <string name="bus_name_required">Enter a bus or service name.</string>
     <string name="bus_reg_label">Fleet / registration number (optional)</string>
-    <string name="bus_reg_hint">e.g KL17 M 4821 or RNC289</string>
+    <string name="bus_reg_hint">e.g., KL-17-M-4821 or A7501</string>
     <string name="bus_operator_label">Operator</string>
     <string name="bus_service_class_label">Service class</string>
     <string name="bus_time_label">Usual departure time (optional)</string>
     <string name="bus_time_clear">Clear</string>
     <string name="bus_time_hint">hh:mm (e.g., 03:40)</string>
     <string name="bus_time_error">Enter a 12-hour time as hh:mm (e.g., 03:40).</string>
-    <string name="bus_time_honesty">This is a user entried data. Actual timings may vary</string>
+    <string name="bus_time_honesty">User-entered or locally learned reference; not verified public timetable data.</string>
     <string name="bus_ampm_am">am</string>
     <string name="bus_ampm_pm">pm</string>
     <string name="bus_notes_label">Notes (optional)</string>

@@ -314,13 +314,18 @@ public class HomePresentationTest {
     }
 
     @Test
-    public void scheduleSectionState_distinguishesCardEmptyAndLocationNeeded() {
+    public void scheduleSectionState_dependsOnlyOnScheduleCandidateNotLocation() {
         assertEquals(HomePresentation.ScheduleSectionState.CARD,
-                HomePresentation.scheduleSectionState(true, false));
+                HomePresentation.scheduleSectionState(true));
         assertEquals(HomePresentation.ScheduleSectionState.EMPTY,
-                HomePresentation.scheduleSectionState(false, true));
-        assertEquals(HomePresentation.ScheduleSectionState.LOCATION_NEEDED,
-                HomePresentation.scheduleSectionState(false, false));
+                HomePresentation.scheduleSectionState(false));
+        // No location permission or fresh fix can ever turn the empty schedule state into a
+        // location-required state; only the presence of real schedule evidence shows the card.
+        HomePresentation.ScheduleInput emptyInput = baseScheduleInput();
+        assertNull(HomePresentation.selectSchedule(emptyInput));
+        assertEquals(HomePresentation.ScheduleSectionState.EMPTY,
+                HomePresentation.scheduleSectionState(
+                        HomePresentation.selectSchedule(emptyInput) != null));
     }
 
     @Test
