@@ -41,8 +41,10 @@ import com.titandev.runtime.data.local.AppExecutors;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.data.map.MapProvider;
 import com.titandev.runtime.data.map.MapResult;
+import com.titandev.runtime.data.map.OsmMapProvider;
 import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.data.seed.SavedRouteSeed;
+import com.titandev.runtime.domain.NetworkReachability;
 import com.titandev.runtime.databinding.ActivitySearchBinding;
 import com.titandev.runtime.databinding.ItemSearchBusMessageBinding;
 import com.titandev.runtime.databinding.ItemSearchBusResultBinding;
@@ -249,6 +251,12 @@ public class SearchActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (sourceField != null) {
+            sourceField.cancelOnlineState();
+        }
+        if (destinationField != null) {
+            destinationField.cancelOnlineState();
+        }
         if (connectivityManager != null && networkCallback != null) {
             try {
                 connectivityManager.unregisterNetworkCallback(networkCallback);
@@ -369,6 +377,14 @@ public class SearchActivity extends AppCompatActivity {
             public void onLost(@NonNull Network network) {
                 runOnUiThread(SearchActivity.this::handleConnectivityChanged);
             }
+
+            @Override
+            public void onCapabilitiesChanged(
+                    @NonNull Network network,
+                    @NonNull NetworkCapabilities networkCapabilities) {
+                // Validation can arrive after onAvailable (e.g. moving off a captive portal).
+                runOnUiThread(SearchActivity.this::handleConnectivityChanged);
+            }
         };
         try {
             connectivityManager.registerDefaultNetworkCallback(networkCallback);
@@ -383,13 +399,17 @@ public class SearchActivity extends AppCompatActivity {
         }
         try {
             Network active = connectivityManager.getActiveNetwork();
-            if (active == null) {
-                return false;
-            }
-            NetworkCapabilities capabilities =
-                    connectivityManager.getNetworkCapabilities(active);
-            return capabilities != null
+            NetworkCapabilities capabilities = active == null
+                    ? null : connectivityManager.getNetworkCapabilities(active);
+            boolean hasInternet = capabilities != null
                     && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            boolean hasValidated = capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            return NetworkReachability.isOnline(
+                    active != null,
+                    hasInternet,
+                    hasValidated,
+                    OsmMapProvider.isLocalOsmOverrideConfigured());
         } catch (RuntimeException ignored) {
             return true;
         }
@@ -574,6 +594,8 @@ public class SearchActivity extends AppCompatActivity {
         } else {
             formState.selectDestination(endpoint);
         }
+        // A late online response must not reopen suggestions after the user selected a place.
+        field.cancelOnlineState();
         setInputText(field.input, endpoint.label);
         hideFieldSuggestions(field);
         hideOtherSuggestions(field);

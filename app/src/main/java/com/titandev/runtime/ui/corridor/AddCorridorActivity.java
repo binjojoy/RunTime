@@ -58,12 +58,14 @@ import com.titandev.runtime.data.map.CorridorStop;
 import com.titandev.runtime.data.map.FetchedCorridor;
 import com.titandev.runtime.data.map.MapProvider;
 import com.titandev.runtime.data.map.MapResult;
+import com.titandev.runtime.data.map.OsmMapProvider;
 import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.databinding.ActivityAddCorridorBinding;
 import com.titandev.runtime.databinding.DialogManualStopBinding;
 import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.ManualStopPlacement;
+import com.titandev.runtime.domain.NetworkReachability;
 import com.titandev.runtime.domain.OfflineRetryPolicy;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.PolylineCodec;
@@ -325,9 +327,14 @@ public class AddCorridorActivity extends AppCompatActivity {
 
             @Override
             public void onLost(@NonNull Network network) {
-                runOnUiThread(() -> {
-                    networkAvailable = isNetworkCurrentlyOnline();
-                });
+                runOnUiThread(AddCorridorActivity.this::handleNetworkLost);
+            }
+
+            @Override
+            public void onCapabilitiesChanged(
+                    @NonNull Network network,
+                    @NonNull NetworkCapabilities networkCapabilities) {
+                runOnUiThread(AddCorridorActivity.this::handleNetworkAvailable);
             }
         };
         try {
@@ -343,15 +350,33 @@ public class AddCorridorActivity extends AppCompatActivity {
         }
         try {
             Network active = connectivityManager.getActiveNetwork();
-            if (active == null) {
-                return false;
-            }
-            NetworkCapabilities capabilities =
-                    connectivityManager.getNetworkCapabilities(active);
-            return capabilities != null
+            NetworkCapabilities capabilities = active == null
+                    ? null : connectivityManager.getNetworkCapabilities(active);
+            boolean hasInternet = capabilities != null
                     && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            boolean hasValidated = capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            return NetworkReachability.isOnline(
+                    active != null,
+                    hasInternet,
+                    hasValidated,
+                    OsmMapProvider.isLocalOsmOverrideConfigured());
         } catch (RuntimeException ignored) {
             return true;
+        }
+    }
+
+    private void handleNetworkLost() {
+        if (binding == null || state == null || isFinishing() || isDestroyed()) {
+            return;
+        }
+        boolean nowOnline = isNetworkCurrentlyOnline();
+        if (nowOnline == networkAvailable) {
+            return;
+        }
+        networkAvailable = nowOnline;
+        if (!nowOnline) {
+            renderBannersFromState();
         }
     }
 
@@ -360,10 +385,15 @@ public class AddCorridorActivity extends AppCompatActivity {
             return;
         }
         boolean wasOffline = !networkAvailable;
-        networkAvailable = isNetworkCurrentlyOnline();
-        if (!networkAvailable) {
+        boolean nowOnline = isNetworkCurrentlyOnline();
+        if (!nowOnline) {
+            networkAvailable = false;
+            if (!wasOffline) {
+                renderBannersFromState();
+            }
             return;
         }
+        networkAvailable = true;
         boolean hasPendingAction = hasPendingRetryAction();
         boolean shouldRetry = OfflineRetryPolicy.shouldAutoRetry(
                 state.lastFailureWasOffline, true, state.requestInFlight, hasPendingAction);
@@ -2893,11 +2923,9 @@ public class AddCorridorActivity extends AppCompatActivity {
         dialogBinding.rvManualStopSearchResults.setLayoutManager(new LinearLayoutManager(this));
         dialogBinding.rvManualStopSearchResults.setAdapter(manualStopSearchAdapter);
 
-        final boolean[] searching = {false};
+        final int[] searchGeneration = {0};
+        dialog.setOnDismissListener(d -> searchGeneration[0]++);
         final Runnable runSearch = () -> {
-            if (searching[0]) {
-                return;
-            }
             String query = textOf(dialogBinding.etManualStopSearch);
             if (query.isEmpty()) {
                 setManualStopSearchStatus(
@@ -2906,7 +2934,7 @@ public class AddCorridorActivity extends AppCompatActivity {
                         true);
                 return;
             }
-            searching[0] = true;
+            final int requestGeneration = ++searchGeneration[0];
             setManualStopSearchStatus(
                     dialogBinding,
                     getString(R.string.manual_stop_searching),
@@ -2948,9 +2976,9 @@ public class AddCorridorActivity extends AppCompatActivity {
                 MapResult<List<PlaceCandidate>> result =
                         mapProvider.searchPlaces(query, finalBiasLat, finalBiasLon);
                 executors.mainThread().execute(() -> {
-                    searching[0] = false;
-                    if (!dialog.isShowing() || binding == null
-                            || isFinishing() || isDestroyed()) {
+                    if (binding == null || isFinishing() || isDestroyed()
+                            || requestGeneration != searchGeneration[0]
+                            || !dialog.isShowing()) {
                         return;
                     }
                     if (result.isSuccess() && result.data != null) {

@@ -119,9 +119,14 @@ public final class OsmMapProvider implements MapProvider {
 
     private static volatile OkHttpClient sharedClient;
 
+    @Nullable
     private final AppPreferences preferences;
     private final OkHttpClient client;
     private final Gson gson;
+    private final String nominatimBase;
+    private final String osrmBase;
+    @Nullable
+    private final String overpassEndpointOverride;
 
     private final Object nominatimLock = new Object();
     private long lastNominatimCallMs = 0L;
@@ -150,6 +155,14 @@ public final class OsmMapProvider implements MapProvider {
         return base.isEmpty() ? null : base;
     }
 
+    /**
+     * True only in a debug build configured with {@code -PruntimeLocalOsmBaseUrl=...}.
+     * Release builds always compile an empty override.
+     */
+    public static boolean isLocalOsmOverrideConfigured() {
+        return localOsmBaseUrl() != null;
+    }
+
     @NonNull
     private static String serviceBase(@NonNull String path, @NonNull String productionBase) {
         String localBase = localOsmBaseUrl();
@@ -158,16 +171,42 @@ public final class OsmMapProvider implements MapProvider {
 
     @NonNull
     private String overpassEndpoint() {
+        if (overpassEndpointOverride != null) {
+            return overpassEndpointOverride;
+        }
         String localBase = localOsmBaseUrl();
-        return localBase == null
+        if (localBase != null) {
+            return localBase + "/overpass/api/interpreter";
+        }
+        return preferences != null
                 ? preferences.getOverpassMirrorUrl()
-                : localBase + "/overpass/api/interpreter";
+                : AppPreferences.DEFAULT_OVERPASS_URL;
     }
 
     public OsmMapProvider(@NonNull AppPreferences preferences) {
+        this(preferences, getSharedClient(), NOMINATIM_BASE, OSRM_BASE, null);
+    }
+
+    /**
+     * Test seam for deterministic local HTTP mock tests. Production callers use the public
+     * constructor above; endpoint bases here are never read from build configuration.
+     */
+    OsmMapProvider(
+            @Nullable AppPreferences preferences,
+            @NonNull OkHttpClient client,
+            @NonNull String nominatimBase,
+            @NonNull String osrmBase,
+            @Nullable String overpassEndpointOverride) {
         this.preferences = preferences;
-        this.client = getSharedClient();
+        this.client = client;
         this.gson = new Gson();
+        this.nominatimBase = nominatimBase;
+        this.osrmBase = osrmBase;
+        this.overpassEndpointOverride = overpassEndpointOverride;
+    }
+
+    private boolean isDevVerboseLogging() {
+        return preferences != null && preferences.isDevVerboseLogging();
     }
 
     private static OkHttpClient getSharedClient() {
@@ -178,6 +217,7 @@ public final class OsmMapProvider implements MapProvider {
                             .connectTimeout(15, TimeUnit.SECONDS)
                             .readTimeout(20, TimeUnit.SECONDS)
                             .writeTimeout(15, TimeUnit.SECONDS)
+                            .callTimeout(60, TimeUnit.SECONDS)
                             .build();
                 }
             }
@@ -204,7 +244,7 @@ public final class OsmMapProvider implements MapProvider {
 
         try {
             String encoded = URLEncoder.encode(trimmed, StandardCharsets.UTF_8.name());
-            StringBuilder url = new StringBuilder(NOMINATIM_BASE)
+            StringBuilder url = new StringBuilder(nominatimBase)
                     .append("/search?format=jsonv2&addressdetails=1&extratags=1&limit=10&q=")
                     .append(encoded);
             if (biasLat != null && biasLon != null) {
@@ -227,28 +267,69 @@ public final class OsmMapProvider implements MapProvider {
                     return mapHttpError(response.code(), "Nominatim search failed");
                 }
                 ResponseBody body = response.body();
-                if (body == null) {
-                    return MapResult.error(MapResult.Status.SERVER_ERROR, "Empty Nominatim response");
+                MapResult<List<PlaceCandidate>> parsed = parseNominatimSearchResponse(
+                        body == null ? null : body.string());
+                if (parsed.isSuccess() && parsed.data != null) {
+                    searchCache.put(cacheKey,
+                            Collections.unmodifiableList(new ArrayList<>(parsed.data)));
                 }
-                JsonArray array = JsonParser.parseString(body.string()).getAsJsonArray();
-                List<PlaceCandidate> results = new ArrayList<>();
-                for (JsonElement element : array) {
-                    PlaceCandidate candidate = parseNominatimPlace(element.getAsJsonObject());
-                    if (candidate != null) {
-                        results.add(candidate);
-                    }
-                }
-                searchCache.put(cacheKey, Collections.unmodifiableList(new ArrayList<>(results)));
-                return MapResult.success(results);
+                return parsed;
             }
         } catch (IOException e) {
-            if (isOverpassTimeout(e)) {
+            if (isTimeoutOrInterrupted(e)) {
                 return MapResult.error(MapResult.Status.TIMEOUT, "Map service request timed out");
             }
-            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
+            String detail = e.getMessage();
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE,
+                    detail == null ? "Map network request failed" : detail);
         } catch (Exception e) {
-            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+            return MapResult.error(MapResult.Status.SERVER_ERROR,
+                    e.getMessage() == null ? "Place search failed" : e.getMessage());
         }
+    }
+
+    /**
+     * Parses a Nominatim search response strictly. Malformed JSON, non-array payloads
+     * (captive-portal HTML, error objects) and non-empty arrays with no usable candidates are
+     * typed {@link MapResult.Status#INVALID_RESPONSE}, never a fabricated empty success.
+     */
+    @NonNull
+    static MapResult<List<PlaceCandidate>> parseNominatimSearchResponse(@Nullable String body) {
+        if (body == null || body.trim().isEmpty()) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Nominatim returned an empty response");
+        }
+        JsonElement root;
+        try {
+            root = JsonParser.parseString(body);
+        } catch (RuntimeException e) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Malformed Nominatim JSON response");
+        }
+        if (root == null || !root.isJsonArray()) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Nominatim response is not a result list");
+        }
+        JsonArray array = root.getAsJsonArray();
+        List<PlaceCandidate> results = new ArrayList<>();
+        for (JsonElement element : array) {
+            if (element == null || !element.isJsonObject()) {
+                continue;
+            }
+            try {
+                PlaceCandidate candidate = parseNominatimPlace(element.getAsJsonObject());
+                if (candidate != null) {
+                    results.add(candidate);
+                }
+            } catch (RuntimeException ignored) {
+                // Skip a malformed individual hit; usable hits in the same response remain.
+            }
+        }
+        if (array.size() > 0 && results.isEmpty()) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Nominatim returned no usable places");
+        }
+        return MapResult.success(results);
     }
 
     @NonNull
@@ -258,7 +339,7 @@ public final class OsmMapProvider implements MapProvider {
             String url = String.format(
                     Locale.US,
                     "%s/reverse?format=jsonv2&addressdetails=1&extratags=1&lat=%.6f&lon=%.6f",
-                    NOMINATIM_BASE,
+                    nominatimBase,
                     lat, lon);
             Request request = new Request.Builder()
                     .url(url)
@@ -273,24 +354,48 @@ public final class OsmMapProvider implements MapProvider {
                     return mapHttpError(response.code(), "Nominatim reverse failed");
                 }
                 ResponseBody body = response.body();
-                if (body == null) {
-                    return MapResult.error(MapResult.Status.SERVER_ERROR, "Empty reverse response");
-                }
-                JsonObject obj = JsonParser.parseString(body.string()).getAsJsonObject();
-                PlaceCandidate candidate = parseNominatimPlace(obj);
-                if (candidate == null) {
-                    return MapResult.error(MapResult.Status.NO_ROUTE, "No place found for coordinates");
-                }
-                return MapResult.success(candidate);
+                return parseNominatimReverseResponse(body == null ? null : body.string());
             }
         } catch (IOException e) {
-            if (isOverpassTimeout(e)) {
+            if (isTimeoutOrInterrupted(e)) {
                 return MapResult.error(MapResult.Status.TIMEOUT, "Map service request timed out");
             }
-            return MapResult.error(MapResult.Status.NETWORK_OFFLINE, e.getMessage());
+            String detail = e.getMessage();
+            return MapResult.error(MapResult.Status.NETWORK_OFFLINE,
+                    detail == null ? "Map network request failed" : detail);
         } catch (Exception e) {
-            return MapResult.error(MapResult.Status.SERVER_ERROR, e.getMessage());
+            return MapResult.error(MapResult.Status.SERVER_ERROR,
+                    e.getMessage() == null ? "Reverse geocode failed" : e.getMessage());
         }
+    }
+
+    @NonNull
+    static MapResult<PlaceCandidate> parseNominatimReverseResponse(@Nullable String body) {
+        if (body == null || body.trim().isEmpty()) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Nominatim returned an empty reverse response");
+        }
+        JsonElement root;
+        try {
+            root = JsonParser.parseString(body);
+        } catch (RuntimeException e) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Malformed Nominatim JSON response");
+        }
+        if (root == null || !root.isJsonObject()) {
+            return MapResult.error(MapResult.Status.INVALID_RESPONSE,
+                    "Nominatim reverse response is not a JSON object");
+        }
+        PlaceCandidate candidate;
+        try {
+            candidate = parseNominatimPlace(root.getAsJsonObject());
+        } catch (RuntimeException e) {
+            candidate = null;
+        }
+        if (candidate == null) {
+            return MapResult.error(MapResult.Status.NO_ROUTE, "No place found for coordinates");
+        }
+        return MapResult.success(candidate);
     }
 
     @NonNull
@@ -303,7 +408,7 @@ public final class OsmMapProvider implements MapProvider {
             String osrmUrl = String.format(
                     Locale.US,
                     "%s/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=polyline",
-                    OSRM_BASE,
+                    osrmBase,
                     origin.longitude, origin.latitude,
                     destination.longitude, destination.latitude);
 
@@ -313,7 +418,7 @@ public final class OsmMapProvider implements MapProvider {
                     .header("Accept", "application/json")
                     .get()
                     .build();
-            if (preferences.isDevVerboseLogging()) {
+            if (isDevVerboseLogging()) {
                 Log.d(TAG, "OSRM endpoint host=" + osrmRequest.url().host());
             }
 
@@ -339,7 +444,7 @@ public final class OsmMapProvider implements MapProvider {
                 }
                 JsonObject root = JsonParser.parseString(body.string()).getAsJsonObject();
                 String code = root.has("code") ? root.get("code").getAsString() : "";
-                if (preferences.isDevVerboseLogging()) {
+                if (isDevVerboseLogging()) {
                     Log.d(TAG, "OSRM HTTP=200, serviceCode=" + code);
                 }
                 if (!"Ok".equalsIgnoreCase(code) || !root.has("routes")) {
@@ -395,7 +500,7 @@ public final class OsmMapProvider implements MapProvider {
                         return MapResult.error(MapResult.Status.NO_ROUTE,
                                 detail + "; choose a location closer to the route");
                     }
-                    if (preferences.isDevVerboseLogging()) {
+                    if (isDevVerboseLogging()) {
                         Log.d(TAG, (i == 0 ? "OSRM origin" : "OSRM destination")
                                 + " snap distance m=" + snapDistance);
                     }
@@ -430,7 +535,7 @@ public final class OsmMapProvider implements MapProvider {
                         "Decoded route geometry contains fewer than two points");
                 return MapResult.error(MapResult.Status.NO_ROUTE, "Decoded polyline has < 2 points");
             }
-            if (preferences.isDevVerboseLogging()) {
+            if (isDevVerboseLogging()) {
                 Log.d(TAG, "OSRM route accepted; geometry points=" + polylinePoints.size()
                         + ", distance km=" + distanceKm + ", duration sec=" + durationSec);
             }
@@ -454,7 +559,7 @@ public final class OsmMapProvider implements MapProvider {
                     origin, destination, polylinePoints, distanceKm, durationSec,
                     stopsResult.data.candidates);
             List<CorridorStop> orderedStops = matchResult.orderedStops;
-            if (preferences.isDevVerboseLogging()) {
+            if (isDevVerboseLogging()) {
                 Log.d(TAG, "Overpass primary stage raw elements="
                         + stopsResult.data.primaryRawElementCount
                         + ", parsed primary candidates="
@@ -486,9 +591,9 @@ public final class OsmMapProvider implements MapProvider {
                     OSM_ATTRIBUTION,
                     stopsResult.data.relationEnrichmentWarning));
         } catch (IOException e) {
-            if (isOverpassTimeout(e)) {
+            if (isTimeoutOrInterrupted(e)) {
                 logMapFailure("Map services", MapResult.Status.TIMEOUT, 0,
-                        "Request timed out");
+                        "Request timed out or was interrupted");
                 return MapResult.error(MapResult.Status.TIMEOUT, "Map route request timed out");
             }
             logMapFailure("Map services", MapResult.Status.NETWORK_OFFLINE, 0,
@@ -611,11 +716,11 @@ public final class OsmMapProvider implements MapProvider {
         maxLon += BBOX_PADDING_DEG;
 
         String filter = buildOverpassBoundingBoxFilter(minLat, minLon, maxLat, maxLon);
-        if (preferences.isDevVerboseLogging()) {
+        if (isDevVerboseLogging()) {
             Log.d(TAG, "Overpass search bounding box prepared");
         }
         String primaryQuery = buildOverpassPrimaryStopQuery(filter);
-        if (preferences.isDevVerboseLogging()) {
+        if (isDevVerboseLogging()) {
             Log.d(TAG, "Overpass query stage=primary stop discovery");
         }
         MapResult<OverpassResponseData> primary =
@@ -625,7 +730,7 @@ public final class OsmMapProvider implements MapProvider {
         }
 
         String enrichmentQuery = buildOverpassStopAreaEnrichmentQuery(filter);
-        if (preferences.isDevVerboseLogging()) {
+        if (isDevVerboseLogging()) {
             Log.d(TAG, "Overpass query stage=stop-area enrichment");
         }
         MapResult<OverpassResponseData> enrichment =
@@ -728,7 +833,7 @@ public final class OsmMapProvider implements MapProvider {
             MapResult<OverpassResponseData> result =
                     executeOverpassQueryOnce(endpoint, overpassQl, queryStage);
             int code = result.httpStatusCode;
-            if (preferences.isDevVerboseLogging()) {
+            if (isDevVerboseLogging()) {
                 Log.d(TAG, "Overpass stage=" + queryStage + ", attempt=" + attempt
                         + ", HTTP=" + code + ", status=" + result.status
                         + (result.errorMessage == null ? "" : ", error=" + result.errorMessage));
@@ -782,7 +887,7 @@ public final class OsmMapProvider implements MapProvider {
                 .header("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
                 .post(formBody)
                 .build();
-        if (preferences.isDevVerboseLogging()) {
+        if (isDevVerboseLogging()) {
             Log.d(TAG, "Overpass stage=" + queryStage
                     + ", endpoint host=" + request.url().host());
         }
@@ -855,7 +960,7 @@ public final class OsmMapProvider implements MapProvider {
             logOverpassResult(queryStage, request.url().host(), httpCode,
                     response.header("Content-Type"), parsed.status,
                     parsed.errorMessage, parsed.diagnosticMessage);
-            if (preferences.isDevVerboseLogging() && parsed.isSuccess()) {
+            if (isDevVerboseLogging() && parsed.isSuccess()) {
                 Log.d(TAG, "Overpass stage=" + queryStage + " parsed; raw elements="
                         + parsed.data.rawElementCount
                         + ", stop-area relations=" + parsed.data.stopAreaRelationCount
@@ -1113,12 +1218,12 @@ public final class OsmMapProvider implements MapProvider {
                 + ", result=" + status
                 + (errorMessage == null ? "" : ", detail=" + errorMessage);
         if (status == MapResult.Status.SUCCESS) {
-            if (preferences.isDevVerboseLogging()) {
+            if (isDevVerboseLogging()) {
                 Log.d(TAG, line);
             }
         } else {
             Log.w(TAG, line);
-            if (preferences.isDevVerboseLogging() && diagnosticMessage != null
+            if (isDevVerboseLogging() && diagnosticMessage != null
                     && !diagnosticMessage.equals(errorMessage)) {
                 Log.d(TAG, "Overpass stage=" + queryStage
                         + " sanitized diagnostic=" + diagnosticMessage);
@@ -1180,9 +1285,18 @@ public final class OsmMapProvider implements MapProvider {
         return value.length() > 80 ? value.substring(0, 80) : value;
     }
 
-    private static boolean isOverpassTimeout(IOException e) {
+    private static boolean isTimeoutOrInterrupted(IOException e) {
+        // SocketTimeoutException extends InterruptedIOException; OkHttp call timeouts and
+        // interrupted/cancelled requests also surface as InterruptedIOException.
+        if (e instanceof InterruptedIOException) {
+            return true;
+        }
         String name = e.getClass().getName();
         return name.contains("SocketTimeout") || name.contains("Timeout");
+    }
+
+    private static boolean isOverpassTimeout(IOException e) {
+        return isTimeoutOrInterrupted(e);
     }
 
     private static int parseRetryAfter(@Nullable String value) {
@@ -1275,19 +1389,37 @@ public final class OsmMapProvider implements MapProvider {
         return tags.has(key) && value.equalsIgnoreCase(tags.get(key).getAsString());
     }
 
-    private PlaceCandidate parseNominatimPlace(JsonObject obj) {
-        if (!obj.has("lat") || !obj.has("lon")) {
+    @Nullable
+    private static PlaceCandidate parseNominatimPlace(JsonObject obj) {
+        if (!obj.has("lat") || !obj.has("lon")
+                || !obj.get("lat").isJsonPrimitive() || !obj.get("lon").isJsonPrimitive()) {
             return null;
         }
-        double lat = Double.parseDouble(obj.get("lat").getAsString());
-        double lon = Double.parseDouble(obj.get("lon").getAsString());
+        double lat;
+        double lon;
+        try {
+            lat = Double.parseDouble(obj.get("lat").getAsString());
+            lon = Double.parseDouble(obj.get("lon").getAsString());
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (!GeoMath.isValidCoordinate(lat, lon)) {
+            return null;
+        }
         String placeId = obj.has("osm_id")
                 ? "osm_" + obj.get("osm_id").getAsString()
                 : "osm_" + lat + "_" + lon;
-        String displayName = obj.has("display_name") ? obj.get("display_name").getAsString() : "";
-        String shortName = obj.has("name") && !obj.get("name").getAsString().isEmpty()
-                ? obj.get("name").getAsString()
-                : firstSegment(displayName);
+        String displayName = obj.has("display_name") && obj.get("display_name").isJsonPrimitive()
+                ? obj.get("display_name").getAsString().trim() : "";
+        String rawName = obj.has("name") && obj.get("name").isJsonPrimitive()
+                ? obj.get("name").getAsString().trim() : "";
+        if (displayName.isEmpty() && rawName.isEmpty()) {
+            return null;
+        }
+        String shortName = !rawName.isEmpty() ? rawName : firstSegment(displayName);
+        if (shortName.isEmpty()) {
+            return null;
+        }
 
         String typeTag = obj.has("type") ? obj.get("type").getAsString() : "";
         String category = obj.has("category") ? obj.get("category").getAsString() : "";
@@ -1356,7 +1488,8 @@ public final class OsmMapProvider implements MapProvider {
         return StopType.MAJOR_HUB;
     }
 
-    private void enforceRateLimit(Object lock, boolean isNominatim) {
+    private void enforceRateLimit(Object lock, boolean isNominatim)
+            throws InterruptedIOException {
         synchronized (lock) {
             long now = System.currentTimeMillis();
             long last = isNominatim ? lastNominatimCallMs : lastOsrmCallMs;
@@ -1366,6 +1499,8 @@ public final class OsmMapProvider implements MapProvider {
                     Thread.sleep(waitMs);
                 } catch (InterruptedException ignored) {
                     Thread.currentThread().interrupt();
+                    throw new InterruptedIOException(
+                            "Interrupted while waiting for map service rate limit");
                 }
             }
             long updated = System.currentTimeMillis();

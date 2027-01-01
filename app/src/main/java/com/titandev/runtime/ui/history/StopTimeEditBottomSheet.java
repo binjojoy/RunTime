@@ -72,6 +72,7 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
     private PlaceCandidate selectedLocation;
     private boolean loaded;
     private boolean saving;
+    private int locationSearchGeneration;
 
     public static StopTimeEditBottomSheet newInstance(long tripId, long logId) {
         StopTimeEditBottomSheet sheet = new StopTimeEditBottomSheet();
@@ -322,9 +323,11 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
         }
         String query = binding.etEditStopLocationQuery.getText() != null
                 ? binding.etEditStopLocationQuery.getText().toString().trim() : "";
+        final int requestGeneration = ++locationSearchGeneration;
         if (query.isEmpty()) {
             showLocationStatus(getString(R.string.manual_stop_search_query_required));
             binding.rvEditStopLocationResults.setVisibility(View.GONE);
+            binding.btnEditStopLocationSearch.setEnabled(true);
             return;
         }
         clearMessage();
@@ -342,7 +345,8 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
             MapResult<List<PlaceCandidate>> result =
                     mapProvider.searchPlaces(query, biasLat, biasLon);
             executors.mainThread().execute(() -> {
-                if (binding == null || !isAdded()) {
+                if (binding == null || !isAdded()
+                        || requestGeneration != locationSearchGeneration) {
                     return;
                 }
                 binding.btnEditStopLocationSearch.setEnabled(true);
@@ -524,6 +528,7 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
 
     @Override
     public void onDestroyView() {
+        locationSearchGeneration++;
         super.onDestroyView();
         binding = null;
         locationAdapter = null;

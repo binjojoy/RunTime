@@ -35,12 +35,14 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.RunTimeApplication;
 import com.titandev.runtime.data.local.AppDatabase;
 import com.titandev.runtime.data.local.AppExecutors;
+import com.titandev.runtime.data.map.OsmMapProvider;
 import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.databinding.ActivitySearchResultsBinding;
 import com.titandev.runtime.databinding.ItemActiveFilterChipBinding;
 import com.titandev.runtime.databinding.ItemSearchResultFeaturedBinding;
 import com.titandev.runtime.databinding.ItemSearchResultNormalBinding;
 import com.titandev.runtime.databinding.ViewBottomNavBinding;
+import com.titandev.runtime.domain.NetworkReachability;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.tracking.TrackingSessionStore;
@@ -1264,6 +1266,13 @@ public class SearchResultsActivity extends AppCompatActivity {
             public void onLost(@NonNull Network network) {
                 runOnUiThread(SearchResultsActivity.this::handleConnectivityChanged);
             }
+
+            @Override
+            public void onCapabilitiesChanged(
+                    @NonNull Network network,
+                    @NonNull NetworkCapabilities networkCapabilities) {
+                runOnUiThread(SearchResultsActivity.this::handleConnectivityChanged);
+            }
         };
         try {
             connectivityManager.registerDefaultNetworkCallback(networkCallback);
@@ -1278,13 +1287,17 @@ public class SearchResultsActivity extends AppCompatActivity {
         }
         try {
             Network active = connectivityManager.getActiveNetwork();
-            if (active == null) {
-                return false;
-            }
-            NetworkCapabilities capabilities =
-                    connectivityManager.getNetworkCapabilities(active);
-            return capabilities != null
+            NetworkCapabilities capabilities = active == null
+                    ? null : connectivityManager.getNetworkCapabilities(active);
+            boolean hasInternet = capabilities != null
                     && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            boolean hasValidated = capabilities != null
+                    && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            return NetworkReachability.isOnline(
+                    active != null,
+                    hasInternet,
+                    hasValidated,
+                    OsmMapProvider.isLocalOsmOverrideConfigured());
         } catch (RuntimeException ignored) {
             return true;
         }
