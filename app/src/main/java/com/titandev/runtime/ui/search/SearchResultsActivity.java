@@ -1350,6 +1350,6 @@ public class SearchResultsActivity extends AppCompatActivity {
                 database.routeDao().getAllRoutesSync(),
                 database.stopDao().getAllStopsSync(),
                 database.routeDao().getAllRouteStopsSync(),
-                database.tripDao().getAllTripsSync());
+                database.tripDao().getCompletedTripsForScheduleSync());
     }
 }

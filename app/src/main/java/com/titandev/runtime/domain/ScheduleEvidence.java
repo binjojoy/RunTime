@@ -15,13 +15,14 @@ import java.util.regex.Pattern;
 /**
  * Pure-Java schedule evidence for saved buses and routes.
  *
- * <p>RunTime has no verified timetable feed. This model keeps four evidence levels distinct:</p>
- * <ul>
- *   <li>a user-entered usual departure stored on a saved bus;</li>
- *   <li>an observed departure pattern learned only from enough valid completed trips;</li>
- *   <li>a predicted next departure derived from that learned pattern when enough evidence exists;</li>
- *   <li>a verified schedule, which is explicitly unavailable in the current local-only app.</li>
- * </ul>
+ * <p>RunTime has no verified timetable or live departure feed. This model keeps three real
+ * evidence states distinct: a user-entered usual departure stored on a saved bus, a broad
+ * overall typical departure learned only from enough valid completed trips, and no evidence.
+ * A verified schedule is explicitly unavailable in the current local-only app.</p>
+ *
+ * <p>The learned typical departure aggregates all eligible observations on the route/service
+ * class or bus; it is intentionally <em>not</em> split into weekday/weekend or departure-window
+ * cohorts, so callers must label it as an overall pattern rather than a live prediction.</p>
  *
  * <p>Learning uses only completed, non-manual, non-synthetic trips with an observed route-origin
  * departure and a valid completion timestamp. Inferred or request-time departure fallbacks are
@@ -101,8 +102,6 @@ public final class ScheduleEvidence {
         public final Integer learnedRouteTypicalMinuteOfDay;
         @Nullable
         public final Integer learnedBusTypicalMinuteOfDay;
-        @Nullable
-        public final Integer predictedNextDepartureMinuteOfDay;
         public final boolean learnedFromBusHistory;
         public final boolean verifiedScheduleAvailable;
 
@@ -113,7 +112,6 @@ public final class ScheduleEvidence {
                                  int eligibleBusTripCount,
                                  @Nullable Integer learnedRouteTypicalMinuteOfDay,
                                  @Nullable Integer learnedBusTypicalMinuteOfDay,
-                                 @Nullable Integer predictedNextDepartureMinuteOfDay,
                                  boolean learnedFromBusHistory,
                                  boolean verifiedScheduleAvailable) {
             this.routeId = routeId;
@@ -123,7 +121,6 @@ public final class ScheduleEvidence {
             this.eligibleBusTripCount = eligibleBusTripCount;
             this.learnedRouteTypicalMinuteOfDay = learnedRouteTypicalMinuteOfDay;
             this.learnedBusTypicalMinuteOfDay = learnedBusTypicalMinuteOfDay;
-            this.predictedNextDepartureMinuteOfDay = predictedNextDepartureMinuteOfDay;
             this.learnedFromBusHistory = learnedFromBusHistory;
             this.verifiedScheduleAvailable = verifiedScheduleAvailable;
         }
@@ -143,10 +140,6 @@ public final class ScheduleEvidence {
                     ? learnedBusTypicalMinuteOfDay : learnedRouteTypicalMinuteOfDay;
         }
 
-        public boolean hasPredictedDeparture() {
-            return predictedNextDepartureMinuteOfDay != null;
-        }
-
         public int evidenceTripCount() {
             return learnedFromBusHistory
                     ? eligibleBusTripCount : eligibleRouteClassTripCount;
@@ -155,7 +148,14 @@ public final class ScheduleEvidence {
 
     /**
      * Returns true only for a completed, non-manual, non-synthetic trip with an observed
-     * route-origin departure and a completion timestamp after that departure.
+     * route-origin departure and a completion timestamp after that departure. Partial
+     * (early-alighting), incomplete, inferred-departure and manually edited trips are excluded;
+     * callers also supply only trips that passed the schedule DAO's non-inferred, non-manual
+     * observed stop-log window check.
+     *
+     * <p>Departure local times are derived from the stored instant with the supplied
+     * {@link ZoneId}. A timezone change reinterprets past instants in the current zone; daylight
+     * saving does not alter the stored instant.</p>
      */
     public static boolean isValidObservation(@Nullable TripObservation trip) {
         if (trip == null || trip.isManualEntry || trip.isSyntheticDebugData) {
@@ -218,8 +218,6 @@ public final class ScheduleEvidence {
         Integer busTypical = busCount >= MIN_OBSERVATIONS
                 ? circularMeanMinute(busDepartureMinutes) : null;
         boolean learnedFromBus = busTypical != null;
-        Integer learnedTypical = learnedFromBus ? busTypical : routeTypical;
-        Integer predicted = learnedTypical;
 
         return new BusScheduleState(
                 safeRouteId,
@@ -229,7 +227,6 @@ public final class ScheduleEvidence {
                 busCount,
                 routeTypical,
                 busTypical,
-                predicted,
                 learnedFromBus,
                 false);
     }

@@ -119,8 +119,11 @@ public class RoutesResourceTest {
         }
         assertTrue(strings.contains("not a verified timetable"));
         assertTrue(strings.contains("<string name=\"routes_no_matches_title\">"));
+        assertTrue(strings.contains("overall pattern"));
         assertFalse("Routes must not claim a verified public timetable",
                 strings.contains("Verified timetable available"));
+        assertFalse("No copy may claim a live feed or prediction",
+                strings.contains("Predicted departure") || strings.contains("Predicted ~"));
 
         String combined = fragment + adapter;
         String[] sampleData = {

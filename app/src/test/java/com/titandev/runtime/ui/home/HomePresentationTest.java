@@ -429,6 +429,28 @@ public class HomePresentationTest {
     }
 
     @Test
+    public void selectSchedule_prefersUserEnteredUsualOverLearnedPattern() {
+        HomePresentation.ScheduleInput input = baseScheduleInput();
+        BusEntity bus = bus(5L, 17 * 60 + 30, ServiceClass.ORD);
+        input.buses = Collections.singletonList(bus);
+        input.busRoutes = Collections.singletonList(new BusRouteEntity(5L, "route-1"));
+        input.nowMinuteOfDay = 6 * 60;
+        input.completedTrips = Arrays.asList(
+                completedTrip("route-1", 5L, ServiceClass.ORD,
+                        utc(2026, 2, 2, 8, 0), utc(2026, 2, 2, 9, 0), null, null, false, false),
+                completedTrip("route-1", 5L, ServiceClass.ORD,
+                        utc(2026, 2, 3, 8, 2), utc(2026, 2, 3, 9, 2), null, null, false, false),
+                completedTrip("route-1", 5L, ServiceClass.ORD,
+                        utc(2026, 2, 4, 7, 58), utc(2026, 2, 4, 8, 58), null, null, false, false));
+
+        HomePresentation.ScheduleContent content = HomePresentation.selectSchedule(input);
+
+        assertNotNull(content);
+        assertEquals(HomePresentation.ScheduleEvidenceKind.USUAL, content.evidenceKind);
+        assertEquals(17 * 60 + 30, content.departureMinuteOfDay);
+    }
+
+    @Test
     public void selectSchedule_withoutEvidenceOrBusLinkReturnsNullForHonestEmptyState() {
         HomePresentation.ScheduleInput input = baseScheduleInput();
         input.nowMinuteOfDay = 8 * 60;

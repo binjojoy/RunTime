@@ -50,6 +50,10 @@ public class SearchResultsResourceTest {
         assertTrue(strings.contains("Track live"));
         assertTrue(model.contains("Usually departs at"));
         assertTrue(model.contains("Usual departure not recorded"));
+        assertTrue(model.contains("(overall pattern)"));
+        assertTrue(model.contains("User-entered"));
+        assertTrue("Approved friendly label must stay Next bus",
+                strings.contains("<string name=\"search_results_next_bus\">Next bus</string>"));
         assertTrue(strings.contains("No saved buses for this route"));
         assertTrue(strings.contains("Manage buses in Routes"));
         assertTrue(strings.contains("Could not load saved buses"));

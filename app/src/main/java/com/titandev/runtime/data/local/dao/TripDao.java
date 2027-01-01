@@ -78,6 +78,32 @@ public interface TripDao {
             + "ORDER BY t.actualCompletionMillis DESC")
     LiveData<List<TripEntity>> observeCompletedTripsForSchedule();
 
+    /**
+     * Synchronous twin of {@link #observeCompletedTripsForSchedule()} for screens that load a
+     * local snapshot off the main thread (Search Results). Applies exactly the same completed,
+     * non-manual, non-synthetic, observed-departure and observed in-window stop-log rules so
+     * every schedule surface evaluates the same evidence set.
+     */
+    @Query("SELECT t.* FROM trips t WHERE t.journeyStatus = 'COMPLETED' "
+            + "AND t.journeyOutcome = 'DESTINATION_REACHED' "
+            + "AND t.actualCompletionMillis IS NOT NULL "
+            + "AND t.observedOriginDepartureMillis IS NOT NULL "
+            + "AND t.observedOriginDepartureMillis > 0 "
+            + "AND t.observedOriginDepartureMillis < t.actualCompletionMillis "
+            + "AND t.isSyntheticDebugData = 0 AND t.isManualEntry = 0 "
+            + "AND EXISTS (SELECT 1 FROM stop_time_logs l WHERE l.tripId = t.tripId "
+            + "AND l.stopId IS NOT NULL AND TRIM(l.stopId) != '' "
+            + "AND l.isPassageInferred = 0 AND l.isManuallyEdited = 0 "
+            + "AND (l.timingSource IS NULL OR UPPER(l.timingSource) "
+            + "NOT IN ('INFERRED_PASSAGE', 'MANUAL')) "
+            + "AND l.actualReachMillis > 0 "
+            + "AND l.actualReachMillis >= t.observedOriginDepartureMillis "
+            + "AND l.actualReachMillis <= t.actualCompletionMillis "
+            + "AND (l.actualLeaveMillis <= 0 OR (l.actualLeaveMillis >= l.actualReachMillis "
+            + "AND l.actualLeaveMillis <= t.actualCompletionMillis))) "
+            + "ORDER BY t.actualCompletionMillis DESC")
+    List<TripEntity> getCompletedTripsForScheduleSync();
+
     @Query("SELECT t.*, r.routeName AS routeName, b.displayName AS busDisplayName, "
             + "so.stopName AS originStopName, so.stopCode AS originStopCode, "
             + "sd.stopName AS destinationStopName, sd.stopCode AS destinationStopCode, "

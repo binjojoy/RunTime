@@ -264,7 +264,6 @@ public class CoreIntegrationRegressionTest {
         assertEquals(Integer.valueOf(8 * 60), state.learnedBusTypicalMinuteOfDay);
         assertNotNull(state.learnedRouteTypicalMinuteOfDay);
         assertEquals(state.learnedBusTypicalMinuteOfDay, state.learnedTypicalMinuteOfDay());
-        assertEquals(Integer.valueOf(8 * 60), state.predictedNextDepartureMinuteOfDay);
         assertEquals(Integer.valueOf(8 * 60 + 30), state.userEnteredUsualDepartureMinuteOfDay);
         assertFalse(state.verifiedScheduleAvailable);
         assertEquals(485, ScheduleEvidence.parseMinuteOfDay("08:05").intValue());

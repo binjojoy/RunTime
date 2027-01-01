@@ -366,8 +366,7 @@ public final class HomePresentation {
 
     public enum ScheduleEvidenceKind {
         USUAL,
-        LEARNED,
-        PREDICTED
+        LEARNED
     }
 
     public enum ScheduleSectionState {
@@ -435,8 +434,8 @@ public final class HomePresentation {
 
     /**
      * Selects the next saved bus departure that has real local schedule evidence. User-entered
-     * usual departures are preferred for a bus, then locally learned patterns, then predictions.
-     * Verified timetables are never assumed.
+     * usual departures are preferred for a bus, then a broad locally learned typical departure.
+     * There is no verified timetable, live feed or separate prediction layer.
      */
     @Nullable
     public static ScheduleContent selectSchedule(@Nullable ScheduleInput input) {
@@ -524,16 +523,12 @@ public final class HomePresentation {
                 } else if (state.learnedTypicalMinuteOfDay() != null) {
                     kind = ScheduleEvidenceKind.LEARNED;
                     departureMinute = state.learnedTypicalMinuteOfDay();
-                } else if (state.predictedNextDepartureMinuteOfDay != null) {
-                    kind = ScheduleEvidenceKind.PREDICTED;
-                    departureMinute = state.predictedNextDepartureMinuteOfDay;
                 } else {
                     continue;
                 }
                 departureMinute = normalizeMinute(departureMinute);
                 int delta = (departureMinute - nowMinute + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-                int priority = kind == ScheduleEvidenceKind.USUAL ? 0
-                        : kind == ScheduleEvidenceKind.LEARNED ? 1 : 2;
+                int priority = kind == ScheduleEvidenceKind.USUAL ? 0 : 1;
                 boolean better = best == null
                         || delta < bestDelta
                         || (delta == bestDelta && priority < bestPriority)

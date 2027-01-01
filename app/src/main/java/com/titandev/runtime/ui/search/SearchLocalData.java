@@ -18,7 +18,9 @@ import java.util.Map;
 
 /**
  * Immutable snapshot of locally saved routes/stops/buses/trips loaded from Room for Search
- * lookups and schedule evidence.
+ * lookups and schedule evidence. Search Results loads only schedule-eligible trips (completed,
+ * non-manual, non-synthetic, observed departure, observed in-window stop log) with the same DAO
+ * rules used by Home and Routes; there is no live timetable feed.
  */
 public final class SearchLocalData {
 

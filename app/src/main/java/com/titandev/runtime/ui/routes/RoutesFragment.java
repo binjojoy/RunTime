@@ -805,7 +805,8 @@ public class RoutesFragment extends Fragment {
                 if (learned != null) {
                     return getString(
                             R.string.routes_evidence_learned,
-                            RouteScheduleFormatter.formatDeparture12Hour(learned));
+                            RouteScheduleFormatter.formatDeparture12Hour(learned),
+                            state.evidenceTripCount());
                 }
             }
         }

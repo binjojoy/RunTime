@@ -43,10 +43,9 @@
     <string name="home_schedule_title">Scheduled for now</string>
     <string name="home_schedule_view_all">View all</string>
     <string name="home_schedule_evidence_usual">Usual departure</string>
-    <string name="home_schedule_evidence_learned">Locally learned pattern</string>
-    <string name="home_schedule_evidence_predicted">Predicted departure</string>
-    <string name="home_schedule_depart_usual">Departs</string>
-    <string name="home_schedule_depart_predicted">Departs</string>
+    <string name="home_schedule_evidence_learned">Locally learned overall pattern</string>
+    <string name="home_schedule_evidence_learned_format">%1$s &#183; %2$d journeys</string>
+    <string name="home_schedule_depart_usual">Usually departs at</string>
     <string name="home_schedule_bus_meta_format">%1$s · %2$s</string>
     <string name="home_schedule_arrival_label">Arrival by</string>
     <string name="home_schedule_track_live">Track live</string>
@@ -706,7 +705,7 @@
     <string name="routes_card_buses_one">1 bus</string>
     <string name="routes_card_buses_many">%1$d buses</string>
     <string name="routes_evidence_usual_departure">Usual departure &#183; %1$s</string>
-    <string name="routes_evidence_learned">Learned departure &#183; ~%1$s</string>
+    <string name="routes_evidence_learned">Learned overall departure &#183; ~%1$s &#183; %2$d trips</string>
     <string name="routes_evidence_insufficient">Not enough journeys to estimate a usual departure</string>
     <string name="routes_view_buses">View Buses</string>
     <string name="routes_route_actions_cd">Route actions</string>
@@ -1178,13 +1177,11 @@
     <string name="routes_manage_buses_action">Buses</string>
     <string name="routes_no_buses_attached">No saved buses attached. Open Buses to add or attach one.</string>
     <string name="routes_bus_schedule_line_format">%1$s: %2$s</string>
-    <string name="routes_schedule_usual_format">Usual %1$s (user-entered)</string>
+    <string name="routes_schedule_usual_format">Usually departs at %1$s (user-entered)</string>
     <string name="routes_schedule_no_usual">No usual departure entered</string>
-    <string name="routes_schedule_learned_format">Learned ~%1$s (%2$d completed trips)</string>
-    <string name="routes_schedule_learned_bus_format">Learned ~%1$s (%2$d completed trips on this bus)</string>
+    <string name="routes_schedule_learned_format">Usually departs at ~%1$s (overall pattern from %2$d completed trips)</string>
+    <string name="routes_schedule_learned_bus_format">Usually departs at ~%1$s (overall pattern from %2$d completed trips on this bus)</string>
     <string name="routes_schedule_insufficient_format">Not enough completed trips to learn (%1$d of %2$d)</string>
-    <string name="routes_schedule_predicted_format">Predicted ~%1$s</string>
-    <string name="routes_schedule_no_prediction">No predicted departure</string>
     <string name="routes_schedule_verified_unavailable">Verified timetable unavailable</string>
 
     <string name="routes_bus_link_failed">Could not update this bus route link. Please try again.</string>

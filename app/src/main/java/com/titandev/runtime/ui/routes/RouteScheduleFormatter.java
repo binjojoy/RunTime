@@ -153,9 +153,10 @@ public final class RouteScheduleFormatter {
     }
 
     /**
-     * Builds a concise but explicit schedule line separating user-entered departure, learned
-     * pattern (only with enough valid completed trips), and predicted departure. Verified
-     * schedules are never inferred here; the Routes UI shows a separate unavailable note.
+     * Builds a concise but explicit schedule line separating user-entered departure and the
+     * broad overall learned pattern (only with enough valid completed trips). No live feed,
+     * verified timetable or separate prediction value exists; the Routes UI shows a separate
+     * unavailable note.
      */
     @NonNull
     public static String scheduleSummary(@NonNull Context context,
@@ -164,8 +165,7 @@ public final class RouteScheduleFormatter {
         if (state.userEnteredUsualDepartureMinuteOfDay != null) {
             parts.add(context.getString(
                     R.string.routes_schedule_usual_format,
-                    ScheduleEvidence.formatMinuteOfDay(
-                            state.userEnteredUsualDepartureMinuteOfDay)));
+                    formatDeparture12Hour(state.userEnteredUsualDepartureMinuteOfDay)));
         } else {
             parts.add(context.getString(R.string.routes_schedule_no_usual));
         }
@@ -175,12 +175,12 @@ public final class RouteScheduleFormatter {
             if (state.learnedFromBusHistory) {
                 parts.add(context.getString(
                         R.string.routes_schedule_learned_bus_format,
-                        ScheduleEvidence.formatMinuteOfDay(learnedMinute),
+                        formatDeparture12Hour(learnedMinute),
                         state.eligibleBusTripCount));
             } else {
                 parts.add(context.getString(
                         R.string.routes_schedule_learned_format,
-                        ScheduleEvidence.formatMinuteOfDay(learnedMinute),
+                        formatDeparture12Hour(learnedMinute),
                         state.eligibleRouteClassTripCount));
             }
         } else {
@@ -188,15 +188,6 @@ public final class RouteScheduleFormatter {
                     R.string.routes_schedule_insufficient_format,
                     state.eligibleRouteClassTripCount,
                     ScheduleEvidence.MIN_OBSERVATIONS));
-        }
-
-        if (state.predictedNextDepartureMinuteOfDay != null) {
-            parts.add(context.getString(
-                    R.string.routes_schedule_predicted_format,
-                    ScheduleEvidence.formatMinuteOfDay(
-                            state.predictedNextDepartureMinuteOfDay)));
-        } else {
-            parts.add(context.getString(R.string.routes_schedule_no_prediction));
         }
         return TextUtils.join(" \u00b7 ", parts);
     }

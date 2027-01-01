@@ -90,7 +90,7 @@ public class SearchResultsModelTest {
         assertNotNull(usual);
         assertEquals(SearchResultsModel.EvidenceKind.USUAL, usual.evidenceKind);
         assertEquals("03:28 pm", usual.timeLabel);
-        assertEquals("Usually departs at 03:28 pm", usual.evidenceText);
+        assertEquals("Usually departs at 03:28 pm \u00b7 User-entered", usual.evidenceText);
         assertEquals("KSRTC", usual.operatorLabel());
         assertEquals("Fast Passenger", usual.serviceClassLabel());
         assertTrue(usual.metaText().startsWith("KSRTC \u00b7 "));
@@ -101,7 +101,7 @@ public class SearchResultsModelTest {
         assertNotNull(learned);
         assertEquals(SearchResultsModel.EvidenceKind.LEARNED, learned.evidenceKind);
         assertEquals("03:45 pm", learned.timeLabel);
-        assertEquals("Usually departs at 03:45 pm \u00b7 Learned from 3 journeys",
+        assertEquals("Usually departs at 03:45 pm \u00b7 Learned from 3 journeys (overall pattern)",
                 learned.evidenceText);
         assertEquals(3, learned.evidenceTripCount);
 
@@ -174,7 +174,7 @@ public class SearchResultsModelTest {
         SearchResultsModel.ResultItem learned = findItem(evaluation.allItems, 2L);
         assertNotNull(learned);
         assertEquals(SearchResultsModel.EvidenceKind.LEARNED, learned.evidenceKind);
-        assertEquals("Usually departs at 03:45 pm \u00b7 Learned from 3 journeys",
+        assertEquals("Usually departs at 03:45 pm \u00b7 Learned from 3 journeys (overall pattern)",
                 learned.evidenceText);
     }
 

@@ -587,14 +587,15 @@ public final class SearchResultsModel {
         if (usual != null) {
             kind = EvidenceKind.USUAL;
             timeLabel = formatTime12h(usual);
-            evidenceText = "Usually departs at " + timeLabel;
+            evidenceText = "Usually departs at " + timeLabel + " \u00b7 User-entered";
             sortMinute = normalizeMinute(usual);
         } else if (learned != null && evidenceCount >= ScheduleEvidence.MIN_OBSERVATIONS) {
             kind = EvidenceKind.LEARNED;
             timeLabel = formatTime12h(learned);
             evidenceText = "Usually departs at " + timeLabel
                     + " \u00b7 Learned from " + evidenceCount
-                    + (evidenceCount == 1 ? " journey" : " journeys");
+                    + (evidenceCount == 1 ? " journey" : " journeys")
+                    + " (overall pattern)";
             sortMinute = normalizeMinute(learned);
         } else {
             kind = EvidenceKind.UNRECORDED;
@@ -842,7 +843,7 @@ public final class SearchResultsModel {
             case USUAL:
                 return "Usual departure";
             case LEARNED:
-                return "Learned pattern";
+                return "Overall learned pattern";
             case UNRECORDED:
             default:
                 return "Not recorded";

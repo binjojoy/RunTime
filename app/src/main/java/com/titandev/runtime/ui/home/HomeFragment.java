@@ -114,6 +114,7 @@ public class HomeFragment extends Fragment {
     private List<BusEntity> buses = Collections.emptyList();
     private List<BusRouteEntity> busRoutes = Collections.emptyList();
     private List<TripHistoryRow> completedHistoryRows = Collections.emptyList();
+    private List<TripEntity> completedScheduleTrips = Collections.emptyList();
     @Nullable
     private JourneySuggestionRow pendingSuggestion;
     @Nullable
@@ -240,8 +241,12 @@ public class HomeFragment extends Fragment {
         db.tripDao().observeCompletedTripHistory().observe(getViewLifecycleOwner(), rows -> {
             completedHistoryRows = rows != null ? rows : Collections.emptyList();
             renderRecentJourneys();
-            renderSchedule();
         });
+        db.tripDao().observeCompletedTripsForSchedule().observe(
+                getViewLifecycleOwner(), rows -> {
+                    completedScheduleTrips = rows != null ? rows : Collections.emptyList();
+                    renderSchedule();
+                });
         db.journeySuggestionDao().observePendingSuggestionRows()
                 .observe(getViewLifecycleOwner(), rows -> {
                     pendingSuggestion = null;
@@ -411,13 +416,7 @@ public class HomeFragment extends Fragment {
         input.buses = buses;
         input.busRoutes = busRoutes;
         input.routeStopsByRoute = routeStopsByRoute;
-        List<TripEntity> completedTrips = new ArrayList<>();
-        for (TripHistoryRow row : completedHistoryRows) {
-            if (row != null && row.trip != null) {
-                completedTrips.add(row.trip);
-            }
-        }
-        input.completedTrips = completedTrips;
+        input.completedTrips = completedScheduleTrips;
         ZoneId zone = ZoneId.systemDefault();
         input.zoneId = zone;
         LocalTime now = LocalTime.now(zone);
@@ -436,11 +435,15 @@ public class HomeFragment extends Fragment {
             return;
         }
 
-        binding.tvScheduleEvidence.setText(scheduleEvidenceLabel(content.evidenceKind));
-        binding.tvScheduleDepartsLabel.setText(
-                content.evidenceKind == HomePresentation.ScheduleEvidenceKind.PREDICTED
-                        ? R.string.home_schedule_depart_predicted
-                        : R.string.home_schedule_depart_usual);
+        if (content.evidenceKind == HomePresentation.ScheduleEvidenceKind.LEARNED) {
+            binding.tvScheduleEvidence.setText(getString(
+                    R.string.home_schedule_evidence_learned_format,
+                    getString(R.string.home_schedule_evidence_learned),
+                    content.evidenceTripCount));
+        } else {
+            binding.tvScheduleEvidence.setText(scheduleEvidenceLabel(content.evidenceKind));
+        }
+        binding.tvScheduleDepartsLabel.setText(R.string.home_schedule_depart_usual);
         binding.tvScheduleDeparts.setText(
                 HomePresentation.formatMinuteOfDay(content.departureMinuteOfDay));
         binding.tvScheduleRoute.setText(content.routeTitle);
@@ -1317,8 +1320,6 @@ public class HomeFragment extends Fragment {
         switch (kind) {
             case LEARNED:
                 return R.string.home_schedule_evidence_learned;
-            case PREDICTED:
-                return R.string.home_schedule_evidence_predicted;
             case USUAL:
             default:
                 return R.string.home_schedule_evidence_usual;
