@@ -28,6 +28,7 @@ import com.titandev.runtime.databinding.ItemTimelineGroupToggleBinding;
 import com.titandev.runtime.databinding.ItemTimelineStopBinding;
 import com.titandev.runtime.domain.EtaPredictionEngine;
 import com.titandev.runtime.domain.HaltReason;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 import com.titandev.runtime.tracking.TrackingSessionStore;
 import com.titandev.runtime.ui.history.HistoryFormats;
@@ -566,6 +567,33 @@ public class TimelineStopAdapter extends ListAdapter<TimelineRows.Row, RecyclerV
                     meta.setSpan(new TypefaceSpan(medium), start, end,
                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
+            }
+            String coordinateNote = null;
+            if (item.stop != null) {
+                StopCoordinatePolicy.Quality quality = StopCoordinatePolicy.classify(
+                        item.stop.hasCoordinates,
+                        item.stop.latitude,
+                        item.stop.longitude,
+                        item.stop.coordinateStatus);
+                if (quality == StopCoordinatePolicy.Quality.UNRESOLVED) {
+                    coordinateNote = ctx.getString(R.string.timeline_stop_meta_unmapped);
+                } else if (quality == StopCoordinatePolicy.Quality.CONFLICT) {
+                    coordinateNote = ctx.getString(
+                            R.string.timeline_stop_meta_needs_confirmation);
+                } else if (quality == StopCoordinatePolicy.Quality.APPROXIMATE) {
+                    coordinateNote = ctx.getString(R.string.timeline_stop_meta_approximate);
+                }
+            }
+            if (coordinateNote != null) {
+                if (meta.length() > 0) {
+                    meta.append(" \u00b7 ");
+                }
+                int start = meta.length();
+                meta.append(coordinateNote);
+                int end = meta.length();
+                meta.setSpan(new ForegroundColorSpan(
+                                ContextCompat.getColor(ctx, R.color.rt_warning)),
+                        start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             String metaKey = baseMetaColor + "|" + activePassingHaltAlert + "|" + meta;
             if (!metaKey.equals(binding.tvStopMeta.getTag())) {

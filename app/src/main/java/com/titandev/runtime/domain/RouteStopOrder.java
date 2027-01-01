@@ -11,11 +11,12 @@ import java.util.List;
 /**
  * Recalculates ordered stop sequence metadata after add, edit, delete or reorder operations.
  *
- * <p>Mapped stops are projected onto the corridor polyline using {@link RouteSnapper}; the stored
- * coordinate remains the stop's actual coordinate and only progress/distance/baseline values are
- * derived from the projection. Unresolved stops ({@code hasCoordinates == false}) are never snapped,
- * including when their coordinate fields hold {@code 0.0} placeholders; their authored progress and
- * baseline values are preserved (or rescaled from authored progress if geometry exists).</p>
+ * <p>Mapped and approximate stops are projected onto the corridor polyline using
+ * {@link RouteSnapper}; the stored coordinate remains the stop's actual coordinate and only
+ * progress/distance/baseline values are derived from the projection. Unresolved and invalid stops
+ * (and conflicting pins that require confirmation) are never snapped, including when their
+ * coordinate fields hold placeholders; their authored progress and baseline values are preserved
+ * (or rescaled from authored progress if geometry exists).</p>
  */
 public final class RouteStopOrder {
 
@@ -32,20 +33,13 @@ public final class RouteStopOrder {
         boolean hasGeometry = polyline != null && polyline.size() >= 2;
         for (int index = 0; index < stops.size(); index++) {
             CorridorStop stop = stops.get(index);
-            boolean usableCoordinates = stop.hasCoordinates
-                    && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude);
             String normalizedCode = StopCodeRules.normalizeCode(stop.stopCode, stop.stopType);
-            String coordinateStatus = stop.coordinateStatus;
-            if (!usableCoordinates) {
-                if (stop.hasCoordinates) {
-                    coordinateStatus = "invalid_coordinates";
-                } else if (coordinateStatus == null || coordinateStatus.trim().isEmpty()
-                        || "mapped_bus_stop".equals(coordinateStatus)) {
-                    coordinateStatus = "unresolved";
-                }
-            } else if (coordinateStatus == null || coordinateStatus.trim().isEmpty()) {
-                coordinateStatus = "mapped_bus_stop";
-            }
+            String coordinateStatus = StopCoordinatePolicy.normalizeStatus(
+                    stop.hasCoordinates, stop.latitude, stop.longitude, stop.coordinateStatus);
+            boolean hasPin = StopCoordinatePolicy.hasPin(
+                    stop.hasCoordinates, stop.latitude, stop.longitude, stop.coordinateStatus);
+            boolean usableCoordinates = StopCoordinatePolicy.isUsableAnchor(
+                    stop.hasCoordinates, stop.latitude, stop.longitude, stop.coordinateStatus);
 
             double distanceKm = Double.isFinite(stop.distanceFromOriginKm)
                     ? Math.max(0.0, stop.distanceFromOriginKm) : 0.0;
@@ -88,7 +82,7 @@ public final class RouteStopOrder {
                     distanceKm,
                     offsetSec,
                     stop.source,
-                    usableCoordinates,
+                    hasPin,
                     coordinateStatus));
         }
         return result;

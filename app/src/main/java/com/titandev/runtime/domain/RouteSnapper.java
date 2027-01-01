@@ -1,5 +1,8 @@
 package com.titandev.runtime.domain;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.util.List;
 
 /**
@@ -18,12 +21,40 @@ public final class RouteSnapper {
         public final double latitude;
         public final double longitude;
         public final double distanceFromOriginKm;
+        @Nullable
+        public final String coordinateStatus;
 
         public StopNode(String stopId, double latitude, double longitude, double distanceFromOriginKm) {
+            this(stopId, latitude, longitude, distanceFromOriginKm, null);
+        }
+
+        public StopNode(
+                String stopId,
+                double latitude,
+                double longitude,
+                double distanceFromOriginKm,
+                @Nullable String coordinateStatus) {
             this.stopId = stopId;
             this.latitude = latitude;
             this.longitude = longitude;
             this.distanceFromOriginKm = distanceFromOriginKm;
+            this.coordinateStatus = coordinateStatus;
+        }
+
+        @NonNull
+        public StopCoordinatePolicy.Quality coordinateQuality() {
+            return StopCoordinatePolicy.classify(true, latitude, longitude, coordinateStatus);
+        }
+
+        public boolean isGpsMatchTarget() {
+            return StopCoordinatePolicy.isGpsMatchTarget(
+                    true, latitude, longitude, coordinateStatus);
+        }
+
+        /** Effective distance tolerance for this stop; zero means never a match target. */
+        public double matchRadiusMeters(double baseRadiusMeters) {
+            return StopCoordinatePolicy.matchRadiusMeters(
+                    coordinateQuality(), baseRadiusMeters);
         }
     }
 
@@ -69,6 +100,9 @@ public final class RouteSnapper {
             double lon,
             List<LatLngPoint> polyline,
             List<StopNode> stops) {
+        if (!GeoMath.isValidCoordinate(lat, lon)) {
+            return new SnapResult(0.0, 0.0, Double.MAX_VALUE, 0, -1, 0.0, true);
+        }
         if (polyline == null || polyline.size() < 2) {
             return snapToStopsOnly(lat, lon, stops);
         }
@@ -112,6 +146,9 @@ public final class RouteSnapper {
         if (stops != null) {
             for (int i = 0; i < stops.size(); i++) {
                 StopNode stop = stops.get(i);
+                if (stop == null || !stop.isGpsMatchTarget()) {
+                    continue;
+                }
                 double d = GeoMath.haversineMeters(lat, lon, stop.latitude, stop.longitude);
                 if (d < nearestStopDist) {
                     nearestStopDist = d;
@@ -138,15 +175,21 @@ public final class RouteSnapper {
         if (stops == null || stops.isEmpty()) {
             return new SnapResult(0.0, 0.0, Double.MAX_VALUE, 0, -1, 0.0, true);
         }
-        int nearestIdx = 0;
+        int nearestIdx = -1;
         double nearestDist = Double.MAX_VALUE;
         for (int i = 0; i < stops.size(); i++) {
             StopNode s = stops.get(i);
+            if (s == null || !s.isGpsMatchTarget()) {
+                continue;
+            }
             double d = GeoMath.haversineMeters(lat, lon, s.latitude, s.longitude);
             if (d < nearestDist) {
                 nearestDist = d;
                 nearestIdx = i;
             }
+        }
+        if (nearestIdx < 0) {
+            return new SnapResult(0.0, 0.0, Double.MAX_VALUE, 0, -1, 0.0, true);
         }
         double progress = stops.size() > 1 ? (double) nearestIdx / (stops.size() - 1) : 0.0;
         double distKm = stops.get(nearestIdx).distanceFromOriginKm;

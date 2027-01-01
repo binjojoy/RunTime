@@ -283,6 +283,42 @@ public class TripExportFormatterTest {
     }
 
     @Test
+    public void jsonExportPreservesCoordinateQualityAndHidesNonUsableCoordinates() {
+        StopEntity conflict = new StopEntity(
+                "stop_conflict", "Conflict Stop", null, StopType.PASSING_STOP, false,
+                10.11, 76.31, 30, null, "seed", true, "route_geometry_conflict");
+        StopEntity approximate = new StopEntity(
+                "stop_approx", "Approx Stop", null, StopType.PASSING_STOP, false,
+                10.12, 76.32, 30, null, "seed", true, "approximate_anchor");
+
+        String json = TripExportFormatter.buildJson(
+                buildTrip(), buildRoute(), buildBus(), conflict, approximate,
+                Collections.<StopTimeLogRow>emptyList(),
+                Collections.<TripTelemetrySampleEntity>emptyList());
+        JsonObject root = JsonParser.parseString(json).getAsJsonObject()
+                .getAsJsonObject("trip");
+        JsonObject origin = root.getAsJsonObject("origin");
+        JsonObject destination = root.getAsJsonObject("destination");
+        assertNotNull(root.toString(), origin);
+        assertNotNull(root.toString(), destination);
+        assertEquals("route_geometry_conflict",
+                origin.get("coordinateStatus").getAsString());
+        assertEquals("conflict", origin.get("coordinateQuality").getAsString());
+        assertTrue(origin.get("hasCoordinates").getAsBoolean());
+        assertFalse(origin.get("coordinatesUsable").getAsBoolean());
+        assertTrue(origin.get("latitude").isJsonNull());
+        assertTrue(origin.get("longitude").isJsonNull());
+
+        assertEquals("approximate_anchor",
+                destination.get("coordinateStatus").getAsString());
+        assertEquals("approximate", destination.get("coordinateQuality").getAsString());
+        assertTrue(destination.get("hasCoordinates").getAsBoolean());
+        assertTrue(destination.get("coordinatesUsable").getAsBoolean());
+        assertEquals(10.12, destination.get("latitude").getAsDouble(), 1e-9);
+        assertEquals(76.32, destination.get("longitude").getAsDouble(), 1e-9);
+    }
+
+    @Test
     public void partialJourneyExportsNoFullRouteExpectedDurationInAnyFormat() throws IOException {
         TripEntity partial = buildPartialTrip();
         StopEntity origin = buildStop("stop_origin", "Origin", "ORG", StopType.STAND);

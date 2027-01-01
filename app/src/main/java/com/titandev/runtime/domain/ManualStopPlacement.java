@@ -76,13 +76,7 @@ public final class ManualStopPlacement {
      * placeholder. Note that {@code hasCoordinates} must still be checked separately.
      */
     public static boolean isValidCoordinate(double latitude, double longitude) {
-        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)) {
-            return false;
-        }
-        if (latitude < -90.0 || latitude > 90.0 || longitude < -180.0 || longitude > 180.0) {
-            return false;
-        }
-        return !(Math.abs(latitude) < 1e-12 && Math.abs(longitude) < 1e-12);
+        return GeoMath.isValidCoordinate(latitude, longitude);
     }
 
     /**

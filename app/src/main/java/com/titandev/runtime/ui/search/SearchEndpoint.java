@@ -8,6 +8,7 @@ import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 
 import java.io.Serializable;
@@ -48,6 +49,9 @@ public final class SearchEndpoint implements Serializable {
 
     public final boolean hasCoordinates;
 
+    @Nullable
+    public final String coordinateStatus;
+
     @NonNull
     public final StopType stopType;
 
@@ -64,6 +68,21 @@ public final class SearchEndpoint implements Serializable {
             boolean hasCoordinates,
             @NonNull StopType stopType,
             @NonNull Origin origin) {
+        this(id, label, secondaryLabel, stopCode, latitude, longitude, hasCoordinates,
+                null, stopType, origin);
+    }
+
+    public SearchEndpoint(
+            @NonNull String id,
+            @NonNull String label,
+            @NonNull String secondaryLabel,
+            @Nullable String stopCode,
+            double latitude,
+            double longitude,
+            boolean hasCoordinates,
+            @Nullable String coordinateStatus,
+            @NonNull StopType stopType,
+            @NonNull Origin origin) {
         this.id = safe(id);
         this.label = safe(label).trim();
         this.secondaryLabel = safe(secondaryLabel).trim();
@@ -72,13 +91,18 @@ public final class SearchEndpoint implements Serializable {
         this.latitude = latitude;
         this.longitude = longitude;
         this.hasCoordinates = hasCoordinates;
+        this.coordinateStatus = coordinateStatus;
         this.origin = origin != null ? origin : Origin.SAVED_STOP;
     }
 
     @NonNull
     public static SearchEndpoint fromStop(@NonNull StopEntity stop) {
-        boolean mapped = stop.hasCoordinates
+        boolean valid = stop.hasCoordinates
                 && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude);
+        String status = StopCoordinatePolicy.normalizeStatus(
+                stop.hasCoordinates, stop.latitude, stop.longitude, stop.coordinateStatus);
+        boolean mapped = StopCoordinatePolicy.isUsableAnchor(
+                valid, stop.latitude, stop.longitude, status);
         String code = StopCodeRules.normalizeCode(stop.stopCode, stop.stopType);
         String hint = code != null && !code.isEmpty() ? "Saved stop \u00b7 " + code : "Saved stop";
         return new SearchEndpoint(
@@ -89,15 +113,25 @@ public final class SearchEndpoint implements Serializable {
                 stop.latitude,
                 stop.longitude,
                 mapped,
+                status,
                 stop.stopType,
                 Origin.SAVED_STOP);
     }
 
     @NonNull
     public static SearchEndpoint fromCatalogueStop(@NonNull SavedRouteSeed.Stop stop) {
-        boolean mapped = stop.latitude != null
+        boolean valid = stop.latitude != null
                 && stop.longitude != null
                 && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude);
+        double lat = stop.latitude != null ? stop.latitude : 0.0;
+        double lon = stop.longitude != null ? stop.longitude : 0.0;
+        String rawStatus = stop.coordinateStatus;
+        if ((rawStatus == null || rawStatus.trim().isEmpty())
+                && "resolved".equals(stop.resolution)) {
+            rawStatus = StopCoordinatePolicy.STATUS_MAPPED_BUS_STOP;
+        }
+        String status = StopCoordinatePolicy.normalizeStatus(valid, lat, lon, rawStatus);
+        boolean mapped = StopCoordinatePolicy.isUsableAnchor(valid, lat, lon, status);
         StopType type = StopType.PASSING_STOP;
         if (stop.stopType != null) {
             try {
@@ -115,9 +149,10 @@ public final class SearchEndpoint implements Serializable {
                 name,
                 "Local route catalogue",
                 null,
-                stop.latitude != null ? stop.latitude : 0.0,
-                stop.longitude != null ? stop.longitude : 0.0,
+                lat,
+                lon,
                 mapped,
+                status,
                 type,
                 Origin.LOCAL_CATALOGUE);
     }
@@ -131,8 +166,10 @@ public final class SearchEndpoint implements Serializable {
         if (secondary.equalsIgnoreCase(label)) {
             secondary = "Online place";
         }
-        boolean mapped = ManualStopPlacement.isValidCoordinate(
+        boolean valid = ManualStopPlacement.isValidCoordinate(
                 candidate.latitude, candidate.longitude);
+        boolean mapped = StopCoordinatePolicy.isUsableAnchor(
+                valid, candidate.latitude, candidate.longitude, null);
         return new SearchEndpoint(
                 candidate.placeId,
                 label,
@@ -141,6 +178,7 @@ public final class SearchEndpoint implements Serializable {
                 candidate.latitude,
                 candidate.longitude,
                 mapped,
+                null,
                 candidate.stopType,
                 Origin.ONLINE_PLACE);
     }
@@ -148,7 +186,8 @@ public final class SearchEndpoint implements Serializable {
     public boolean isValid() {
         return hasCoordinates
                 && !label.isEmpty()
-                && ManualStopPlacement.isValidCoordinate(latitude, longitude);
+                && StopCoordinatePolicy.isUsableAnchor(
+                        hasCoordinates, latitude, longitude, coordinateStatus);
     }
 
     /**

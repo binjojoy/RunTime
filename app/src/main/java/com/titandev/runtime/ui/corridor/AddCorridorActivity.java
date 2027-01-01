@@ -70,6 +70,7 @@ import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.RouteStopOrder;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 import com.titandev.runtime.ui.RunTimeTypography;
 import com.titandev.runtime.ui.bus.BusFormContract;
@@ -1305,7 +1306,9 @@ public class AddCorridorActivity extends AppCompatActivity {
         if (stops.size() >= 2) {
             CorridorStop first = stops.get(0);
             CorridorStop last = stops.get(stops.size() - 1);
-            if (!first.hasCoordinates || !last.hasCoordinates) {
+            // Unresolved or conflicting endpoints cannot be saved; unresolved intermediate stops
+            // remain allowed and are preserved as explicitly unresolved rows.
+            if (!isEndpointUsable(first) || !isEndpointUsable(last)) {
                 issues.add(new ValidationIssue(
                         R.string.add_corridor_validation_unmapped_endpoints_title,
                         R.string.add_corridor_validation_unmapped_endpoints_desc,
@@ -1316,6 +1319,7 @@ public class AddCorridorActivity extends AppCompatActivity {
             boolean missingName = false;
             boolean invalidCoordinates = false;
             boolean needsConfirmation = false;
+            boolean approximatePins = false;
             for (CorridorStop stop : stops) {
                 String id = stop.stopId == null ? "" : stop.stopId.trim();
                 if (id.isEmpty() || !stopIds.add(id)) {
@@ -1324,18 +1328,25 @@ public class AddCorridorActivity extends AppCompatActivity {
                 if (stop.stopName == null || stop.stopName.trim().isEmpty()) {
                     missingName = true;
                 }
-                if (stop.hasCoordinates
-                        && !ManualStopPlacement.isValidCoordinate(
-                                stop.latitude, stop.longitude)) {
+                String status = StopCoordinatePolicy.normalizeStatus(
+                        stop.hasCoordinates,
+                        stop.latitude,
+                        stop.longitude,
+                        stop.coordinateStatus);
+                if (StopCoordinatePolicy.STATUS_INVALID.equals(status)) {
                     invalidCoordinates = true;
                 }
-                String status = stop.coordinateStatus == null ? "" : stop.coordinateStatus;
-                if ("location_conflict".equals(status)
-                        || "route_geometry_conflict".equals(status)
-                        || "manual_confirmation_required".equals(status)
+                StopCoordinatePolicy.Quality quality = StopCoordinatePolicy.classify(
+                        stop.hasCoordinates,
+                        stop.latitude,
+                        stop.longitude,
+                        stop.coordinateStatus);
+                if (quality == StopCoordinatePolicy.Quality.CONFLICT
                         || "candidate_match".equals(status)
                         || "multiple_platform_candidate".equals(status)) {
                     needsConfirmation = true;
+                } else if (quality == StopCoordinatePolicy.Quality.APPROXIMATE) {
+                    approximatePins = true;
                 }
             }
             if (duplicateIds) {
@@ -1368,6 +1379,12 @@ public class AddCorridorActivity extends AppCompatActivity {
                         R.string.add_corridor_validation_confirm_desc,
                         false));
             }
+            if (approximatePins) {
+                issues.add(new ValidationIssue(
+                        R.string.add_corridor_validation_approximate_title,
+                        R.string.add_corridor_validation_approximate_desc,
+                        false));
+            }
         }
         if (state.fetchedCorridor != null && !state.lastFetchNoRoute) {
             boolean geometryMissing = state.fetchedCorridor.polylineEncoded == null
@@ -1384,11 +1401,36 @@ public class AddCorridorActivity extends AppCompatActivity {
         return issues;
     }
 
+    private static boolean isEndpointUsable(@Nullable CorridorStop stop) {
+        if (stop == null) {
+            return false;
+        }
+        return StopCoordinatePolicy.isUsableAnchor(
+                stop.hasCoordinates,
+                stop.latitude,
+                stop.longitude,
+                stop.coordinateStatus)
+                && !StopCoordinatePolicy.isConflict(
+                stop.hasCoordinates,
+                stop.latitude,
+                stop.longitude,
+                stop.coordinateStatus);
+    }
+
     private static boolean isOutOfOrder(@NonNull List<CorridorStop> stops) {
         for (int index = 1; index < stops.size(); index++) {
             CorridorStop previous = stops.get(index - 1);
             CorridorStop current = stops.get(index);
-            if (previous.hasCoordinates && current.hasCoordinates
+            if (StopCoordinatePolicy.isUsableAnchor(
+                    previous.hasCoordinates,
+                    previous.latitude,
+                    previous.longitude,
+                    previous.coordinateStatus)
+                    && StopCoordinatePolicy.isUsableAnchor(
+                    current.hasCoordinates,
+                    current.latitude,
+                    current.longitude,
+                    current.coordinateStatus)
                     && Double.isFinite(previous.distanceFromOriginKm)
                     && Double.isFinite(current.distanceFromOriginKm)
                     && current.distanceFromOriginKm + 0.01 < previous.distanceFromOriginKm) {
@@ -2025,7 +2067,11 @@ public class AddCorridorActivity extends AppCompatActivity {
         if (binding != null && !isFinishing() && !isDestroyed()) {
             int unresolvedCount = 0;
             for (CorridorStop stop : corridor.orderedStops) {
-                if (!stop.hasCoordinates) {
+                if (StopCoordinatePolicy.classify(
+                        stop.hasCoordinates,
+                        stop.latitude,
+                        stop.longitude,
+                        stop.coordinateStatus) == StopCoordinatePolicy.Quality.UNRESOLVED) {
                     unresolvedCount++;
                 }
             }
@@ -2814,9 +2860,11 @@ public class AddCorridorActivity extends AppCompatActivity {
         dialogBinding.spManualStopPosition.setSelection(initialPosition);
 
         final ManualLocationSelection selection = new ManualLocationSelection();
-        if (existing != null && existing.hasCoordinates
-                && ManualStopPlacement.isValidCoordinate(
-                existing.latitude, existing.longitude)) {
+        if (existing != null && StopCoordinatePolicy.hasPin(
+                existing.hasCoordinates,
+                existing.latitude,
+                existing.longitude,
+                existing.coordinateStatus)) {
             selection.latitude = existing.latitude;
             selection.longitude = existing.longitude;
             selection.label = existing.stopName != null && !existing.stopName.trim().isEmpty()
@@ -2879,14 +2927,18 @@ public class AddCorridorActivity extends AppCompatActivity {
                     ? neighbors.get(insertionIndex - 1) : null;
             CorridorStop next = insertionIndex >= 0 && insertionIndex < neighbors.size()
                     ? neighbors.get(insertionIndex) : null;
-            if (previous != null && previous.hasCoordinates
-                    && ManualStopPlacement.isValidCoordinate(
-                    previous.latitude, previous.longitude)) {
+            if (previous != null && StopCoordinatePolicy.isUsableAnchor(
+                    previous.hasCoordinates,
+                    previous.latitude,
+                    previous.longitude,
+                    previous.coordinateStatus)) {
                 biasLat = previous.latitude;
                 biasLon = previous.longitude;
-            } else if (next != null && next.hasCoordinates
-                    && ManualStopPlacement.isValidCoordinate(
-                    next.latitude, next.longitude)) {
+            } else if (next != null && StopCoordinatePolicy.isUsableAnchor(
+                    next.hasCoordinates,
+                    next.latitude,
+                    next.longitude,
+                    next.coordinateStatus)) {
                 biasLat = next.latitude;
                 biasLon = next.longitude;
             }
@@ -2998,7 +3050,11 @@ public class AddCorridorActivity extends AppCompatActivity {
             int target = Math.max(0, Math.min(selectedPosition, maxPosition));
             boolean needsPlacementValidation = !isEdit
                     || existing == null
-                    || !existing.hasCoordinates
+                    || !StopCoordinatePolicy.isUsableAnchor(
+                            existing.hasCoordinates,
+                            existing.latitude,
+                            existing.longitude,
+                            existing.coordinateStatus)
                     || selection.locationChanged
                     || target != editPosition;
             List<CorridorStop> neighbors = new ArrayList<>(currentItems);
@@ -3065,7 +3121,11 @@ public class AddCorridorActivity extends AppCompatActivity {
                 offsetSec = existing.mapBaselineOffsetSec;
                 coordinateStatus = existing.coordinateStatus;
                 source = existing.source;
-                hasCoordinates = true;
+                hasCoordinates = StopCoordinatePolicy.hasPin(
+                        existing.hasCoordinates,
+                        existing.latitude,
+                        existing.longitude,
+                        existing.coordinateStatus);
             }
 
             boolean isFareStage = type != StopType.PASSING_STOP;

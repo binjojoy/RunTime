@@ -96,10 +96,12 @@ public final class RouteMatcher {
             effectivePolyline.addAll(polyline);
         }
         if (effectivePolyline.size() < 2 && this.stops.size() >= 2) {
-            // Fall back to the mapped stop chain when no usable polyline exists.
+            // Fall back to the match-target stop chain when no usable polyline exists.
             effectivePolyline.clear();
             for (RouteSnapper.StopNode stop : this.stops) {
-                effectivePolyline.add(new LatLngPoint(stop.latitude, stop.longitude));
+                if (stop != null && stop.isGpsMatchTarget()) {
+                    effectivePolyline.add(new LatLngPoint(stop.latitude, stop.longitude));
+                }
             }
         }
         this.polyline = Collections.unmodifiableList(effectivePolyline);
@@ -185,6 +187,12 @@ public final class RouteMatcher {
             double accuracyMeters,
             double speedKmh,
             long timestampMillis) {
+        if (!GeoMath.isValidCoordinate(latitude, longitude)) {
+            RouteSnapper.SnapResult invalidSnap = new RouteSnapper.SnapResult(
+                    0.0, 0.0, Double.MAX_VALUE, 0, -1, 0.0, true);
+            return new MatchResult(MatchStatus.OFF_ROUTE, false, true, invalidSnap,
+                    baseOffRouteThresholdMeters, 0.0);
+        }
         if (!hasGeometry()) {
             RouteSnapper.SnapResult empty = new RouteSnapper.SnapResult(
                     0.0, 0.0, Double.MAX_VALUE, 0, nearestStopIndex(latitude, longitude),
@@ -481,6 +489,9 @@ public final class RouteMatcher {
         double best = Double.MAX_VALUE;
         for (int i = 0; i < stops.size(); i++) {
             RouteSnapper.StopNode stop = stops.get(i);
+            if (stop == null || !stop.isGpsMatchTarget()) {
+                continue;
+            }
             double d = GeoMath.haversineMeters(
                     latitude, longitude, stop.latitude, stop.longitude);
             if (d < best) {

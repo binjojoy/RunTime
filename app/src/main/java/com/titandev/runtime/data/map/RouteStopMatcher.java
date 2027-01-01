@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import com.titandev.runtime.domain.GeoMath;
 import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.RouteSnapper;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 
 import java.util.ArrayList;
@@ -115,6 +116,12 @@ public final class RouteStopMatcher {
         List<Matched> matched = new ArrayList<>();
         int rejectedOffRouteCount = 0;
         for (OverpassStop candidate : uniqueCandidates) {
+            if (candidate == null
+                    || !GeoMath.isValidCoordinate(
+                            candidate.getLatitude(), candidate.getLongitude())) {
+                rejectedOffRouteCount++;
+                continue;
+            }
             RouteSnapper.SnapResult snap = RouteSnapper.snap(
                     candidate.getLatitude(), candidate.getLongitude(), polyline, null);
             if (snap.distanceOffRouteMeters > MAX_SNAP_DISTANCE_METERS) {
@@ -197,6 +204,7 @@ public final class RouteStopMatcher {
     }
 
     private static CorridorStop createSyntheticOrigin(PlaceCandidate origin, int sequenceOrder) {
+        boolean valid = GeoMath.isValidCoordinate(origin.latitude, origin.longitude);
         return new CorridorStop(
                 origin.placeId,
                 origin.shortName,
@@ -208,11 +216,15 @@ public final class RouteStopMatcher {
                 sequenceOrder,
                 0.0,
                 0L,
-                "OSM");
+                "OSM",
+                valid,
+                StopCoordinatePolicy.normalizeStatus(
+                        valid, origin.latitude, origin.longitude, "mapped_bus_stop"));
     }
 
     private static CorridorStop createSyntheticDestination(
             PlaceCandidate destination, double totalDistanceKm, long totalDurationSec, int sequenceOrder) {
+        boolean valid = GeoMath.isValidCoordinate(destination.latitude, destination.longitude);
         return new CorridorStop(
                 destination.placeId,
                 destination.shortName,
@@ -224,7 +236,10 @@ public final class RouteStopMatcher {
                 sequenceOrder,
                 totalDistanceKm,
                 totalDurationSec,
-                "OSM");
+                "OSM",
+                valid,
+                StopCoordinatePolicy.normalizeStatus(
+                        valid, destination.latitude, destination.longitude, "mapped_bus_stop"));
     }
 
     private static CorridorStop buildMatchedStop(
@@ -245,6 +260,8 @@ public final class RouteStopMatcher {
                 sequenceOrder,
                 matched.distanceAlongKm,
                 offsetSec,
-                stop.source);
+                stop.source,
+                true,
+                StopCoordinatePolicy.STATUS_MAPPED_BUS_STOP);
     }
 }

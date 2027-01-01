@@ -31,6 +31,7 @@ import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopDetectionSensitivity;
 import com.titandev.runtime.permission.PermissionHelper;
 import com.titandev.runtime.tracking.JourneyDetectionCoordinator;
@@ -286,7 +287,11 @@ public class DiagnosticsActivity extends AppCompatActivity {
                     continue;
                 }
                 StopEntity stop = db.stopDao().getByIdSync(routeStop.stopId);
-                if (stop != null && stop.hasCoordinates) {
+                if (stop != null && StopCoordinatePolicy.isGpsMatchTarget(
+                        stop.hasCoordinates,
+                        stop.latitude,
+                        stop.longitude,
+                        stop.coordinateStatus)) {
                     mappedStops++;
                 }
             }

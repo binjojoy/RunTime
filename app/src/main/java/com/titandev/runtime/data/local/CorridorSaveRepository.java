@@ -12,6 +12,7 @@ import com.titandev.runtime.data.local.entity.RouteStopEntity;
 import com.titandev.runtime.data.local.entity.StopEntity;
 import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 
 import java.util.ArrayList;
@@ -302,11 +303,8 @@ public final class CorridorSaveRepository {
                                               @NonNull String stopId,
                                               @Nullable StopEntity existing) {
         String code = StopCodeRules.normalizeCode(draft.stopCode, draft.stopType);
-        String coordinateStatus = draft.coordinateStatus != null ? draft.coordinateStatus.trim() : "";
-        if (coordinateStatus.isEmpty()
-                || (!draft.hasCoordinates && "mapped_bus_stop".equals(coordinateStatus))) {
-            coordinateStatus = draft.hasCoordinates ? "mapped_bus_stop" : "unresolved";
-        }
+        String coordinateStatus = StopCoordinatePolicy.normalizeStatus(
+                draft.hasCoordinates, draft.latitude, draft.longitude, draft.coordinateStatus);
         int defaultDwellSec;
         if (existing != null && existing.stopType == draft.stopType && existing.defaultDwellSec > 0) {
             defaultDwellSec = existing.defaultDwellSec;

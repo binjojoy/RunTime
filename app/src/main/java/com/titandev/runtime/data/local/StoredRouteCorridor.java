@@ -10,9 +10,9 @@ import com.titandev.runtime.data.map.CorridorStop;
 import com.titandev.runtime.data.map.FetchedCorridor;
 import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.domain.LatLngPoint;
-import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 
 import java.util.ArrayList;
@@ -67,19 +67,10 @@ public final class StoredRouteCorridor {
                 throw new IllegalStateException("Saved stop is missing its name: " + stop.stopId);
             }
             StopType stopType = stop.stopType != null ? stop.stopType : StopType.PASSING_STOP;
-            boolean hasCoordinates = stop.hasCoordinates
-                    && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude);
-            String coordinateStatus = stop.coordinateStatus;
-            if (!hasCoordinates) {
-                if (stop.hasCoordinates) {
-                    coordinateStatus = "invalid_coordinates";
-                } else if (coordinateStatus == null || coordinateStatus.trim().isEmpty()
-                        || "mapped_bus_stop".equals(coordinateStatus)) {
-                    coordinateStatus = "unresolved";
-                }
-            } else if (coordinateStatus == null || coordinateStatus.trim().isEmpty()) {
-                coordinateStatus = "mapped_bus_stop";
-            }
+            boolean hasCoordinates = StopCoordinatePolicy.hasPin(
+                    stop.hasCoordinates, stop.latitude, stop.longitude, stop.coordinateStatus);
+            String coordinateStatus = StopCoordinatePolicy.normalizeStatus(
+                    stop.hasCoordinates, stop.latitude, stop.longitude, stop.coordinateStatus);
             double distanceKm = Double.isFinite(routeStop.distanceFromOriginKm)
                     ? Math.max(0.0, routeStop.distanceFromOriginKm) : 0.0;
             corridorStops.add(new CorridorStop(

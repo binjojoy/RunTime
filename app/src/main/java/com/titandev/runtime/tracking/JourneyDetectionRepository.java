@@ -319,7 +319,8 @@ public final class JourneyDetectionRepository {
                         stop.hasCoordinates,
                         stop.latitude,
                         stop.longitude,
-                        routeStop.distanceFromOriginKm));
+                        routeStop.distanceFromOriginKm,
+                        stop.coordinateStatus));
             }
             if (stops.size() < 2) {
                 continue;

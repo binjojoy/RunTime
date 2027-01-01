@@ -87,6 +87,8 @@ public final class JourneyDetectionEngine {
         public final double latitude;
         public final double longitude;
         public final double distanceFromOriginKm;
+        @Nullable
+        public final String coordinateStatus;
 
         public Stop(
                 @NonNull String stopId,
@@ -96,6 +98,19 @@ public final class JourneyDetectionEngine {
                 double latitude,
                 double longitude,
                 double distanceFromOriginKm) {
+            this(stopId, stopName, stopCode, hasCoordinates, latitude, longitude,
+                    distanceFromOriginKm, null);
+        }
+
+        public Stop(
+                @NonNull String stopId,
+                @NonNull String stopName,
+                @Nullable String stopCode,
+                boolean hasCoordinates,
+                double latitude,
+                double longitude,
+                double distanceFromOriginKm,
+                @Nullable String coordinateStatus) {
             this.stopId = stopId;
             this.stopName = stopName;
             this.stopCode = stopCode;
@@ -103,6 +118,12 @@ public final class JourneyDetectionEngine {
             this.latitude = latitude;
             this.longitude = longitude;
             this.distanceFromOriginKm = distanceFromOriginKm;
+            this.coordinateStatus = coordinateStatus;
+        }
+
+        public boolean isGpsMatchTarget() {
+            return StopCoordinatePolicy.isGpsMatchTarget(
+                    hasCoordinates, latitude, longitude, coordinateStatus);
         }
     }
 
@@ -371,7 +392,8 @@ public final class JourneyDetectionEngine {
                     stop.hasCoordinates,
                     stop.latitude,
                     stop.longitude,
-                    stop.distanceFromOriginKm));
+                    stop.distanceFromOriginKm,
+                    stop.coordinateStatus));
         }
         BoardingVerifier.RouteGeometry geometry = BoardingVerifier.RouteGeometry.of(
                 route.polyline, stopInputs);
@@ -535,9 +557,7 @@ public final class JourneyDetectionEngine {
             if (fix.timestampMillis <= 0L) {
                 continue;
             }
-            if (Double.isNaN(fix.latitude) || Double.isNaN(fix.longitude)
-                    || fix.latitude < -90.0 || fix.latitude > 90.0
-                    || fix.longitude < -180.0 || fix.longitude > 180.0) {
+            if (!GeoMath.isValidCoordinate(fix.latitude, fix.longitude)) {
                 continue;
             }
             if (Double.isNaN(fix.accuracyMeters)
@@ -566,12 +586,17 @@ public final class JourneyDetectionEngine {
         Stop best = null;
         double bestDistance = Double.MAX_VALUE;
         for (Stop stop : stops) {
-            if (stop == null || !stop.hasCoordinates) {
+            if (stop == null || !stop.isGpsMatchTarget()) {
                 continue;
             }
             double distance = GeoMath.haversineMeters(
                     latitude, longitude, stop.latitude, stop.longitude);
-            if (distance < bestDistance) {
+            double radius = StopCoordinatePolicy.matchRadiusMeters(
+                    StopCoordinatePolicy.classify(
+                            stop.hasCoordinates, stop.latitude, stop.longitude,
+                            stop.coordinateStatus),
+                    STOP_MATCH_RADIUS_METERS);
+            if (distance <= radius && distance < bestDistance) {
                 bestDistance = distance;
                 best = stop;
             }

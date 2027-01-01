@@ -137,9 +137,6 @@ public final class GpsSimulationPath {
     }
 
     public static boolean isValidCoordinate(double latitude, double longitude) {
-        return Double.isFinite(latitude) && Double.isFinite(longitude)
-                && latitude >= -90.0 && latitude <= 90.0
-                && longitude >= -180.0 && longitude <= 180.0
-                && !(latitude == 0.0 && longitude == 0.0);
+        return GeoMath.isValidCoordinate(latitude, longitude);
     }
 }

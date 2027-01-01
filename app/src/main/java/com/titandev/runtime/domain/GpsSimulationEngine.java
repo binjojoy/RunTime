@@ -13,8 +13,9 @@ import java.util.List;
  * <p>The engine follows the decoded saved-route polyline with realistic acceleration, a
  * service-class-scaled cruise cap, braking before eligible mapped stops, dwell at those stops,
  * a terminal dwell at the destination, and automatic completion once the terminal dwell ends.
- * Only mapped stops ({@code hasCoordinates == true}) can produce simulated stop arrivals;
- * unresolved stops remain in the ordered route but never become simulated geofence stops.</p>
+ * Only GPS match-target stops (valid mapped or approximate coordinates; never unresolved or
+ * conflicting pins) can produce simulated stop arrivals; remaining stops stay in the ordered
+ * route but never become simulated geofence stops.</p>
  *
  * <p>This class performs no Android location requests and produces only pure kinematic state.
  * {@code LiveTrackingService} converts each tick into a coherent {@code Location} fix and feeds
@@ -60,6 +61,8 @@ public final class GpsSimulationEngine {
         public final StopType stopType;
         public final boolean isFareStage;
         public final int defaultDwellSec;
+        @Nullable
+        public final String coordinateStatus;
 
         public StopSpec(
                 int stopIndex,
@@ -69,6 +72,19 @@ public final class GpsSimulationEngine {
                 @Nullable StopType stopType,
                 boolean isFareStage,
                 int defaultDwellSec) {
+            this(stopIndex, hasCoordinates, latitude, longitude, stopType,
+                    isFareStage, defaultDwellSec, null);
+        }
+
+        public StopSpec(
+                int stopIndex,
+                boolean hasCoordinates,
+                double latitude,
+                double longitude,
+                @Nullable StopType stopType,
+                boolean isFareStage,
+                int defaultDwellSec,
+                @Nullable String coordinateStatus) {
             this.stopIndex = stopIndex;
             this.hasCoordinates = hasCoordinates;
             this.latitude = latitude;
@@ -76,6 +92,12 @@ public final class GpsSimulationEngine {
             this.stopType = stopType;
             this.isFareStage = isFareStage;
             this.defaultDwellSec = defaultDwellSec;
+            this.coordinateStatus = coordinateStatus;
+        }
+
+        public boolean isGpsMatchTarget() {
+            return StopCoordinatePolicy.isGpsMatchTarget(
+                    hasCoordinates, latitude, longitude, coordinateStatus);
         }
     }
 
@@ -342,8 +364,7 @@ public final class GpsSimulationEngine {
             if (stop == null) {
                 continue;
             }
-            boolean mapped = stop.hasCoordinates
-                    && GpsSimulationPath.isValidCoordinate(stop.latitude, stop.longitude);
+            boolean mapped = stop.isGpsMatchTarget();
             boolean terminal = i == stops.size() - 1;
             if (!mapped) {
                 continue;

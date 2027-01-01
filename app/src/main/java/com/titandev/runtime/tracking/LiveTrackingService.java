@@ -62,6 +62,7 @@ import com.titandev.runtime.domain.ServiceClassProfile;
 import com.titandev.runtime.domain.StableSpeedEstimator;
 import com.titandev.runtime.domain.StopAlightDecision;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopDetectionSensitivity;
 import com.titandev.runtime.domain.StopProgressStatus;
 import com.titandev.runtime.domain.TelemetrySampler;
@@ -770,7 +771,8 @@ public class LiveTrackingService extends Service {
                                     stop.hasCoordinates,
                                     stop.latitude,
                                     stop.longitude,
-                                    rs.distanceFromOriginKm));
+                                    rs.distanceFromOriginKm,
+                                    stop.coordinateStatus));
                         }
                         if (stops.size() != routeStops.size()) {
                             stopsValid = false;
@@ -1635,7 +1637,8 @@ public class LiveTrackingService extends Service {
                     stop.hasCoordinates,
                     stop.latitude,
                     stop.longitude,
-                    routeStop.distanceFromOriginKm));
+                    routeStop.distanceFromOriginKm,
+                    stop.coordinateStatus));
             int dwell = profile.expectedDwellSec(stop.stopType, stop.isFareStage, stop.defaultDwellSec);
             expectedDwellSec[i] = dwell;
             boolean isTerminal = (i == 0 || i == count - 1);
@@ -1811,7 +1814,8 @@ public class LiveTrackingService extends Service {
                     stop != null ? stop.longitude : 0.0,
                     stop != null ? stop.stopType : null,
                     stop != null && stop.isFareStage,
-                    stop != null ? stop.defaultDwellSec : 0));
+                    stop != null ? stop.defaultDwellSec : 0,
+                    stop != null ? stop.coordinateStatus : null));
         }
         GpsSimulationEngine engine = new GpsSimulationEngine(
                 routePolyline, stopSpecs, serviceClass);
@@ -2102,9 +2106,22 @@ public class LiveTrackingService extends Service {
         input.matchedStopIndex = lastMatchedStopIndex;
         input.distanceToMatchedStopMeters = lastMatchedStopDistanceMeters;
         input.stopRadiusMeters = stopRadiusMeters;
-        input.matchedStopHasCoordinates =
-                lastMatchedStopIndex >= 0 && lastMatchedStopIndex < orderedStops.size()
-                        && orderedStops.get(lastMatchedStopIndex).hasCoordinates;
+        if (lastMatchedStopIndex >= 0 && lastMatchedStopIndex < orderedStops.size()) {
+            StopEntity matchedStop = orderedStops.get(lastMatchedStopIndex);
+            input.matchedStopHasCoordinates = StopCoordinatePolicy.hasPin(
+                    matchedStop.hasCoordinates,
+                    matchedStop.latitude,
+                    matchedStop.longitude,
+                    matchedStop.coordinateStatus);
+            input.matchedStopCoordinateStatus = StopCoordinatePolicy.normalizeStatus(
+                    matchedStop.hasCoordinates,
+                    matchedStop.latitude,
+                    matchedStop.longitude,
+                    matchedStop.coordinateStatus);
+        } else {
+            input.matchedStopHasCoordinates = false;
+            input.matchedStopCoordinateStatus = null;
+        }
         input.insideStopIndex = insideStopIndex;
         input.activeStopLogStopIndex = activeStopLog != null ? activeStopLog.stopIndex : -1;
         input.boardingStopIndex = boardingStopIndex;
@@ -2883,8 +2900,11 @@ public class LiveTrackingService extends Service {
                 && orderedStops.size() > 1
                 && nearestIndex == orderedStops.size() - 1;
 
-        boolean insideStop = validNearest && distToNearest <= stopRadiusMeters;
-        boolean approachingStop = distToNearest <= Math.max(stopRadiusMeters * 2.5, 150.0);
+        double effectiveStopRadius = effectiveStopMatchRadiusMeters(validNearest, nearestIndex);
+        boolean insideStop = validNearest && effectiveStopRadius > 0.0
+                && distToNearest <= effectiveStopRadius;
+        boolean approachingStop = validNearest && distToNearest
+                <= Math.max(effectiveStopRadius * 2.5, 150.0);
 
         TrafficAndHaltAnalyzer.TickContext context = new TrafficAndHaltAnalyzer.TickContext(
                 deltaSec,
@@ -3133,7 +3153,7 @@ public class LiveTrackingService extends Service {
                 name = stop.stopId;
             }
             stopInfos.add(new PendingStopRecoveryPolicy.StopInfo(
-                    stop.stopId, name, stop.hasCoordinates));
+                    stop.stopId, name, stop.hasCoordinates, stop.coordinateStatus));
         }
         StopAlightDecision.Input freshInput = buildStopAlightInput();
         freshInput.speedKmh = normalizedFix.hasSpeed()
@@ -3184,7 +3204,11 @@ public class LiveTrackingService extends Service {
         double best = Double.NaN;
         for (int i = start; i < orderedStops.size(); i++) {
             StopEntity stop = orderedStops.get(i);
-            if (!stop.hasCoordinates) {
+            if (!StopCoordinatePolicy.isGpsMatchTarget(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus)) {
                 continue;
             }
             double d = GeoMath.haversineMeters(
@@ -3577,12 +3601,35 @@ public class LiveTrackingService extends Service {
         PendingStopRecoveryPolicy.writeToSnapshot(state, pendingStopRequest);
     }
 
+    /**
+     * Effective stop radius for the matched stop: mapped stops use the configured radius,
+     * approximate anchors use a widened tolerance, and conflict/unresolved stops are never
+     * match targets. Returns {@code 0.0} when the stop must not trigger presence detection.
+     */
+    private double effectiveStopMatchRadiusMeters(boolean validNearest, int nearestIndex) {
+        if (!validNearest || nearestIndex < 0 || nearestIndex >= orderedStops.size()) {
+            return 0.0;
+        }
+        StopEntity stop = orderedStops.get(nearestIndex);
+        if (stop == null) {
+            return 0.0;
+        }
+        return StopCoordinatePolicy.matchRadiusMeters(
+                stop.hasCoordinates,
+                stop.latitude,
+                stop.longitude,
+                stop.coordinateStatus,
+                stopRadiusMeters);
+    }
+
     private void updateStopPresence(
             boolean validNearest,
             int nearestIndex,
             double distToNearest,
             long nowMillis) {
-        boolean insideAny = validNearest && distToNearest <= stopRadiusMeters;
+        double effectiveRadius = effectiveStopMatchRadiusMeters(validNearest, nearestIndex);
+        boolean insideAny = validNearest && effectiveRadius > 0.0
+                && distToNearest <= effectiveRadius;
         if (insideAny) {
             if (insideStopIndex == nearestIndex) {
                 currentStopIndex = nearestIndex;

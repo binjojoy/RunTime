@@ -295,11 +295,13 @@ public class CoreIntegrationRegressionTest {
         assertEquals(Arrays.asList(0, 1, 3, 4), geometry.mappedRouteIndices);
         assertEquals(4, geometry.mappedNodes.size());
 
-        // The unmapped stop placeholder must never be geo-matched.
+        // The unmapped stop placeholder is invalid coordinates and must never be geo-matched.
         BoardingVerifier.VerificationResult placeholder = BoardingVerifier.verifyInitialFix(
                 new BoardingVerifier.FixSample(t0, 0.0, 0.0, 5.0, 0.0, Double.NaN),
                 t0, geometry, 80.0);
-        assertEquals(BoardingVerifier.VerificationOutcome.OFF_ROUTE, placeholder.outcome);
+        assertEquals(BoardingVerifier.VerificationOutcome.INVALID_FIX, placeholder.outcome);
+        assertEquals(BoardingVerifier.FixQuality.INVALID_COORDINATES,
+                placeholder.fixQuality);
 
         BoardingVerifier.VerificationResult intermediate = BoardingVerifier.verifyInitialFix(
                 new BoardingVerifier.FixSample(t0, 10.0150, 76.3000, 10.0, 0.0, Double.NaN),

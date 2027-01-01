@@ -799,7 +799,9 @@
     <string name="add_corridor_validation_outside_title">Stop outside route or out of order</string>
     <string name="add_corridor_validation_outside_desc">Reorder or adjust the highlighted stop so it follows the corridor.</string>
     <string name="add_corridor_validation_confirm_title">Stop needs confirmation</string>
-    <string name="add_corridor_validation_confirm_desc">Confirm ambiguous stop locations before saving.</string>
+    <string name="add_corridor_validation_confirm_desc">Some stop locations conflict with the route or are ambiguous. Confirm or edit them; they are never treated as precise GPS match points.</string>
+    <string name="add_corridor_validation_approximate_title">Approximate stop pins</string>
+    <string name="add_corridor_validation_approximate_desc">Some stop locations are approximate. Live tracking uses a wider tolerance and never treats them as survey-grade points.</string>
     <string name="add_corridor_empty_stops_title">No stops loaded</string>
     <string name="add_corridor_empty_stops_desc">Fetch a route above, load one from the offline catalogue, or add stops manually.</string>
     <string name="add_corridor_empty_stops_no_stops_desc">No stops were returned for this corridor. Add at least 2 stops manually.</string>
@@ -830,6 +832,8 @@
     <string name="manual_stop_code_duplicate">This stand/hub code is already used by another stop.</string>
     <string name="manual_stop_location_selected_format">Selected: %1$s (%2$.5f, %3$.5f)</string>
     <string name="corridor_stop_status_not_mapped">Not mapped</string>
+    <string name="corridor_stop_status_approximate">Approximate pin</string>
+    <string name="corridor_stop_status_invalid_coordinates">Invalid location</string>
     <string name="corridor_stop_status_out_of_order">Outside route / out of order</string>
     <string name="corridor_stop_status_duplicate">Duplicate stop ID</string>
     <string name="corridor_stop_status_needs_confirmation">Needs confirmation</string>
@@ -1311,8 +1315,13 @@
     <string name="history_stop_halt_unexpected">Unexpected halt</string>
     <string name="history_stop_location_title">Stop location</string>
     <string name="history_stop_location_current_format">Current: %1$s</string>
+    <string name="history_stop_location_current_approximate_format">Current: %1$s · approximate pin</string>
+    <string name="history_stop_location_current_confirmation_format">Current: %1$s · pin needs confirmation</string>
     <string name="history_stop_location_corrected_format">Corrected for this journey: %1$s</string>
     <string name="history_stop_location_missing">No saved coordinate for this stop</string>
+    <string name="timeline_stop_meta_unmapped">Not mapped</string>
+    <string name="timeline_stop_meta_approximate">Approximate pin</string>
+    <string name="timeline_stop_meta_needs_confirmation">Pin needs confirmation</string>
     <string name="history_stop_location_selected_format">Selected: %1$s (%2$.6f, %3$.6f)</string>
     <string name="history_stop_location_adjust">Adjust location for this journey</string>
     <string name="history_stop_location_search_hint">Search place or stand</string>

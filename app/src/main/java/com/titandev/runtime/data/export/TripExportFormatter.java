@@ -15,6 +15,7 @@ import com.titandev.runtime.data.local.entity.StopTimeLogEntity;
 import com.titandev.runtime.data.local.entity.TripEntity;
 import com.titandev.runtime.data.local.entity.TripTelemetrySampleEntity;
 import com.titandev.runtime.data.local.model.StopTimeLogRow;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopTimeEditRules;
 import com.titandev.runtime.domain.TripAnalytics;
 import com.titandev.runtime.domain.TripArrivalStatus;
@@ -460,8 +461,32 @@ public final class TripExportFormatter {
             addNullableString(json, "name", stop.stopName);
             addNullableString(json, "code", stop.stopCode);
             addNullableString(json, "type", enumName(stop.stopType));
-            json.addProperty("hasCoordinates", stop.hasCoordinates);
-            if (stop.hasCoordinates) {
+            StopCoordinatePolicy.Quality quality = StopCoordinatePolicy.classify(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            String normalizedStatus = StopCoordinatePolicy.normalizeStatus(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            boolean hasPin = StopCoordinatePolicy.hasPin(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            boolean usableAnchor = StopCoordinatePolicy.isUsableAnchor(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            json.addProperty("hasCoordinates", hasPin);
+            addNullableString(json, "coordinateStatus", normalizedStatus);
+            json.addProperty("coordinateQuality",
+                    quality.name().toLowerCase(Locale.ROOT));
+            json.addProperty("coordinatesUsable", usableAnchor);
+            if (usableAnchor) {
                 json.addProperty("latitude", finiteOrZero(stop.latitude));
                 json.addProperty("longitude", finiteOrZero(stop.longitude));
             } else {
@@ -473,6 +498,9 @@ public final class TripExportFormatter {
             json.add("code", JsonNull.INSTANCE);
             json.add("type", JsonNull.INSTANCE);
             json.addProperty("hasCoordinates", false);
+            json.add("coordinateStatus", JsonNull.INSTANCE);
+            json.addProperty("coordinateQuality", "unresolved");
+            json.addProperty("coordinatesUsable", false);
             json.add("latitude", JsonNull.INSTANCE);
             json.add("longitude", JsonNull.INSTANCE);
         }

@@ -13,6 +13,7 @@ import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.ManualStopPlacement;
 import com.titandev.runtime.domain.PolylineCodec;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 
 import java.io.IOException;
@@ -99,7 +100,8 @@ public final class SavedRouteSeed {
                     || mapBaselineDurationSec < 0 || stops == null || stops.size() < 2) {
                 return false;
             }
-            if (!hasValidCoordinates(stops.get(0)) || !hasValidCoordinates(stops.get(stops.size() - 1))) {
+            if (!isEndpointUsable(stops.get(0))
+                    || !isEndpointUsable(stops.get(stops.size() - 1))) {
                 return false;
             }
             Set<String> stopIds = new HashSet<>();
@@ -136,10 +138,15 @@ public final class SavedRouteSeed {
             }
             List<String> names = new ArrayList<>();
             for (Stop stop : stops) {
-                if (!hasValidCoordinates(stop)) {
-                    if (stop != null && !isBlank(stop.name)) {
-                        names.add(stop.name);
-                    }
+                if (stop == null || isBlank(stop.name)) {
+                    continue;
+                }
+                boolean valid = hasValidCoordinates(stop);
+                double lat = stop.latitude == null ? 0.0 : stop.latitude;
+                double lon = stop.longitude == null ? 0.0 : stop.longitude;
+                if (!StopCoordinatePolicy.hasPin(
+                        valid, lat, lon, effectiveCoordinateStatus(stop))) {
+                    names.add(stop.name);
                 }
             }
             return names;
@@ -149,6 +156,29 @@ public final class SavedRouteSeed {
             return stop != null
                     && stop.latitude != null && stop.longitude != null
                     && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude);
+        }
+
+        @Nullable
+        private static String effectiveCoordinateStatus(@Nullable Stop stop) {
+            if (stop == null) {
+                return null;
+            }
+            if (!isBlank(stop.coordinateStatus)) {
+                return stop.coordinateStatus.trim();
+            }
+            return "resolved".equals(stop.resolution)
+                    ? StopCoordinatePolicy.STATUS_MAPPED_BUS_STOP
+                    : StopCoordinatePolicy.STATUS_UNRESOLVED;
+        }
+
+        private static boolean isEndpointUsable(@Nullable Stop stop) {
+            if (!hasValidCoordinates(stop)) {
+                return false;
+            }
+            return StopCoordinatePolicy.isUsableAnchor(
+                    true, stop.latitude, stop.longitude, effectiveCoordinateStatus(stop))
+                    && !StopCoordinatePolicy.isConflictStatus(
+                            effectiveCoordinateStatus(stop));
         }
 
         @NonNull
@@ -229,23 +259,22 @@ public final class SavedRouteSeed {
 
             List<CorridorStop> corridorStops = new ArrayList<>(stops.size());
             for (Stop stop : stops) {
-                boolean hasCoordinates = hasValidCoordinates(stop);
-                String status = stop.coordinateStatus;
-                if (!hasCoordinates) {
-                    if (isBlank(status) || "mapped_bus_stop".equals(status)) {
-                        status = "unresolved";
-                    }
-                } else if (isBlank(status)) {
-                    status = "mapped_bus_stop";
-                }
+                boolean valid = hasValidCoordinates(stop);
+                double latitude = stop.latitude == null ? 0.0 : stop.latitude;
+                double longitude = stop.longitude == null ? 0.0 : stop.longitude;
+                String effectiveStatus = effectiveCoordinateStatus(stop);
+                String status = StopCoordinatePolicy.normalizeStatus(
+                        valid, latitude, longitude, effectiveStatus);
+                boolean hasCoordinates = StopCoordinatePolicy.hasPin(
+                        valid, latitude, longitude, effectiveStatus);
                 corridorStops.add(new CorridorStop(
                         stop.stopId,
                         stop.name,
                         null,
                         StopType.valueOf(stop.stopType),
                         stop.isMain,
-                        stop.latitude == null ? 0.0 : stop.latitude,
-                        stop.longitude == null ? 0.0 : stop.longitude,
+                        latitude,
+                        longitude,
                         stop.sequenceOrder,
                         stop.distanceFromOriginKm,
                         stop.mapBaselineOffsetSec,

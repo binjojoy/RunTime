@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import com.titandev.runtime.domain.BoardingVerifier;
 import com.titandev.runtime.domain.JourneyStatus;
 import com.titandev.runtime.domain.StopAlightDecision;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.TrackingQuality;
 
 import java.util.List;
@@ -59,11 +60,26 @@ public final class PendingStopRecoveryPolicy {
         @Nullable
         public final String stopName;
         public final boolean mapped;
+        @Nullable
+        public final String coordinateStatus;
 
         public StopInfo(@Nullable String stopId, @Nullable String stopName, boolean mapped) {
+            this(stopId, stopName, mapped, null);
+        }
+
+        public StopInfo(
+                @Nullable String stopId,
+                @Nullable String stopName,
+                boolean mapped,
+                @Nullable String coordinateStatus) {
             this.stopId = stopId;
             this.stopName = stopName;
             this.mapped = mapped;
+            this.coordinateStatus = coordinateStatus;
+        }
+
+        public boolean isGpsMatchTarget() {
+            return mapped && StopCoordinatePolicy.isQualityMatchable(coordinateStatus);
         }
     }
 
@@ -220,7 +236,7 @@ public final class PendingStopRecoveryPolicy {
         if (!storedStopId.equals(trim(stop.stopId))) {
             return discarded(ClearReason.STOP_CHANGED, request);
         }
-        if (!stop.mapped) {
+        if (!stop.isGpsMatchTarget()) {
             return discarded(ClearReason.STOP_CHANGED, request);
         }
         String currentName = trim(stop.stopName);

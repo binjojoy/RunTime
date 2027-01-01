@@ -12,6 +12,7 @@ import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.data.seed.SavedRouteSeed;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.ServiceClass;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 
 import java.util.ArrayList;
@@ -620,8 +621,10 @@ public final class CorridorEditorState {
                     distanceFromOriginKm,
                     mapBaselineOffsetSec,
                     source != null ? source : "manual",
-                    hasCoordinates,
-                    coordinateStatus != null ? coordinateStatus : "unresolved");
+                    StopCoordinatePolicy.hasPin(
+                            hasCoordinates, latitude, longitude, coordinateStatus),
+                    StopCoordinatePolicy.normalizeStatus(
+                            hasCoordinates, latitude, longitude, coordinateStatus));
         }
     }
 

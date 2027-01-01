@@ -37,6 +37,12 @@ public interface StopDao {
     @Query("SELECT COUNT(*) FROM stops")
     int countSync();
 
-    @Query("SELECT COUNT(*) FROM stops WHERE hasCoordinates = 1")
+    @Query("SELECT COUNT(*) FROM stops WHERE hasCoordinates = 1"
+            + " AND latitude BETWEEN -90.0 AND 90.0"
+            + " AND longitude BETWEEN -180.0 AND 180.0"
+            + " AND NOT (ABS(latitude) < 0.000000001 AND ABS(longitude) < 0.000000001)"
+            + " AND (coordinateStatus IS NULL OR TRIM(coordinateStatus) = ''"
+            + " OR LOWER(TRIM(coordinateStatus)) NOT IN ('unresolved', 'invalid_coordinates',"
+            + " 'route_geometry_conflict', 'location_conflict', 'manual_confirmation_required'))")
     int countMappedSync();
 }

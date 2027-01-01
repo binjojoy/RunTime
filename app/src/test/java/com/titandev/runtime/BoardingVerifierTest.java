@@ -138,11 +138,13 @@ public class BoardingVerifierTest {
         assertEquals(Arrays.asList(0, 1, 3, 4), geometry.mappedRouteIndices);
         assertEquals(4, geometry.mappedNodes.size());
 
-        // The unmapped stop's placeholder (0,0) must never become a geo-match.
+        // The unmapped stop's placeholder (0,0) is rejected as invalid coordinates and must
+        // never become a geo-match.
         BoardingVerifier.VerificationResult placeholder = BoardingVerifier.verifyInitialFix(
                 fix(T0, 0.0, 0.0, 5.0, 0.0, Double.NaN),
                 T0, geometry, STOP_RADIUS_METERS);
-        assertEquals(BoardingVerifier.VerificationOutcome.OFF_ROUTE, placeholder.outcome);
+        assertEquals(BoardingVerifier.VerificationOutcome.INVALID_FIX, placeholder.outcome);
+        assertEquals(BoardingVerifier.FixQuality.INVALID_COORDINATES, placeholder.fixQuality);
 
         // The mapped stop after the unmapped entry still maps back to index 3.
         RouteSnapper.SnapResult snap = geometry.snap(10.0150, 76.3000);

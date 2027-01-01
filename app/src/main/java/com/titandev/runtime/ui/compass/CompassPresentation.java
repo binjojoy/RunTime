@@ -1,6 +1,7 @@
 package com.titandev.runtime.ui.compass;
 
 import com.titandev.runtime.domain.GeoMath;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 
 import java.util.Locale;
 
@@ -38,7 +39,9 @@ public final class CompassPresentation {
         SIMULATED,
         WEAK_GPS,
         PAUSED,
-        NO_SESSION
+        NO_SESSION,
+        APPROXIMATE_STOP,
+        CONFLICT_STOP
     }
 
     public static final class Input {
@@ -64,6 +67,8 @@ public final class CompassPresentation {
         public long snapshotTimestampMillis;
         public String nextStopName = "";
         public boolean nextStopHasCoordinates;
+        @androidx.annotation.Nullable
+        public String nextStopCoordinateStatus;
         public double nextStopLatitude = Double.NaN;
         public double nextStopLongitude = Double.NaN;
         public String finalStopName = "";
@@ -312,6 +317,70 @@ public final class CompassPresentation {
                     .build();
         }
 
+        if (StopCoordinatePolicy.isConflictStatus(in.nextStopCoordinateStatus)) {
+            String subtitle;
+            if (simulated) {
+                subtitle = meta.isEmpty() ? "Simulated trip" : meta + " \u00b7 Simulated trip";
+            } else {
+                subtitle = meta.isEmpty() ? "Live snapshot" : meta + " \u00b7 Live snapshot";
+            }
+            String target = nextName.isEmpty()
+                    ? "Next-stop pin needs confirmation"
+                    : "Next-stop pin for " + nextName + " needs confirmation";
+            return builder()
+                    .state(State.NO_STOP_COORDS)
+                    .subtitle(subtitle)
+                    .roleLabel("Bearing to next stop")
+                    .heading("Direction unavailable", true)
+                    .target(target)
+                    .needle(false, Double.NaN, false)
+                    .metrics(true)
+                    .distance("--", false)
+                    .speed(speedText)
+                    .accuracy(accuracyText)
+                    .notice(NoticeKind.CONFLICT_STOP,
+                            simulated
+                                    ? "Simulated trip active \u00b7 Next-stop pin needs "
+                                    + "confirmation before direction is shown"
+                                    : "Next-stop pin conflicts with the route \u00b7 Confirm or "
+                                    + "edit the stop pin before direction is shown")
+                    .simulated(simulated)
+                    .reliableFix(true)
+                    .build();
+        }
+
+        if (nextStopHasUsableLocation(in) && nextStopIsApproximate(in)) {
+            String subtitle;
+            if (simulated) {
+                subtitle = meta.isEmpty() ? "Simulated trip" : meta + " \u00b7 Simulated trip";
+            } else {
+                subtitle = meta.isEmpty() ? "Live snapshot" : meta + " \u00b7 Live snapshot";
+            }
+            String target = nextName.isEmpty()
+                    ? "Next-stop pin is approximate"
+                    : "Next-stop pin for " + nextName + " is approximate";
+            String noticeText = simulated
+                    ? "Simulated trip active \u00b7 Next-stop location is approximate \u00b7 "
+                    + "Confirm the stop pin for direction"
+                    : "Next-stop location is approximate \u00b7 Confirm the stop pin "
+                    + "for direction";
+            return builder()
+                    .state(State.NO_STOP_COORDS)
+                    .subtitle(subtitle)
+                    .roleLabel("Bearing to next stop")
+                    .heading("Direction unavailable", true)
+                    .target(target)
+                    .needle(false, Double.NaN, false)
+                    .metrics(true)
+                    .distance("--", false)
+                    .speed(speedText)
+                    .accuracy(accuracyText)
+                    .notice(NoticeKind.APPROXIMATE_STOP, noticeText)
+                    .simulated(simulated)
+                    .reliableFix(true)
+                    .build();
+        }
+
         double geom = geometricBearing(in, true);
         if (!nextStopHasUsableLocation(in) || !Double.isFinite(geom)) {
             String subtitle;
@@ -425,7 +494,15 @@ public final class CompassPresentation {
 
     private static boolean nextStopHasUsableLocation(Input in) {
         return in.nextStopHasCoordinates
-                && GeoMath.isValidCoordinate(in.nextStopLatitude, in.nextStopLongitude);
+                && StopCoordinatePolicy.isGpsMatchTarget(
+                true, in.nextStopLatitude, in.nextStopLongitude,
+                in.nextStopCoordinateStatus);
+    }
+
+    private static boolean nextStopIsApproximate(Input in) {
+        return StopCoordinatePolicy.classify(
+                true, in.nextStopLatitude, in.nextStopLongitude,
+                in.nextStopCoordinateStatus) == StopCoordinatePolicy.Quality.APPROXIMATE;
     }
 
     private static double geometricBearing(Input in, boolean fixUsable) {

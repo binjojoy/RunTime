@@ -56,6 +56,8 @@ public final class StopAlightDecision {
         public double distanceToMatchedStopMeters = Double.NaN;
         public double stopRadiusMeters;
         public boolean matchedStopHasCoordinates;
+        @Nullable
+        public String matchedStopCoordinateStatus;
         public int insideStopIndex = -1;
         public int activeStopLogStopIndex = -1;
         public int boardingStopIndex = -1;
@@ -122,12 +124,17 @@ public final class StopAlightDecision {
         if (stopIndex < 0 || stopIndex >= input.stopCount) {
             return stopWithout(Reason.NO_MATCHED_STOP);
         }
-        if (!input.matchedStopHasCoordinates) {
+        StopCoordinatePolicy.Quality stopQuality =
+                StopCoordinatePolicy.classifyStatus(input.matchedStopCoordinateStatus);
+        if (!input.matchedStopHasCoordinates
+                || !StopCoordinatePolicy.isQualityMatchable(input.matchedStopCoordinateStatus)) {
             return stopWithout(Reason.STOP_NOT_MAPPED);
         }
+        double effectiveRadius = StopCoordinatePolicy.matchRadiusMeters(
+                stopQuality, input.stopRadiusMeters);
         if (!Double.isFinite(input.distanceToMatchedStopMeters)
-                || input.stopRadiusMeters <= 0.0
-                || input.distanceToMatchedStopMeters > input.stopRadiusMeters) {
+                || effectiveRadius <= 0.0
+                || input.distanceToMatchedStopMeters > effectiveRadius) {
             return stopWithout(Reason.NOT_WITHIN_STOP_RADIUS);
         }
         if (input.insideStopIndex != stopIndex

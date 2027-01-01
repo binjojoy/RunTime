@@ -25,6 +25,7 @@ import com.titandev.runtime.R;
 import com.titandev.runtime.databinding.ActivityCompassBinding;
 import com.titandev.runtime.domain.GeoMath;
 import com.titandev.runtime.domain.JourneyStatus;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.Operator;
 import com.titandev.runtime.domain.TrackingQuality;
 import com.titandev.runtime.domain.TripState;
@@ -195,9 +196,14 @@ public class CompassActivity extends AppCompatActivity {
                 in.nextStopName = next.stop != null && next.stop.stopName != null
                         ? next.stop.stopName.trim() : "";
                 boolean hasCoords = next.stop != null
-                        && next.stop.hasCoordinates
-                        && GeoMath.isValidCoordinate(next.stop.latitude, next.stop.longitude);
+                        && StopCoordinatePolicy.isGpsMatchTarget(
+                        next.stop.hasCoordinates,
+                        next.stop.latitude,
+                        next.stop.longitude,
+                        next.stop.coordinateStatus);
                 in.nextStopHasCoordinates = hasCoords;
+                in.nextStopCoordinateStatus = next.stop != null
+                        ? next.stop.coordinateStatus : null;
                 if (hasCoords) {
                     in.nextStopLatitude = next.stop.latitude;
                     in.nextStopLongitude = next.stop.longitude;
@@ -241,7 +247,9 @@ public class CompassActivity extends AppCompatActivity {
         binding.tvCompassNoticeText.setText(result.noticeText);
         boolean warning = result.noticeKind == CompassPresentation.NoticeKind.SIMULATED
                 || result.noticeKind == CompassPresentation.NoticeKind.WEAK_GPS
-                || result.noticeKind == CompassPresentation.NoticeKind.PAUSED;
+                || result.noticeKind == CompassPresentation.NoticeKind.PAUSED
+                || result.noticeKind == CompassPresentation.NoticeKind.APPROXIMATE_STOP
+                || result.noticeKind == CompassPresentation.NoticeKind.CONFLICT_STOP;
         if (warning) {
             binding.compassNotice.setBackgroundResource(R.drawable.bg_alert_card_warning);
             int tint = ContextCompat.getColor(this, R.color.rt_on_secondary_container);
@@ -266,6 +274,9 @@ public class CompassActivity extends AppCompatActivity {
                 return R.drawable.ic_gps_off_filled;
             case PAUSED:
                 return R.drawable.ic_pause_circle_filled;
+            case APPROXIMATE_STOP:
+            case CONFLICT_STOP:
+                return R.drawable.ic_wrong_location_filled;
             case NO_SESSION:
             default:
                 return R.drawable.ic_explore_off_filled;

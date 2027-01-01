@@ -38,6 +38,7 @@ public final class RecentSearchCodec {
         double latitude;
         double longitude;
         boolean hasCoordinates;
+        String coordinateStatus;
         String stopType;
         String origin;
     }
@@ -94,6 +95,7 @@ public final class RecentSearchCodec {
         wire.latitude = endpoint.latitude;
         wire.longitude = endpoint.longitude;
         wire.hasCoordinates = endpoint.hasCoordinates;
+        wire.coordinateStatus = endpoint.coordinateStatus;
         wire.stopType = endpoint.stopType.name();
         wire.origin = endpoint.origin.name();
         return wire;
@@ -128,6 +130,7 @@ public final class RecentSearchCodec {
                 wire.latitude,
                 wire.longitude,
                 wire.hasCoordinates,
+                wire.coordinateStatus,
                 stopType,
                 origin);
     }

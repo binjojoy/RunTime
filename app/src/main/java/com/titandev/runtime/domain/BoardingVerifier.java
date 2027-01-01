@@ -13,8 +13,9 @@ import java.util.List;
  * <p>Rules:</p>
  * <ul>
  *   <li>Only fresh fixes with usable accuracy can change tracking state or progress.</li>
- *   <li>Only stops with {@code hasCoordinates == true} participate in coordinate matching;
- *       unmapped stops stay in the ordered sequence with their original indices.</li>
+ *   <li>Only stops whose coordinates are valid AND whose quality is a GPS match target
+ *       (mapped or approximate; never unresolved or conflicting) participate in coordinate
+ *       matching; unmapped stops stay in the ordered sequence with their original indices.</li>
  *   <li>Departure requires sustained forward movement (speed, displacement, along-route progress
  *       and direction consistency over a configurable minimum duration). Walking around a stop
  *       never satisfies the evidence window.</li>
@@ -105,6 +106,8 @@ public final class BoardingVerifier {
         public final double latitude;
         public final double longitude;
         public final double distanceFromOriginKm;
+        @Nullable
+        public final String coordinateStatus;
 
         public StopInput(
                 @NonNull String stopId,
@@ -112,11 +115,33 @@ public final class BoardingVerifier {
                 double latitude,
                 double longitude,
                 double distanceFromOriginKm) {
+            this(stopId, hasCoordinates, latitude, longitude, distanceFromOriginKm, null);
+        }
+
+        public StopInput(
+                @NonNull String stopId,
+                boolean hasCoordinates,
+                double latitude,
+                double longitude,
+                double distanceFromOriginKm,
+                @Nullable String coordinateStatus) {
             this.stopId = stopId;
             this.hasCoordinates = hasCoordinates;
             this.latitude = latitude;
             this.longitude = longitude;
             this.distanceFromOriginKm = distanceFromOriginKm;
+            this.coordinateStatus = coordinateStatus;
+        }
+
+        @NonNull
+        public StopCoordinatePolicy.Quality coordinateQuality() {
+            return StopCoordinatePolicy.classify(
+                    hasCoordinates, latitude, longitude, coordinateStatus);
+        }
+
+        public boolean isGpsMatchTarget() {
+            return StopCoordinatePolicy.isGpsMatchTarget(
+                    hasCoordinates, latitude, longitude, coordinateStatus);
         }
     }
 
@@ -156,14 +181,15 @@ public final class BoardingVerifier {
             List<Integer> indices = new ArrayList<>();
             for (int i = 0; i < safeStops.size(); i++) {
                 StopInput stop = safeStops.get(i);
-                if (stop == null || !stop.hasCoordinates) {
+                if (stop == null || !stop.isGpsMatchTarget()) {
                     continue;
                 }
                 nodes.add(new RouteSnapper.StopNode(
                         stop.stopId,
                         stop.latitude,
                         stop.longitude,
-                        stop.distanceFromOriginKm));
+                        stop.distanceFromOriginKm,
+                        stop.coordinateStatus));
                 indices.add(i);
             }
             return new RouteGeometry(
@@ -246,13 +272,7 @@ public final class BoardingVerifier {
 
     @NonNull
     public static FixQuality checkFreshnessAndAccuracy(@Nullable FixSample fix, long nowMillis) {
-        if (fix == null
-                || Double.isNaN(fix.latitude)
-                || Double.isNaN(fix.longitude)
-                || fix.latitude < -90.0
-                || fix.latitude > 90.0
-                || fix.longitude < -180.0
-                || fix.longitude > 180.0) {
+        if (fix == null || !GeoMath.isValidCoordinate(fix.latitude, fix.longitude)) {
             return FixQuality.INVALID_COORDINATES;
         }
         if (fix.timestampMillis <= 0L
@@ -296,7 +316,17 @@ public final class BoardingVerifier {
             }
         }
         Integer routeIndex = geometry.routeIndexForNearest(snap.nearestStopIndex);
-        if (routeIndex == null || snap.distanceToNearestStopMeters > stopRadiusMeters) {
+        if (routeIndex == null || routeIndex < 0 || routeIndex >= geometry.stops.size()) {
+            return new VerificationResult(
+                    VerificationOutcome.ELSEWHERE_ALONG_ROUTE, quality, snap, -1);
+        }
+        StopInput matchedStop = geometry.stops.get(routeIndex);
+        double effectiveRadius = matchedStop == null
+                ? 0.0
+                : StopCoordinatePolicy.matchRadiusMeters(
+                        matchedStop.coordinateQuality(), stopRadiusMeters);
+        if (effectiveRadius <= 0.0
+                || snap.distanceToNearestStopMeters > effectiveRadius) {
             return new VerificationResult(
                     VerificationOutcome.ELSEWHERE_ALONG_ROUTE, quality, snap, -1);
         }
@@ -429,6 +459,10 @@ public final class BoardingVerifier {
      */
     public static double bearingDegrees(
             double lat1, double lon1, double lat2, double lon2) {
+        if (!GeoMath.isValidCoordinate(lat1, lon1)
+                || !GeoMath.isValidCoordinate(lat2, lon2)) {
+            return Double.NaN;
+        }
         double phi1 = Math.toRadians(lat1);
         double phi2 = Math.toRadians(lat2);
         double dLambda = Math.toRadians(lon2 - lon1);

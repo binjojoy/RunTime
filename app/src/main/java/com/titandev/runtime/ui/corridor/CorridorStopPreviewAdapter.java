@@ -16,6 +16,7 @@ import com.titandev.runtime.databinding.ItemCorridorStopPreviewBinding;
 import com.titandev.runtime.domain.LatLngPoint;
 import com.titandev.runtime.domain.RouteStopOrder;
 import com.titandev.runtime.domain.StopCodeRules;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopType;
 import com.titandev.runtime.ui.RunTimeTypography;
 
@@ -330,7 +331,23 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
                                          @NonNull CorridorStop stop,
                                          int position,
                                          @NonNull List<EditableStop> allItems) {
-            if (!stop.hasCoordinates) {
+            String coordinateStatus = StopCoordinatePolicy.normalizeStatus(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            StopCoordinatePolicy.Quality quality = StopCoordinatePolicy.classify(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            if (quality == StopCoordinatePolicy.Quality.UNRESOLVED) {
+                if (StopCoordinatePolicy.STATUS_INVALID.equals(coordinateStatus)) {
+                    return new StopStatus(
+                            R.string.corridor_stop_status_invalid_coordinates,
+                            R.drawable.ic_error_filled,
+                            true);
+                }
                 return new StopStatus(
                         R.string.corridor_stop_status_not_mapped,
                         R.drawable.ic_error_filled,
@@ -342,32 +359,33 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
                         R.drawable.ic_error_filled,
                         true);
             }
+            if (quality == StopCoordinatePolicy.Quality.CONFLICT) {
+                return new StopStatus(
+                        R.string.corridor_stop_status_needs_confirmation,
+                        R.drawable.ic_warning_filled,
+                        false);
+            }
             if (isOutOfOrder(position, allItems)) {
                 return new StopStatus(
                         R.string.corridor_stop_status_out_of_order,
                         R.drawable.ic_error_filled,
                         true);
             }
-            String coordinateStatus = stop.coordinateStatus == null
-                    ? "" : stop.coordinateStatus;
-            if ("location_conflict".equals(coordinateStatus)
-                    || "route_geometry_conflict".equals(coordinateStatus)
-                    || "manual_confirmation_required".equals(coordinateStatus)
-                    || "invalid_coordinates".equals(coordinateStatus)) {
+            if (quality == StopCoordinatePolicy.Quality.APPROXIMATE) {
+                if ("multiple_platform_candidate".equals(coordinateStatus)) {
+                    return new StopStatus(
+                            R.string.corridor_stop_status_ambiguous,
+                            R.drawable.ic_warning_filled,
+                            false);
+                }
+                if ("candidate_match".equals(coordinateStatus)) {
+                    return new StopStatus(
+                            R.string.corridor_stop_status_needs_confirmation,
+                            R.drawable.ic_warning_filled,
+                            false);
+                }
                 return new StopStatus(
-                        R.string.corridor_stop_status_needs_confirmation,
-                        R.drawable.ic_warning_filled,
-                        false);
-            }
-            if ("multiple_platform_candidate".equals(coordinateStatus)) {
-                return new StopStatus(
-                        R.string.corridor_stop_status_ambiguous,
-                        R.drawable.ic_warning_filled,
-                        false);
-            }
-            if ("candidate_match".equals(coordinateStatus)) {
-                return new StopStatus(
-                        R.string.corridor_stop_status_needs_confirmation,
+                        R.string.corridor_stop_status_approximate,
                         R.drawable.ic_warning_filled,
                         false);
             }
@@ -394,24 +412,32 @@ public class CorridorStopPreviewAdapter extends RecyclerView.Adapter<CorridorSto
 
         private static boolean isOutOfOrder(int position, @NonNull List<EditableStop> allItems) {
             CorridorStop current = allItems.get(position).stop;
-            if (!current.hasCoordinates || !Double.isFinite(current.distanceFromOriginKm)) {
+            if (!hasUsablePin(current) || !Double.isFinite(current.distanceFromOriginKm)) {
                 return false;
             }
             if (position > 0) {
                 CorridorStop previous = allItems.get(position - 1).stop;
-                if (previous.hasCoordinates
+                if (hasUsablePin(previous)
                         && current.distanceFromOriginKm + 0.01 < previous.distanceFromOriginKm) {
                     return true;
                 }
             }
             if (position + 1 < allItems.size()) {
                 CorridorStop next = allItems.get(position + 1).stop;
-                if (next.hasCoordinates
+                if (hasUsablePin(next)
                         && next.distanceFromOriginKm + 0.01 < current.distanceFromOriginKm) {
                     return true;
                 }
             }
             return false;
+        }
+
+        private static boolean hasUsablePin(@NonNull CorridorStop stop) {
+            return StopCoordinatePolicy.isUsableAnchor(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
         }
 
         private static String formatStopType(@NonNull Context context, @NonNull StopType type) {

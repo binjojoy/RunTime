@@ -33,6 +33,7 @@ import com.titandev.runtime.data.map.PlaceCandidate;
 import com.titandev.runtime.databinding.SheetEditStopTimeBinding;
 import com.titandev.runtime.domain.HaltReason;
 import com.titandev.runtime.domain.ManualStopPlacement;
+import com.titandev.runtime.domain.StopCoordinatePolicy;
 import com.titandev.runtime.domain.StopTimeEditRules;
 import com.titandev.runtime.ui.corridor.PlaceCandidateAdapter;
 
@@ -226,12 +227,29 @@ public class StopTimeEditBottomSheet extends BottomSheetDialogFragment {
                     R.string.history_stop_location_corrected_format,
                     ManualStopPlacement.formatSelectedLocation(
                             stopName, latitude, longitude)));
-        } else if (stop != null && stop.hasCoordinates
-                && ManualStopPlacement.isValidCoordinate(stop.latitude, stop.longitude)) {
-            binding.tvEditStopLocation.setText(getString(
-                    R.string.history_stop_location_current_format,
-                    ManualStopPlacement.formatSelectedLocation(
-                            stopName, stop.latitude, stop.longitude)));
+        } else if (stop != null) {
+            StopCoordinatePolicy.Quality quality = StopCoordinatePolicy.classify(
+                    stop.hasCoordinates,
+                    stop.latitude,
+                    stop.longitude,
+                    stop.coordinateStatus);
+            if (quality == StopCoordinatePolicy.Quality.MAPPED
+                    || quality == StopCoordinatePolicy.Quality.APPROXIMATE
+                    || quality == StopCoordinatePolicy.Quality.CONFLICT) {
+                String formatted = ManualStopPlacement.formatSelectedLocation(
+                        stopName, stop.latitude, stop.longitude);
+                int formatRes;
+                if (quality == StopCoordinatePolicy.Quality.APPROXIMATE) {
+                    formatRes = R.string.history_stop_location_current_approximate_format;
+                } else if (quality == StopCoordinatePolicy.Quality.CONFLICT) {
+                    formatRes = R.string.history_stop_location_current_confirmation_format;
+                } else {
+                    formatRes = R.string.history_stop_location_current_format;
+                }
+                binding.tvEditStopLocation.setText(getString(formatRes, formatted));
+            } else {
+                binding.tvEditStopLocation.setText(R.string.history_stop_location_missing);
+            }
         } else {
             binding.tvEditStopLocation.setText(R.string.history_stop_location_missing);
         }

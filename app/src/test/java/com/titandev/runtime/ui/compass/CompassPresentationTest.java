@@ -257,6 +257,52 @@ public class CompassPresentationTest {
     }
 
     @Test
+    public void approximateNextStop_hidesBearingAndExplainsApproximation() {
+        CompassPresentation.Input in = liveInput();
+        in.nextStopCoordinateStatus = "approximate_anchor";
+
+        CompassPresentation result = CompassPresentation.evaluate(in);
+
+        assertEquals(CompassPresentation.State.NO_STOP_COORDS, result.state);
+        assertFalse(result.showNeedle);
+        assertTrue(result.headingMuted);
+        assertEquals("Next-stop pin for Perumbavoor is approximate", result.targetText);
+        assertEquals("--", result.distanceText);
+        assertEquals(CompassPresentation.NoticeKind.APPROXIMATE_STOP, result.noticeKind);
+        assertTrue(result.noticeText.contains("approximate"));
+    }
+
+    @Test
+    public void simulatedApproximateNextStop_keepsSimulatedAndApproximateHonesty() {
+        CompassPresentation.Input in = liveInput();
+        in.simulated = true;
+        in.nextStopCoordinateStatus = "approximate_anchor";
+
+        CompassPresentation result = CompassPresentation.evaluate(in);
+
+        assertEquals(CompassPresentation.NoticeKind.APPROXIMATE_STOP, result.noticeKind);
+        assertTrue(result.noticeText.contains("Simulated trip active"));
+        assertTrue(result.noticeText.contains("approximate"));
+        assertFalse(result.showNeedle);
+    }
+
+    @Test
+    public void conflictingNextStop_requiresConfirmationBeforeShowingDirection() {
+        CompassPresentation.Input in = liveInput();
+        in.nextStopCoordinateStatus = "route_geometry_conflict";
+
+        CompassPresentation result = CompassPresentation.evaluate(in);
+
+        assertEquals(CompassPresentation.State.NO_STOP_COORDS, result.state);
+        assertFalse(result.showNeedle);
+        assertEquals("Next-stop pin for Perumbavoor needs confirmation", result.targetText);
+        assertEquals("--", result.distanceText);
+        assertEquals(CompassPresentation.NoticeKind.CONFLICT_STOP, result.noticeKind);
+        assertTrue(result.noticeText.contains("needs confirmation")
+                || result.noticeText.contains("Confirm"));
+    }
+
+    @Test
     public void formatting_handlesCardinalsAndUnavailableValues() {
         assertEquals("0\u00b0 N", CompassPresentation.formatHeading(0.0));
         assertEquals("94\u00b0 E", CompassPresentation.formatHeading(94.0));
