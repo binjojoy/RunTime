@@ -32,6 +32,8 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
             "com.titandev.runtime.action.DETECTION_LOCATION";
     public static final String ACTION_DETECTION_TIMEOUT =
             "com.titandev.runtime.action.DETECTION_TIMEOUT";
+    public static final String EXTRA_SESSION_STARTED_AT =
+            "com.titandev.runtime.extra.DETECTION_SESSION_STARTED_AT";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -41,7 +43,9 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
         Context appContext = context.getApplicationContext();
         AppPreferences prefs = new AppPreferences(appContext);
         if (!prefs.isAutoDetectionEnabled()
-                || !JourneyDetectionManager.hasDetectionPermissions(appContext)) {
+                || !JourneyDetectionManager.hasDetectionPermissions(appContext)
+                || !JourneyDetectionManager.isTransitionRegistrationValid(appContext)) {
+            JourneyDetectionManager.syncOnStartup(appContext);
             JourneyDetectionManager.stopLocationChecks(appContext);
             JourneyDetectionManager.cancelTimeout(appContext);
             JourneyDetectionSessionStore.clear(appContext);
@@ -53,7 +57,9 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
         } else if (ACTION_DETECTION_LOCATION.equals(action)) {
             handleLocationResult(appContext, intent);
         } else if (ACTION_DETECTION_TIMEOUT.equals(action)) {
-            handleTimeout(appContext);
+            handleTimeout(
+                    appContext,
+                    intent.getLongExtra(EXTRA_SESSION_STARTED_AT, 0L));
         }
     }
 
@@ -99,18 +105,27 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
                     == ActivityTransition.ACTIVITY_TRANSITION_ENTER;
             if (activityType == DetectedActivity.IN_VEHICLE) {
                 if (entering) {
-                    if (session == null) {
-                        session = JourneyDetectionSessionStore.startSession(
+                    if (JourneyDetectionEventPolicy.shouldStartInVehicleSession(session)) {
+                        session = JourneyDetectionManager.startSession(
                                 appContext, eventTimeMillis);
                         sessionChanged = true;
-                        JourneyDetectionManager.scheduleTimeout(
+                        JourneyDetectionManager.scheduleSessionTimeout(
                                 appContext,
-                                eventTimeMillis + JourneyDetectionManager.MAX_SESSION_MILLIS);
-                        if (nowWall - eventTimeMillis < JourneyDetectionManager.MAX_SESSION_MILLIS) {
+                                eventTimeMillis + JourneyDetectionManager.MAX_SESSION_MILLIS,
+                                session.startedAtMillis);
+                        if (nowWall - eventTimeMillis
+                                < JourneyDetectionManager.MAX_SESSION_MILLIS) {
                             JourneyDetectionManager.requestLocationChecks(appContext);
+                            if (JourneyDetectionSessionStore.load(appContext) == null) {
+                                // A synchronous location registration failure aborted the window.
+                                session = null;
+                                sessionChanged = false;
+                            }
                         }
                     }
-                } else if (session != null) {
+                } else if (session != null
+                        && !JourneyDetectionEventPolicy.shouldIgnoreInVehicleExit(
+                        session, eventTimeMillis)) {
                     long exitTime = Math.max(eventTimeMillis, session.inVehicleEnterMillis);
                     JourneyDetectionSessionStore.closeOpenWalking(session, exitTime);
                     session.inVehicleExitMillis = exitTime;
@@ -118,7 +133,9 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
                     session = null;
                     sessionChanged = true;
                 }
-            } else if (session != null) {
+            } else if (session != null
+                    && !JourneyDetectionEventPolicy.shouldIgnoreActivityEventForSession(
+                    session, eventTimeMillis)) {
                 long eventTime = Math.max(eventTimeMillis, session.inVehicleEnterMillis);
                 if (activityType == DetectedActivity.WALKING) {
                     if (entering) {
@@ -149,7 +166,7 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
         }
 
         if (session != null && sessionChanged) {
-            JourneyDetectionSessionStore.save(appContext, session);
+            JourneyDetectionManager.saveSession(appContext, session);
         }
         if (toEvaluate != null) {
             final PendingResult pendingResult = goAsync();
@@ -215,10 +232,11 @@ public class JourneyDetectionReceiver extends BroadcastReceiver {
         }
     }
 
-    private void handleTimeout(@NonNull Context appContext) {
+    private void handleTimeout(@NonNull Context appContext, long expectedSessionStartedAtMillis) {
         JourneyDetectionSessionStore.Session session =
                 JourneyDetectionSessionStore.load(appContext);
-        if (session == null) {
+        if (!JourneyDetectionEventPolicy.isTimeoutForSession(
+                session, expectedSessionStartedAtMillis)) {
             return;
         }
         long now = System.currentTimeMillis();

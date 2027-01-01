@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.titandev.runtime.R;
 import com.titandev.runtime.data.local.AppPreferences;
 import com.titandev.runtime.databinding.ActivityWelcomeBinding;
+import com.titandev.runtime.tracking.JourneyDetectionCoordinator;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 
 /**
@@ -128,7 +129,11 @@ public class WelcomeActivity extends AppCompatActivity {
             // Settings offers the permission flow the next time the user opens it.
             prefs.setAutoDetectionOptInRequested(true);
             if (JourneyDetectionManager.hasDetectionPermissions(this)) {
-                if (JourneyDetectionManager.setFeatureEnabled(this, true)) {
+                JourneyDetectionManager.setFeatureEnabled(this, true);
+                JourneyDetectionCoordinator.RegistrationState state =
+                        JourneyDetectionManager.getRegistrationState(this);
+                if (state == JourneyDetectionCoordinator.RegistrationState.ENABLED
+                        || state == JourneyDetectionCoordinator.RegistrationState.PENDING) {
                     prefs.setAutoDetectionOptInRequested(false);
                 }
             }
@@ -144,8 +149,16 @@ public class WelcomeActivity extends AppCompatActivity {
     private void updateAutoSuggestionStatus(boolean enabled) {
         if (!enabled) {
             binding.tvAutoStatus.setText(R.string.onboarding_auto_off);
-        } else if (prefs.isAutoDetectionEnabled()) {
+            return;
+        }
+        JourneyDetectionCoordinator.RegistrationState state =
+                JourneyDetectionManager.getRegistrationState(this);
+        if (state == JourneyDetectionCoordinator.RegistrationState.ENABLED) {
             binding.tvAutoStatus.setText(R.string.onboarding_auto_enabled);
+        } else if (state == JourneyDetectionCoordinator.RegistrationState.PENDING) {
+            binding.tvAutoStatus.setText(R.string.onboarding_auto_pending);
+        } else if (state == JourneyDetectionCoordinator.RegistrationState.FAILED) {
+            binding.tvAutoStatus.setText(R.string.onboarding_auto_unavailable);
         } else {
             binding.tvAutoStatus.setText(R.string.onboarding_auto_on);
         }

@@ -1,7 +1,11 @@
 package com.titandev.runtime;
 
+import android.app.Activity;
 import android.app.Application;
+import android.os.Bundle;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import com.titandev.runtime.data.local.AppDatabase;
@@ -30,6 +34,44 @@ public class RunTimeApplication extends Application {
         this.database = AppDatabase.getInstance(this);
         this.mapProvider = new OsmMapProvider(preferences);
         JourneyDetectionManager.syncOnStartup(this);
+        registerActivityLifecycleCallbacks(new DetectionRegistrationResumeCallbacks());
+    }
+
+    /**
+     * On every app resume, keep opt-in automatic detection registration/cleanup in sync with the
+     * current opt-in preference and permission state. It is a no-op when already enabled or off.
+     */
+    private static final class DetectionRegistrationResumeCallbacks
+            implements ActivityLifecycleCallbacks {
+        @Override
+        public void onActivityResumed(@NonNull Activity activity) {
+            JourneyDetectionManager.syncOnStartup(activity);
+        }
+
+        @Override
+        public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
+        }
+
+        @Override
+        public void onActivityStarted(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivityPaused(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivityStopped(@NonNull Activity activity) {
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(
+                @NonNull Activity activity, @NonNull Bundle outState) {
+        }
+
+        @Override
+        public void onActivityDestroyed(@NonNull Activity activity) {
+        }
     }
 
     public AppDatabase getDatabase() {

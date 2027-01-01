@@ -33,6 +33,7 @@ import com.titandev.runtime.domain.PolylineCodec;
 import com.titandev.runtime.domain.ServiceClass;
 import com.titandev.runtime.domain.StopDetectionSensitivity;
 import com.titandev.runtime.permission.PermissionHelper;
+import com.titandev.runtime.tracking.JourneyDetectionCoordinator;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
@@ -185,7 +186,14 @@ public class DiagnosticsActivity extends AppCompatActivity {
                 JourneyDetectionManager.hasBackgroundLocationPermission(this);
         final boolean activityRecognition =
                 JourneyDetectionManager.hasActivityRecognitionPermission(this);
-        final boolean autoDetection = prefs.isAutoDetectionEnabled();
+        final JourneyDetectionCoordinator.RegistrationState detectionRegistrationState =
+                JourneyDetectionManager.getRegistrationState(this);
+        final JourneyDetectionCoordinator.FailureReason detectionFailureReason =
+                JourneyDetectionManager.getRegistrationFailureReason(this);
+        final boolean detectionLocationFailed =
+                JourneyDetectionManager.hasLocationRegistrationFailure(this);
+        final boolean autoDetection = detectionRegistrationState
+                == JourneyDetectionCoordinator.RegistrationState.ENABLED;
         final JourneyDetectionSessionStore.Session detectionSession =
                 JourneyDetectionSessionStore.load(this);
         final JourneyDetectionRepository.LastEvaluation lastEvaluation =
@@ -201,7 +209,8 @@ public class DiagnosticsActivity extends AppCompatActivity {
                 }
                 renderSnapshot(
                         precise, approximate, locationEnabled, backgroundLocation,
-                        activityRecognition, autoDetection, detectionSession,
+                        activityRecognition, autoDetection, detectionRegistrationState,
+                        detectionFailureReason, detectionLocationFailed, detectionSession,
                         lastEvaluation, recovery, snapshot, data);
                 if (showRefreshedFeedback) {
                     showFeedback(R.string.diagnostics_diagnostic_refreshed_feedback, false);
@@ -300,6 +309,9 @@ public class DiagnosticsActivity extends AppCompatActivity {
             boolean backgroundLocation,
             boolean activityRecognition,
             boolean autoDetection,
+            @NonNull JourneyDetectionCoordinator.RegistrationState detectionRegistrationState,
+            @NonNull JourneyDetectionCoordinator.FailureReason detectionFailureReason,
+            boolean detectionLocationFailed,
             @Nullable JourneyDetectionSessionStore.Session detectionSession,
             @Nullable JourneyDetectionRepository.LastEvaluation lastEvaluation,
             @Nullable TrackingRecoveryStore.RecoveryState recovery,
@@ -447,10 +459,25 @@ public class DiagnosticsActivity extends AppCompatActivity {
         boolean detectionPermissions = activityRecognition
                 && JourneyDetectionManager.hasDetectionPermissions(this);
         int evalStateRes;
-        if (!autoDetection) {
-            evalStateRes = R.string.diagnostics_value_eval_disabled;
+        if (detectionRegistrationState
+                == JourneyDetectionCoordinator.RegistrationState.FAILED) {
+            evalStateRes = detectionFailureReason
+                    == JourneyDetectionCoordinator.FailureReason.PLAY_SERVICES_UNAVAILABLE
+                    ? R.string.diagnostics_value_eval_play_services_unavailable
+                    : R.string.diagnostics_value_eval_registration_failed;
+        } else if (detectionRegistrationState
+                == JourneyDetectionCoordinator.RegistrationState.PENDING) {
+            evalStateRes = R.string.diagnostics_value_eval_pending;
+        } else if (!autoDetection) {
+            evalStateRes = detectionRegistrationState
+                    == JourneyDetectionCoordinator.RegistrationState.PERMISSIONS_MISSING
+                    || !detectionPermissions
+                    ? R.string.diagnostics_value_eval_missing_permissions
+                    : R.string.diagnostics_value_eval_disabled;
         } else if (!detectionPermissions) {
             evalStateRes = R.string.diagnostics_value_eval_missing_permissions;
+        } else if (detectionLocationFailed) {
+            evalStateRes = R.string.diagnostics_value_eval_location_failed;
         } else if (detectionSession != null) {
             evalStateRes = R.string.diagnostics_value_eval_active;
         } else {

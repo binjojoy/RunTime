@@ -39,6 +39,7 @@ import com.titandev.runtime.permission.PermissionEducationSheet;
 import com.titandev.runtime.permission.SettingsGuidance;
 import com.titandev.runtime.permission.SettingsHandoffLauncher;
 import com.titandev.runtime.permission.SettingsHandoffTarget;
+import com.titandev.runtime.tracking.JourneyDetectionCoordinator;
 import com.titandev.runtime.tracking.JourneyDetectionManager;
 import com.titandev.runtime.tracking.JourneyDetectionRepository;
 import com.titandev.runtime.tracking.JourneyDetectionSessionStore;
@@ -64,6 +65,10 @@ public class SettingsFragment extends Fragment {
     private boolean enableFlowPending = false;
     private boolean awaitingBackgroundSettings = false;
     private int versionTapCount = 0;
+    private Runnable autoDetectionListener;
+    private JourneyDetectionCoordinator.RegistrationState lastAutoDetectionState =
+            JourneyDetectionCoordinator.RegistrationState.DISABLED;
+    private boolean locationFailureFeedbackShown = false;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -170,8 +175,43 @@ public class SettingsFragment extends Fragment {
         binding.switchDetailedNotification.setOnCheckedChangeListener((v, isChecked) ->
                 prefs.setDetailedTrackingNotificationEnabled(isChecked));
 
-        binding.switchAutoDetection.setChecked(prefs.isAutoDetectionEnabled());
-        updateAutoDetectionSummary();
+        autoDetectionListener = () -> {
+            if (binding == null || !isAdded()) {
+                return;
+            }
+            JourneyDetectionCoordinator.RegistrationState newState =
+                    JourneyDetectionManager.getRegistrationState(requireContext());
+            boolean locationFailure =
+                    JourneyDetectionManager.hasLocationRegistrationFailure(requireContext());
+            renderAutoDetectionState();
+            if (newState == JourneyDetectionCoordinator.RegistrationState.FAILED
+                    && lastAutoDetectionState
+                    != JourneyDetectionCoordinator.RegistrationState.FAILED) {
+                showAutoDetectionRegistrationFailureFeedback();
+            } else if (newState == JourneyDetectionCoordinator.RegistrationState.ENABLED
+                    && lastAutoDetectionState
+                    == JourneyDetectionCoordinator.RegistrationState.PENDING) {
+                showFeedback(R.string.settings_auto_detection_enabled, false);
+            }
+            if (locationFailure && !locationFailureFeedbackShown) {
+                locationFailureFeedbackShown = true;
+                showFeedback(R.string.settings_auto_detection_location_failed_feedback, true);
+            } else if (!locationFailure) {
+                locationFailureFeedbackShown = false;
+            }
+            lastAutoDetectionState = newState;
+        };
+        JourneyDetectionManager.addRegistrationStateListener(
+                requireContext(), autoDetectionListener);
+        lastAutoDetectionState = JourneyDetectionManager.getRegistrationState(requireContext());
+        renderAutoDetectionState();
+        if (lastAutoDetectionState == JourneyDetectionCoordinator.RegistrationState.FAILED) {
+            showAutoDetectionRegistrationFailureFeedback();
+        }
+        if (JourneyDetectionManager.hasLocationRegistrationFailure(requireContext())) {
+            locationFailureFeedbackShown = true;
+            showFeedback(R.string.settings_auto_detection_location_failed_feedback, true);
+        }
         binding.switchAutoDetection.setOnCheckedChangeListener((v, isChecked) -> {
             if (updatingAutoSwitch) {
                 return;
@@ -180,8 +220,7 @@ public class SettingsFragment extends Fragment {
                 showEnableAutoDetectionDialog();
             } else {
                 JourneyDetectionManager.setFeatureEnabled(requireContext(), false);
-                syncAutoSwitch(false);
-                updateAutoDetectionSummary();
+                renderAutoDetectionState();
                 showFeedback(R.string.settings_auto_detection_disabled, false);
             }
         });
@@ -208,7 +247,8 @@ public class SettingsFragment extends Fragment {
         }
         loadLocalDataCounts();
         renderThemeState();
-        updateAutoDetectionSummary();
+        JourneyDetectionManager.syncOnStartup(requireContext());
+        renderAutoDetectionState();
         renderDevMode(prefs.isDevModeEnabled());
         if (awaitingBackgroundSettings) {
             awaitingBackgroundSettings = false;
@@ -244,15 +284,23 @@ public class SettingsFragment extends Fragment {
         }
         prefs.setAutoDetectionOptInRequested(false);
         if (JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
-            boolean enabled = JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
-            syncAutoSwitch(enabled);
-            updateAutoDetectionSummary();
-            if (enabled) {
+            JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
+            renderAutoDetectionState();
+            JourneyDetectionCoordinator.RegistrationState state =
+                    JourneyDetectionManager.getRegistrationState(requireContext());
+            if (state == JourneyDetectionCoordinator.RegistrationState.ENABLED) {
+                lastAutoDetectionState = state;
                 showFeedback(R.string.settings_auto_detection_enabled, false);
+            } else if (state == JourneyDetectionCoordinator.RegistrationState.PENDING) {
+                lastAutoDetectionState = state;
+                showFeedback(R.string.settings_auto_detection_enabling_feedback, false);
+            } else if (state == JourneyDetectionCoordinator.RegistrationState.FAILED) {
+                lastAutoDetectionState = state;
+                showAutoDetectionRegistrationFailureFeedback();
             }
             return;
         }
-        syncAutoSwitch(false);
+        renderAutoDetectionState();
         showEnableAutoDetectionDialog();
     }
 
@@ -381,19 +429,66 @@ public class SettingsFragment extends Fragment {
         }
     }
 
-    private void updateAutoDetectionSummary() {
-        if (binding == null) {
+    private void renderAutoDetectionState() {
+        if (binding == null || !isAdded()) {
             return;
         }
-        int stateRes;
-        if (!prefs.isAutoDetectionEnabled()) {
-            stateRes = R.string.settings_auto_detection_state_off;
-        } else if (!JourneyDetectionManager.hasDetectionPermissions(requireContext())) {
-            stateRes = R.string.settings_auto_detection_state_missing;
-        } else {
-            stateRes = R.string.settings_auto_detection_state_on;
+        JourneyDetectionCoordinator.RegistrationState state =
+                JourneyDetectionManager.getRegistrationState(requireContext());
+        boolean checked = state == JourneyDetectionCoordinator.RegistrationState.PENDING
+                || state == JourneyDetectionCoordinator.RegistrationState.ENABLED;
+        syncAutoSwitch(checked);
+        updateAutoDetectionSummary();
+    }
+
+    private void updateAutoDetectionSummary() {
+        if (binding == null || !isAdded()) {
+            return;
         }
+        int stateRes = resolveAutoDetectionStateString();
         binding.tvAutoDetectionState.setText(stateRes);
+    }
+
+    private int resolveAutoDetectionStateString() {
+        Context context = requireContext();
+        JourneyDetectionCoordinator.RegistrationState state =
+                JourneyDetectionManager.getRegistrationState(context);
+        JourneyDetectionCoordinator.FailureReason reason =
+                JourneyDetectionManager.getRegistrationFailureReason(context);
+        if (state == JourneyDetectionCoordinator.RegistrationState.PENDING) {
+            return R.string.settings_auto_detection_state_pending;
+        }
+        if (state == JourneyDetectionCoordinator.RegistrationState.ENABLED) {
+            return JourneyDetectionManager.hasLocationRegistrationFailure(context)
+                    ? R.string.settings_auto_detection_state_location_failed
+                    : R.string.settings_auto_detection_state_on;
+        }
+        if (state == JourneyDetectionCoordinator.RegistrationState.FAILED) {
+            if (reason == JourneyDetectionCoordinator.FailureReason.PLAY_SERVICES_UNAVAILABLE) {
+                return R.string.settings_auto_detection_state_unavailable_play_services;
+            }
+            if (reason == JourneyDetectionCoordinator.FailureReason.PERMISSION_DENIED
+                    || reason == JourneyDetectionCoordinator.FailureReason.PERMISSIONS_MISSING) {
+                return R.string.settings_auto_detection_state_missing;
+            }
+            return R.string.settings_auto_detection_state_unavailable_registration;
+        }
+        if (state == JourneyDetectionCoordinator.RegistrationState.PERMISSIONS_MISSING) {
+            return R.string.settings_auto_detection_state_missing;
+        }
+        return R.string.settings_auto_detection_state_off;
+    }
+
+    private void showAutoDetectionRegistrationFailureFeedback() {
+        if (!isAdded()) {
+            return;
+        }
+        JourneyDetectionCoordinator.FailureReason reason =
+                JourneyDetectionManager.getRegistrationFailureReason(requireContext());
+        int messageRes = reason == JourneyDetectionCoordinator.FailureReason.PLAY_SERVICES_UNAVAILABLE
+                ? R.string.settings_auto_detection_registration_failed_play_services_feedback
+                : R.string.settings_auto_detection_registration_failed_feedback;
+        showFeedback(messageRes, true);
     }
 
     private void showEnableAutoDetectionDialog() {
@@ -505,11 +600,19 @@ public class SettingsFragment extends Fragment {
         }
         enableFlowPending = false;
         awaitingBackgroundSettings = false;
-        boolean enabled = JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
-        syncAutoSwitch(enabled);
-        updateAutoDetectionSummary();
-        if (enabled) {
+        JourneyDetectionManager.setFeatureEnabled(requireContext(), true);
+        renderAutoDetectionState();
+        JourneyDetectionCoordinator.RegistrationState state =
+                JourneyDetectionManager.getRegistrationState(requireContext());
+        if (state == JourneyDetectionCoordinator.RegistrationState.ENABLED) {
+            lastAutoDetectionState = state;
             showFeedback(R.string.settings_auto_detection_enabled, false);
+        } else if (state == JourneyDetectionCoordinator.RegistrationState.PENDING) {
+            lastAutoDetectionState = state;
+            showFeedback(R.string.settings_auto_detection_enabling_feedback, false);
+        } else if (state == JourneyDetectionCoordinator.RegistrationState.FAILED) {
+            lastAutoDetectionState = state;
+            showAutoDetectionRegistrationFailureFeedback();
         } else {
             showFeedback(R.string.settings_auto_permission_declined_feedback, true);
         }
@@ -521,8 +624,7 @@ public class SettingsFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        syncAutoSwitch(false);
-        updateAutoDetectionSummary();
+        renderAutoDetectionState();
         showFeedback(R.string.settings_auto_permission_declined_feedback, true);
     }
 
@@ -532,8 +634,7 @@ public class SettingsFragment extends Fragment {
         if (binding == null) {
             return;
         }
-        syncAutoSwitch(false);
-        updateAutoDetectionSummary();
+        renderAutoDetectionState();
     }
 
     private void syncAutoSwitch(boolean checked) {
@@ -608,6 +709,11 @@ public class SettingsFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (autoDetectionListener != null && getContext() != null) {
+            JourneyDetectionManager.removeRegistrationStateListener(
+                    requireContext(), autoDetectionListener);
+            autoDetectionListener = null;
+        }
         super.onDestroyView();
         binding = null;
     }
